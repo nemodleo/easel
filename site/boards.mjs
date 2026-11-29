@@ -1,6 +1,6 @@
 // Draws the built site onto Easel's own design canvas (docs/design) as two boards: the page at 1440 and the phone's first screen
-// at 390, each a capture of site/dist in Chromium (the hero is a scripted scene, so a capture is what it looks like). The hero is
-// held at 5.2 s, the moment the first five seconds end on: three agents at work, you mid-note, Codex's fork beside the Ticket.
+// at 390, each a capture of site/dist in Chromium (the hero is a scripted replay, so a capture is what it looks like). The hero is
+// held at 6.6 s: the three agents at work, Codex's fork beside the Ticket, you typing your note on the Show ticket bar.
 // Section 2 is drawn in place (not as the 320vh scroll track) at 60% of the run.
 // Usage: npm run site && node site/boards.mjs   (needs Playwright and ffmpeg). The decisions board (site-decisions.html) is
 // written by hand.
@@ -17,7 +17,7 @@ const DESIGN = path.join(ROOT, "docs", "design");
 const ASSETS = path.join(DESIGN, "assets", "site");
 const SCREENS = path.join(DESIGN, "screens");
 const TMP = path.join(SITE, ".cache");
-const HERO_T = 5.2;
+const HERO_T = 6.6;
 
 await fs.rm(ASSETS, { recursive: true, force: true });
 await fs.mkdir(ASSETS, { recursive: true });
@@ -39,7 +39,7 @@ async function capture(w, h, name, full) {
     await page.evaluate(() => document.querySelectorAll("iframe[loading=lazy]").forEach((f) => f.removeAttribute("loading")));
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(800);
-    await page.evaluate(() => { scrollTo(0, 0); window.__rec.fix(0.6); window.__hero.set(5.2); });
+    await page.evaluate((t) => { scrollTo(0, 0); window.__rec.fix(0.6); window.__hero.set(t); }, HERO_T);
   }
   await page.waitForTimeout(800);
   const png = path.join(TMP, `${name}.png`);
