@@ -517,7 +517,8 @@ button.danger { color: var(--warn); }
 .oc-rhead { flex: none; display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 6px 0 8px; } /* 6 at the right: View's dots end 16px in */
 .oc-rhead .share-btn { height: 32px; padding: 0 10px 0 8px; gap: 6px; border: 0; border-radius: 16px; background: transparent; font-weight: 600; }
 .oc-rhead .share-btn svg { color: var(--muted); }
-.oc-rhead .ask-ai { margin-left: auto; width: 84px; justify-content: flex-start; height: 32px; padding: 0 0 0 11px; }
+/* Hugs icon + label with equal sides in every language (English "Ask AI" comes to 84 wide); the label is the same pressed or not, so the header never shifts */
+.oc-rhead .ask-ai { margin-left: auto; height: 32px; padding: 0 11px; justify-content: center; }
 .oc-rhead .icon-btn { width: 32px; height: 32px; border-radius: 16px; color: var(--text); }
 .oc-rhead .icon-btn.on { background: var(--pressed); color: var(--text); }
 .oc-right .chat-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
