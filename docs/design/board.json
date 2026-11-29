@@ -66,47 +66,7 @@
 
     "handoff-notes.html": {"x":0,"y":21200,"w":1440,"h":940,"title":"AI requests to your agent · what was built"},
 
-    "handoff-1-setting-1000-light-en.html": {"x":0,"y":22260,"w":1000,"h":940,"title":"AI requests · 1 Setting · AI requests go to · 1000 pane"},
-
-    "handoff-2-compose-1000-light-en.html": {"x":1520,"y":22260,"w":1000,"h":940,"title":"AI requests · 2 Compose in the toolbar slot · 1000 pane"},
-
-    "handoff-3-waiting-1000-light-en.html": {"x":3040,"y":22260,"w":1000,"h":940,"title":"AI requests · 3 Waiting for your agent · 1000 pane"},
-
-    "handoff-4-taken-1000-light-en.html": {"x":4560,"y":22260,"w":1000,"h":940,"title":"AI requests · 4 Taken · is editing · 1000 pane"},
-
-    "handoff-5-done-1000-light-en.html": {"x":6080,"y":22260,"w":1000,"h":940,"title":"AI requests · 5 Done · reply, changed board, Undo · 1000 pane"},
-
-    "handoff-6-failed-1000-light-en.html": {"x":7600,"y":22260,"w":1000,"h":940,"title":"AI requests · 6 Failed · Send again, Use Easel chat · 1000 pane"},
-
-    "handoff-7-intro-1000-light-en.html": {"x":9120,"y":22260,"w":1000,"h":940,"title":"AI requests · 7 First time · Switch / Keep Easel chat · 1000 pane"},
-
-    "handoff-1-setting-1440-light-en.html": {"x":0,"y":23320,"w":1440,"h":900,"title":"AI requests · 1 Setting · AI requests go to · 1440"},
-
-    "handoff-2-compose-1440-light-en.html": {"x":1520,"y":23320,"w":1440,"h":900,"title":"AI requests · 2 Compose in the toolbar slot · 1440"},
-
-    "handoff-3-waiting-1440-light-en.html": {"x":3040,"y":23320,"w":1440,"h":900,"title":"AI requests · 3 Waiting for your agent · 1440"},
-
-    "handoff-4-taken-1440-light-en.html": {"x":4560,"y":23320,"w":1440,"h":900,"title":"AI requests · 4 Taken · is editing · 1440"},
-
-    "handoff-5-done-1440-light-en.html": {"x":6080,"y":23320,"w":1440,"h":900,"title":"AI requests · 5 Done · reply, changed board, Undo · 1440"},
-
-    "handoff-6-failed-1440-light-en.html": {"x":7600,"y":23320,"w":1440,"h":900,"title":"AI requests · 6 Failed · Send again, Use Easel chat · 1440"},
-
-    "handoff-7-intro-1440-light-en.html": {"x":9120,"y":23320,"w":1440,"h":900,"title":"AI requests · 7 First time · Switch / Keep Easel chat · 1440"},
-
-    "handoff-1-setting-1440-dark-ko.html": {"x":0,"y":24340,"w":1440,"h":900,"title":"AI requests · 1 Setting · AI requests go to · 1440 · 다크 · 한국어"},
-
-    "handoff-2-compose-1440-dark-ko.html": {"x":1520,"y":24340,"w":1440,"h":900,"title":"AI requests · 2 Compose in the toolbar slot · 1440 · 다크 · 한국어"},
-
-    "handoff-3-waiting-1440-dark-ko.html": {"x":3040,"y":24340,"w":1440,"h":900,"title":"AI requests · 3 Waiting for your agent · 1440 · 다크 · 한국어"},
-
-    "handoff-4-taken-1440-dark-ko.html": {"x":4560,"y":24340,"w":1440,"h":900,"title":"AI requests · 4 Taken · is editing · 1440 · 다크 · 한국어"},
-
-    "handoff-5-done-1440-dark-ko.html": {"x":6080,"y":24340,"w":1440,"h":900,"title":"AI requests · 5 Done · reply, changed board, Undo · 1440 · 다크 · 한국어"},
-
-    "handoff-6-failed-1440-dark-ko.html": {"x":7600,"y":24340,"w":1440,"h":900,"title":"AI requests · 6 Failed · Send again, Use Easel chat · 1440 · 다크 · 한국어"},
-
-    "handoff-7-intro-1440-dark-ko.html": {"x":9120,"y":24340,"w":1440,"h":900,"title":"AI requests · 7 First time · Switch / Keep Easel chat · 1440 · 다크 · 한국어"}
+    "handoff-states.html": {"x":1520,"y":21200,"w":1440,"h":940,"title":"AI requests to your agent · states"}
   },
   "order": [
     "canvas-light.html",
@@ -140,71 +100,7 @@
     "site-phone.html",
     "site-decisions.html",
     "handoff-notes.html",
-    "handoff-1-setting-1000-light-en.html",
-    "handoff-2-compose-1000-light-en.html",
-    "handoff-3-waiting-1000-light-en.html",
-    "handoff-4-taken-1000-light-en.html",
-    "handoff-5-done-1000-light-en.html",
-    "handoff-6-failed-1000-light-en.html",
-    "handoff-7-intro-1000-light-en.html",
-    "handoff-1-setting-1440-light-en.html",
-    "handoff-2-compose-1440-light-en.html",
-    "handoff-3-waiting-1440-light-en.html",
-    "handoff-4-taken-1440-light-en.html",
-    "handoff-5-done-1440-light-en.html",
-    "handoff-6-failed-1440-light-en.html",
-    "handoff-7-intro-1440-light-en.html",
-    "handoff-1-setting-1440-dark-ko.html",
-    "handoff-2-compose-1440-dark-ko.html",
-    "handoff-3-waiting-1440-dark-ko.html",
-    "handoff-4-taken-1440-dark-ko.html",
-    "handoff-5-done-1440-dark-ko.html",
-    "handoff-6-failed-1440-dark-ko.html",
-    "handoff-7-intro-1440-dark-ko.html",
-    "handoff-notes.html",
-    "handoff-1-setting-1000-light-en.html",
-    "handoff-2-compose-1000-light-en.html",
-    "handoff-3-waiting-1000-light-en.html",
-    "handoff-4-taken-1000-light-en.html",
-    "handoff-5-done-1000-light-en.html",
-    "handoff-6-failed-1000-light-en.html",
-    "handoff-7-intro-1000-light-en.html",
-    "handoff-1-setting-1440-light-en.html",
-    "handoff-2-compose-1440-light-en.html",
-    "handoff-3-waiting-1440-light-en.html",
-    "handoff-4-taken-1440-light-en.html",
-    "handoff-5-done-1440-light-en.html",
-    "handoff-6-failed-1440-light-en.html",
-    "handoff-7-intro-1440-light-en.html",
-    "handoff-1-setting-1440-dark-ko.html",
-    "handoff-2-compose-1440-dark-ko.html",
-    "handoff-3-waiting-1440-dark-ko.html",
-    "handoff-4-taken-1440-dark-ko.html",
-    "handoff-5-done-1440-dark-ko.html",
-    "handoff-6-failed-1440-dark-ko.html",
-    "handoff-7-intro-1440-dark-ko.html",
-    "handoff-notes.html",
-    "handoff-1-setting-1000-light-en.html",
-    "handoff-2-compose-1000-light-en.html",
-    "handoff-3-waiting-1000-light-en.html",
-    "handoff-4-taken-1000-light-en.html",
-    "handoff-5-done-1000-light-en.html",
-    "handoff-6-failed-1000-light-en.html",
-    "handoff-7-intro-1000-light-en.html",
-    "handoff-1-setting-1440-light-en.html",
-    "handoff-2-compose-1440-light-en.html",
-    "handoff-3-waiting-1440-light-en.html",
-    "handoff-4-taken-1440-light-en.html",
-    "handoff-5-done-1440-light-en.html",
-    "handoff-6-failed-1440-light-en.html",
-    "handoff-7-intro-1440-light-en.html",
-    "handoff-1-setting-1440-dark-ko.html",
-    "handoff-2-compose-1440-dark-ko.html",
-    "handoff-3-waiting-1440-dark-ko.html",
-    "handoff-4-taken-1440-dark-ko.html",
-    "handoff-5-done-1440-dark-ko.html",
-    "handoff-6-failed-1440-dark-ko.html",
-    "handoff-7-intro-1440-dark-ko.html"
+    "handoff-states.html"
   ],
   "notes": {
     "a0": {"kind":"sticky","x":4240,"y":0,"w":760,"text":"Built 2026-11-15 · direction A, Open canvas\nRule: the work reaches all four edges of the window. Tools sit on top of it: two cards, one dock.\nThree decisions came with it:\na. The context line. One slot 8px above the dock holds the hint or the element toolbar, never both; nothing floats next to a selection.\nb. A card is as tall as what it has to say. At rest the inspector is its 48px header; a card grows in height only and the boards never move.\nc. Boards run under the cards. Fit all and zoom to selection keep to the clear area between them.\nEvery board on this canvas except the live link proposal is drawn from the running app.","color":"blue"},

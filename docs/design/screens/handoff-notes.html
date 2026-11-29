@@ -8,7 +8,6 @@
 <style>
 /* Current version (built 2026-11-29, branch nemodleo/host-agent-requests): captures of the running app, demo project */
 html,body{width:1440px;height:940px;margin:0;overflow:hidden;background:#ebeae6;font:13px/20px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#111}
-img{display:block;width:1440px;height:940px}
 main{padding:40px 48px;box-sizing:border-box;height:940px;background:#fff}
 .k{margin:0;font-size:12px;color:#5c5c58}
 h1{margin:4px 0 24px;font-size:28px;line-height:36px}
@@ -40,22 +39,17 @@ figcaption{font-size:12px;color:#5c5c58}
 <p><code>list_requests</code> (same context block as Easel's chat) · <code>take_request</code> (atomic, claims the board; a second agent gets “Already taken by …”) · <code>finish_request</code> · <code>resolve_pick</code> · <code>list_comments for_agent</code> · hello / bye on connect. Board frames carry <code>data-easel-file</code>, <code>data-easel-path</code>.</p>
 </section>
 <section><h2>The real run (Claude Code, headless, easel MCP only)</h2>
-<pre>   4.0s  ui         request added through the composer
-   4.8s  capture    1-waiting.png
-  11.4s  tool_use   mcp__easel__list_requests {}
-  14.6s  tool_use   mcp__easel__take_request {"id":"cmx1sg2fv7ux"}
-  14.8s  tool_use   mcp__easel__read_board {"file":"home.html"}
-  15.2s  capture    2-taken.png (state taken)
-  20.1s  tool_use   Bash {"command":"ls docs/design/screens/home.html &amp;&amp; python3 - &lt;&lt;'EOF'\np='d
-  26.5s  tool_use   Read {"file_path":"docs/design/screens/home.html","offset":72,"limit":3}
-  31.4s  tool_use   Edit {"replace_all":false,"file_path":"docs/design/screens/home.html","old_s
-  32.6s  tool_use   Edit {"replace_all":false,"file_path":"docs/design/screens/home.html","old_s
-  61.7s  tool_use   mcp__easel__write_board {"file":"home.html","html":"&lt;!doctype html>\n&lt;html l
-  68.6s  tool_use   mcp__easel__check_tokens {"file":"home.html"}
-  69.0s  tool_use   mcp__easel__screenshot {"file":"home.html","path":"0/5"}
-  70.9s  tool_use   mcp__easel__finish_request {"id":"cmx1sg2fv7ux","status":"done","reply":"Add
-  72.3s  capture    3-done.png (state done)</pre>
-<div class="three"><figure><img src="../assets/handoff/1-waiting.jpg" alt="1-waiting"><figcaption>waiting</figcaption></figure><figure><img src="../assets/handoff/2-taken.jpg" alt="2-taken"><figcaption>taken</figcaption></figure><figure><img src="../assets/handoff/3-done.jpg" alt="3-done"><figcaption>done</figcaption></figure></div>
+<pre>   3.8s  ui         request added through the composer
+   4.6s  capture    1-waiting.png
+  10.1s  tool_use   mcp__easel__list_requests {}
+  13.6s  tool_use   mcp__easel__take_request {"id":"cmx1talw08iy"}
+  13.8s  tool_use   mcp__easel__read_board {"file":"home.html"}
+  14.2s  capture    2-taken.png (state taken)
+  47.6s  tool_use   mcp__easel__write_board {"file":"home.html","html":"&lt;!doctype html>\n&lt;html l
+  48.0s  tool_use   mcp__easel__check_tokens {"file":"home.html"}
+  48.4s  tool_use   mcp__easel__screenshot {"file":"home.html","path":"0/5"}
+  50.6s  tool_use   mcp__easel__finish_request {"id":"cmx1talw08iy","status":"done","reply":"Add
+  52.0s  capture    3-done.png (state done)</pre>
 </section>
 </div>
 </main>
