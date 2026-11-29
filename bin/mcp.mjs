@@ -192,15 +192,82 @@ tool(
 tool(
   "list_comments",
   {
-    description: "List board comments (docs/design/comments.json), optionally for one file or only unresolved ones.",
-    inputSchema: { file: z.string().optional(), unresolved: z.boolean().optional() },
+    description: "List board comments (docs/design/comments.json), optionally for one file, only unresolved ones, or only the ones marked For AI (requests; use list_requests to handle them).",
+    inputSchema: { file: z.string().optional(), unresolved: z.boolean().optional(), for_agent: z.boolean().optional().describe("Only comments marked For AI") },
   },
-  async ({ file, unresolved }) => {
+  async ({ file, unresolved, for_agent }) => {
     const q = new URLSearchParams();
     if (file) q.set("file", file);
     if (unresolved) q.set("unresolved", "1");
+    if (for_agent) q.set("for_agent", "1");
     return ok(await callJson("GET", `/api/comments?${q}`));
   },
+);
+
+tool(
+  "list_requests",
+  {
+    description:
+      'List the requests the person left on the Easel canvas for you (comments marked For AI): waiting and taken ones. Each waiting request meant for you comes with the context block Easel\'s own chat would send (target file, element path, source excerpt, issues, token rules). Use it when the person says "handle the Easel requests" (or "Easel 요청 처리해 줘", or runs /easel:requests). Then, for each one meant for you: take_request, do only what it asks, check, finish_request. Skip requests another agent has taken or that name another agent.',
+    inputSchema: {},
+  },
+  async () => {
+    const { requests } = await callJson("GET", "/api/requests");
+    if (!requests.length) return ok("No requests are waiting on the Easel canvas.");
+    const mine = requests.filter((r) => r.state === "waiting" && r.meantForYou);
+    const head = `${requests.length} request${requests.length === 1 ? "" : "s"} on the canvas, ${mine.length} waiting for you. Take each with take_request(id) before you change anything; finish with finish_request.`;
+    const blocks = requests.map((r) => {
+      const where = `${r.file}${r.path ? ` path ${r.path}` : ""}`;
+      if (r.state === "taken") return `## ${r.id} · taken by ${r.by} · ${where}\nSkip it: ${r.by} is on it.`;
+      if (!r.meantForYou) return `## ${r.id} · for ${r.for} · ${where}\nSkip it: it is addressed to ${r.for}.`;
+      return `## ${r.id} · waiting · for ${r.for} · ${where}${r.left ? ` (${r.left} left before finishing it)` : ""}\n${r.context}`;
+    });
+    return ok([head, ...blocks].join("\n\n"));
+  },
+);
+
+tool(
+  "take_request",
+  {
+    description:
+      "Take one request from the Easel canvas before working on it (atomic: if another agent took it first you get \"Already taken by …\"; a request addressed to another agent is refused). It also claims the request's board like claim_board, so the canvas shows you are editing it, and returns the file to edit and the request's context.",
+    inputSchema: { id: z.string().describe("The request id from list_requests") },
+  },
+  async ({ id }) => {
+    const r = await callJson("POST", "/api/requests", { action: "take", id });
+    return ok(`Took ${r.request.id}. ${r.message}\n\n${r.context}`);
+  },
+);
+
+tool(
+  "finish_request",
+  {
+    description:
+      "Finish a request you took: status done (your one-line reply is added to the comment and it is resolved; the person can undo the change from the board) or failed (reply says why; the person can send it again or use Easel's chat). Check your edit first (check_tokens, screenshot).",
+    inputSchema: {
+      id: z.string(),
+      status: z.enum(["done", "failed"]),
+      reply: z.string().describe("One line for the person: what you changed, or why it failed"),
+    },
+  },
+  async ({ id, status, reply }) => {
+    const r = await callJson("POST", "/api/requests", { action: "finish", id, status, reply });
+    return ok(`${r.request.id} is ${r.request.state}.${r.changed.length ? ` Changed: ${r.changed.join(", ")}.` : " No board changed."}`);
+  },
+);
+
+tool(
+  "resolve_pick",
+  {
+    description:
+      "Turn an element the person picked on the Easel page (your host's element picker, a pasted snippet, a selector or visible text) into the board file, Easel element path and source outerHTML. A pick of Easel's board frame carries data-easel-file and, while an element is selected, data-easel-path. With no arguments it returns what is selected in Easel now.",
+    inputSchema: {
+      html: z.string().optional().describe("The picked element's HTML (outerHTML), as the picker gave it"),
+      selector: z.string().optional().describe("A CSS selector for the element"),
+      text: z.string().optional().describe("The element's visible text"),
+    },
+  },
+  async (args) => ok(await callJson("POST", "/api/pick/resolve", args)),
 );
 
 tool(
@@ -356,6 +423,19 @@ tool(
   async ({ message }) => ok(await callJson("POST", "/api/snapshot", { message })),
 );
 
+// Say hello once the client has introduced itself (its name is the agent label), then every minute: the canvas lists connected
+// agents, so the person can see who will pick up a request and address one. Easel's own chat runs do not say hello
+const host = !args.chat && !args.permission;
+const hello = () =>
+  host &&
+  call("POST", "/api/agents/hello", { client: CLIENT, label: agent(), cwd: process.cwd() }).catch(() => {
+    /* no canvas yet: the next hello finds it */
+  });
+server.server.oninitialized = () => {
+  void hello();
+  setInterval(hello, 60000).unref();
+};
+
 await server.connect(new StdioServerTransport());
 
 // The client went away (stdin closed, or we are told to stop): the boards this client was editing are released, then exit
@@ -364,7 +444,11 @@ const leave = async () => {
   if (leaving) return;
   leaving = true;
   if (!permissionOnly && port)
-    await fetch(`http://127.0.0.1:${port}/api/boards/release`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ client: CLIENT }), signal: AbortSignal.timeout(1000) }).catch(() => {});
+    await Promise.all(
+      ["/api/boards/release", ...(host ? ["/api/agents/bye"] : [])].map((p) =>
+        fetch(`http://127.0.0.1:${port}${p}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ client: CLIENT }), signal: AbortSignal.timeout(1000) }).catch(() => {}),
+      ),
+    );
   process.exit(0);
 };
 process.stdin.on("end", leave);
