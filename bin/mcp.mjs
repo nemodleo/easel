@@ -230,7 +230,7 @@ tool(
   "take_request",
   {
     description:
-      "Take one request from the Easel canvas before working on it (atomic: if another agent took it first you get \"Already taken by …\"; a request addressed to another agent is refused). It also claims the request's board like claim_board, so the canvas shows you are editing it, and returns the file to edit and the request's context.",
+      "Take one request from the Easel canvas before working on it (atomic: if another agent took it first you get \"Already taken by …\"; a request addressed to another agent is refused). It also claims the request's board, so the canvas shows you are editing it, and returns the board and the request's context. Change the board only through write_board (read_board, then the whole HTML); do not use file-editing tools.",
     inputSchema: { id: z.string().describe("The request id from list_requests") },
   },
   async ({ id }) => {

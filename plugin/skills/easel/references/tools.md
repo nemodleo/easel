@@ -41,7 +41,7 @@ When the person sends AI requests to "the agent you're talking to", each request
 | Tool | Arguments | Returns / does |
 | --- | --- | --- |
 | `list_requests` | none | Waiting and taken requests. Each waiting one meant for you comes with the context block Easel's own chat would send (target file, element path and source excerpt, issues, token rules). Requests taken by another agent, or addressed to one, are marked to skip |
-| `take_request` | `id` | Takes one request, atomically: a second agent gets `Already taken by …`, a request for another agent is refused. Also claims its board (like `claim_board`) and returns the file to edit and the context |
+| `take_request` | `id` | Takes one request, atomically: a second agent gets `Already taken by …`, a request for another agent is refused. Also claims its board and returns it with the context. Change the board only through `write_board`; no file-editing tools |
 | `finish_request` | `id`, `status` (`done` or `failed`), `reply` | Done: the reply is added to the comment and it is resolved; the canvas shows the changed board and its Undo. Failed: the reply says why; the person can send it again or use Easel's chat |
 | `resolve_pick` | `html?`, `selector?`, `text?` | An element the person picked on the Easel page with your host's picker (or a pasted snippet, a selector, visible text) → board `file`, element `path`, `outerHTML`. Easel's board frame carries `data-easel-file` and, while something is selected, `data-easel-path`. With no arguments: what is selected in Easel now |
 

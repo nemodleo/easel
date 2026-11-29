@@ -24,6 +24,8 @@ export const AGENT_STALE_MS = 3 * 60 * 1000;
 export const NOBODY_MS = 10 * 60 * 1000;
 
 const OUTER_LIMIT = 4096;
+/** How an agent changes a board for a request: the same sentence in take_request, the context block, SKILL.md and /easel:requests */
+export const WRITE_RULE = "Change boards only through write_board (read_board first, then send the whole HTML); do not use file-editing tools. If you cannot do it, call finish_request with status failed and the reason.";
 const newId = (p) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
 /* ---------- The request state machine (pure: each returns the changed comment or throws { status, message }) ---------- */
@@ -71,7 +73,7 @@ export function takeRequest(c, { by, client, now = Date.now() }) {
 }
 
 /** The agent that took a request finishes it: done (its reply becomes a reply and the comment is resolved) or failed (the reason shows) */
-export function finishRequest(c, { by, client, status, reply, changed = [], now = Date.now() }) {
+export function finishRequest(c, { by, client, status, reply, changed = [], steps = [], now = Date.now() }) {
   if (!isRequest(c)) throw fail(404, "That comment is not a request");
   const r = c.request;
   if (r.state !== "taken") throw fail(409, r.state === "waiting" ? "Take the request with take_request first" : `This request is already ${r.state}`);
@@ -81,9 +83,14 @@ export function finishRequest(c, { by, client, status, reply, changed = [], now 
   if (status === "failed" && !text) throw fail(400, "Say why it failed in reply");
   const n = clone(c);
   const at = new Date(now).toISOString();
-  n.request = { ...r, state: status, doneAt: at, ...(status === "failed" ? { reason: text.slice(0, 500) } : {}), ...(changed.length ? { changed } : {}) };
+  n.request = { ...r, state: status, doneAt: at, ...(status === "failed" ? { reason: text.slice(0, 500) } : {}), ...(changed.length ? { changed } : {}), ...(steps.length ? { steps } : {}) };
   if (status === "done") {
-    if (text) n.replies = [...(n.replies ?? []), { id: newId("r"), author: by ?? r.by ?? "AI", text, createdAt: at }];
+    if (text) {
+      // The agent's one line is a reply, and the request points at it so the finished comment can say it next to what changed
+      const rep = { id: newId("r"), author: by ?? r.by ?? "AI", text, createdAt: at };
+      n.replies = [...(n.replies ?? []), rep];
+      n.request.replyId = rep.id;
+    }
     n.resolved = true;
   }
   return n;
@@ -267,7 +274,7 @@ async function requestContext(ctx, c, chatState) {
   }
   const boards = [...new Set([c.file, ...(c.request?.attach?.boards ?? [])])].filter(boardFile);
   const body = {
-    text: `${c.text}\n\n(Easel request ${c.id} from ${c.author}${c.path && !selection ? `, at path ${c.path} (the element is gone)` : ""}. Do only what it asks. When finished call finish_request with id "${c.id}", status done and a one-line reply. If you cannot do it (an edit is refused, the element is gone), call finish_request with status failed and say why, so the person is not left waiting.)`,
+    text: `${c.text}\n\n(Easel request ${c.id} from ${c.author}${c.path && !selection ? `, at path ${c.path} (the element is gone)` : ""}. Do only what it asks. ${WRITE_RULE} When finished call finish_request with id "${c.id}", status done and a one-line reply saying what changed.)`,
     attach: { boards, selection: !!selection, visible: false },
     agent: "claude",
   };
@@ -348,7 +355,16 @@ async function change(ctx, b, s) {
       const now = await readScreenText(ctx, f);
       if ((now == null ? null : hashText(now)) !== h) changed.push(f);
     }
-    const c = finishRequest(c0, { by, client: s.client ?? null, status: b.status, reply: b.reply, changed });
+    // Its own undo steps: the agent's writes (write_board, edits through Easel) and outside writes to the boards it held, since it took
+    // the request. "Undo the change" undoes exactly these, however many there were, and nothing the same agent did before
+    const since = Date.parse(c0.request?.takenAt ?? "") || 0;
+    const held = new Set(Object.keys(bases.get(c0.id) ?? {}).map((f) => safeJoin(ctx.store.screensDir, f)));
+    await ctx.history.observe();
+    const steps = ctx.history
+      .entries()
+      .undo.filter((st) => (st.lastAt ?? st.at) >= since && (st.by === by || (!st.by && !st.person && st.outside)) && st.changes.some((ch) => held.has(ch.path)))
+      .map((st) => st.id);
+    const c = finishRequest(c0, { by, client: s.client ?? null, status: b.status, reply: b.reply, changed, steps });
     bases.delete(c.id);
     await save(c);
     // Its boards show "… · done" now rather than after the quiet time
@@ -476,7 +492,7 @@ export function requestRoutes({ chatState, getSelection } = {}) {
             request: brief(c, by),
             edit: `${dir}/${claim.file}`,
             forked: claim.forked,
-            message: claim.forked ? `${claim.while ?? "Another agent"} is editing ${c.file}, so a fork was made for you: edit ${dir}/${claim.file} (your file tools, or write_board).` : `You hold ${dir}/${claim.file} now. Edit it with your own file tools, or send the whole HTML with write_board.`,
+            message: claim.forked ? `${claim.while ?? "Another agent"} is editing ${c.file}, so a fork was made for you: ${dir}/${claim.file}. ${WRITE_RULE}` : `You hold ${dir}/${claim.file} now. ${WRITE_RULE}`,
             context: await requestContext(ctx, c, chatState),
           });
         }
