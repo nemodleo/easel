@@ -1,7 +1,7 @@
 // Builds easel.d-t-it.com into site/dist/. What the page states is taken from the repo at build time: the version, licence and
-// Node range (package.json), the install lines (README.md), the tool count (bin/mcp.mjs), the boards the hero stages (the demo's
-// own files in examples/demo), the one line the "file" section shows (examples/demo/screens/home.html) and the 19 Nov 2026
-// three-agent run that section 2 replays (site/run/: the files they wrote and the tool-call log).
+// Node range (package.json), the install lines (README.md), the tool count (bin/mcp.mjs), the 29 Nov 2026 run the hero replays
+// and whose diff of home.html the "file" section shows (site/run2/: every version of the boards it wrote, run.json, the prompts and
+// the tool-call log), the 19 Nov 2026 run that section 2 replays (site/run/) and the demo's Ticket that section 3 lets you click.
 // Usage: npm run site   (then node site/stills.mjs once to remake the hero stills and the social image, and npm run site again)
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
@@ -12,6 +12,7 @@ const SITE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(SITE);
 const DIST = path.join(SITE, "dist");
 const RUN = path.join(SITE, "run");
+const RUN2 = path.join(SITE, "run2");
 const DEMO = path.join(ROOT, "examples", "demo");
 const ORIGIN = "https://easel.d-t-it.com/";
 
@@ -48,25 +49,48 @@ for (const c of [DEMO_CMD, "npx easel-canvas connect"]) if (!readme.includes(c))
 /** README inline markdown (backticks only) to HTML */
 const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 
-/* ---------- The demo boards the hero stages, and the one line section 4 shows ---------- */
+/* ---------- The 29 Nov 2026 run the hero replays, and its diff of home.html (section 4) ---------- */
 
-const HERO_BOARDS = ["home.html", "empty-day.html", "ticket.html"];
-for (const f of HERO_BOARDS) if (!existsSync(path.join(DEMO, "screens", f))) fail(`examples/demo/screens/${f} is gone: the hero stages it`);
-const home = (await read(path.join(DEMO, "screens", "home.html"))).split("\n");
-if (home.at(-1) === "") home.pop();
-const barAt = home.findIndex((l) => /<a class="ticket-bar"/.test(l));
-if (barAt < 0) fail("home.html: no ticket-bar line for section 4");
-const barLine = home[barAt];
-const barNew = barLine.replace('<a class="ticket-bar" href="ticket.html">', '<a class="ticket-bar" href="ticket.html" style="background: var(--ink)">');
-if (barNew === barLine) fail("home.html: the ticket-bar line changed shape; update the diff in build.mjs");
-const ctx0 = Math.max(0, barAt - 4), ctx1 = Math.min(home.length, barAt + 4);
+const run2 = JSON.parse(await read(path.join(RUN2, "run.json")));
+const HERO_KEYS = ["home", "empty", "ticket", "fork"];
+for (const k of HERO_KEYS) if (!run2.boards.some((b) => b.key === k)) fail(`site/run2/run.json: no board ${k}`);
+const RUN2_FILES = run2.boards.flatMap((b) => b.versions.map((v) => v.src));
+for (const f of RUN2_FILES) if (!existsSync(path.join(SITE, f))) fail(`site/${f} is missing (run.json names it)`);
+const forkB = run2.boards.find((b) => b.fork) ?? fail("site/run2/run.json: no fork");
+const homeB = run2.boards.find((b) => b.key === "home");
+const youC = run2.comments.find((c) => c.author === "You") ?? fail("site/run2/run.json: no comment of yours");
+if (!youC.replies?.length) fail("site/run2/run.json: your comment has no reply");
+const HERO_DATA = { t0: run2.t0, end: run2.end, boards: run2.boards.map(({ key, file, title, versions, fork }) => ({ key, file, title, versions, ...(fork ? { fork } : {}) })), spans: run2.spans, comments: run2.comments.map(({ id, file, path: p, author, text, t, replies }) => ({ id, file, path: p, author, text, t, replies: replies.map(({ author: a, text: x, t: rt }) => ({ author: a, text: x, t: rt })) })), person: run2.person, claude2Read: run2.claude2Read, agents: Object.fromEntries(Object.entries(run2.agents).map(([k, a]) => [k, { done: a.done }])) };
+const mainJs = await read(path.join(SITE, "main.js"));
+const heroLen = Number(mainJs.match(/\[D\.end, ([\d.]+)\]/)?.[1] ?? fail("main.js: no [D.end, …] key"));
+const dur = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`);
+const RUN2_DATE = new Date(run2.t0).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Seoul" });
+const STAGE_DESC = `A recording of Easel's canvas, replayed: Claude Code, Codex and Cursor start at the same second on a film festival app. Codex asks for the Ticket while Cursor is polishing it, so Easel gives Codex a fork, ${forkB.file}, and it designs a cancelled ticket there. Claude Code makes My cut and Codex makes Empty day. You click the Show ticket bar on My cut and leave a note: “${youC.text}” A second Claude Code reads your selection, changes that bar and replies: “${youC.replies[0].text}”`;
+
+// section 4: home.html before and after the fix, line by line (the fix keeps the line count, so lines pair up by number)
+const h1 = (await read(path.join(SITE, homeB.versions.at(-2).src))).split("\n");
+const h2 = (await read(path.join(SITE, homeB.versions.at(-1).src))).split("\n");
+if (h1.at(-1) === "") h1.pop();
+if (h2.at(-1) === "") h2.pop();
+if (h1.length !== h2.length) fail("home.html: the fix changed the line count; the diff in build.mjs pairs lines by number");
+const changed = h1.map((l, i) => (l !== h2[i] ? i : -1)).filter((i) => i >= 0);
+if (!changed.length || changed.at(-1) - changed[0] > 4) fail(`home.html: ${changed.length} changed lines, not one block`);
+if (!h2.some((l) => /\.ticket-bar\{[^}]*background:var\(--ink\)/.test(l))) fail("home.2.html: the bar's rule no longer says background:var(--ink)");
+const c0 = changed[0], c1 = changed.at(-1) + 1;
+const ctx0 = Math.max(0, c0 - 3), ctx1 = Math.min(h1.length, c1 + 3);
 const ln = (no, mark, text, cls = "") => `<div class="ln${cls ? ` ${cls}` : ""}"><span>${no}</span><span>${mark}</span><span>${esc(text)}</span></div>`;
 const DIFF = [
   `<div class="ln fold"><span></span><span></span><span>@@ -${ctx0 + 1},${ctx1 - ctx0} +${ctx0 + 1},${ctx1 - ctx0} @@  ${ctx0} lines above, unchanged</span></div>`,
-  ...home.slice(ctx0, ctx1).map((l, i) => (ctx0 + i === barAt ? ln(barAt + 1, "−", l, "del") + ln("", "+", barNew, "add") : ln(ctx0 + i + 1, "", l))),
-  `<div class="ln fold"><span></span><span></span><span>${home.length - ctx1} lines below, unchanged</span></div>`,
+  ...h1.slice(ctx0, c0).map((l, i) => ln(ctx0 + i + 1, "", l)),
+  ...h1.slice(c0, c1).map((l, i) => ln(c0 + i + 1, "−", l, "del")),
+  ...h2.slice(c0, c1).map((l) => ln("", "+", l, "add")),
+  ...h1.slice(c1, ctx1).map((l, i) => ln(c1 + i + 1, "", l)),
+  `<div class="ln fold"><span></span><span></span><span>${h1.length - ctx1} lines below, unchanged</span></div>`,
 ].join("");
-const DIFF_STAT = `1 line changed · ${home.length - 1} the same`;
+const DIFF_STAT = `${changed.length} lines changed · ${h1.length - changed.length} the same`;
+const DIFF_LABEL = `lines ${c0 + 1} to ${c1} changed`;
+const POINT_BOARDS = ["ticket.html", "empty-day.html"]; // section 3 clicks the Ticket; section 2 starts from the demo's Empty day
+for (const f of POINT_BOARDS) if (!existsSync(path.join(DEMO, "screens", f))) fail(`examples/demo/screens/${f} is gone: sections 2 and 3 use it`);
 
 /* ---------- The real run, 19 Nov 2026 ---------- */
 
@@ -150,7 +174,8 @@ const BESIDE_TABS = BESIDE.map(
 await fs.rm(DIST, { recursive: true, force: true });
 await fs.mkdir(path.join(DIST, "demo", "screens"), { recursive: true });
 await fs.mkdir(path.join(DIST, "run", "screens"), { recursive: true });
-for (const f of HERO_BOARDS) await fs.copyFile(path.join(DEMO, "screens", f), path.join(DIST, "demo", "screens", f));
+for (const f of POINT_BOARDS) await fs.copyFile(path.join(DEMO, "screens", f), path.join(DIST, "demo", "screens", f));
+await fs.cp(RUN2, path.join(DIST, "run2"), { recursive: true });
 await fs.cp(path.join(DEMO, "assets"), path.join(DIST, "demo", "assets"), { recursive: true });
 for (const f of SHOWN) await fs.copyFile(path.join(RUN, "screens", f), path.join(DIST, "run", "screens", f));
 await fs.cp(path.join(RUN, "assets"), path.join(DIST, "run", "assets"), { recursive: true });
@@ -163,7 +188,7 @@ for (const f of ["style.css", "main.js", "favicon.svg", "robots.txt"]) await fs.
 const heroStill = ["hero-light.webp", "hero-dark.webp"].every((f) => existsSync(path.join(SITE, "media", f))) && existsSync(path.join(SITE, "stills.json"));
 const [stillW, stillH] = heroStill ? JSON.parse(await read(path.join(SITE, "stills.json"))).hero : [0, 0];
 const HERO_NOSCRIPT = heroStill
-  ? `<picture><source srcset="media/hero-dark.webp" media="(prefers-color-scheme: dark)"><img src="media/hero-light.webp" width="${stillW}" height="${stillH}" alt="A still of the staged scene: four boards of the demo festival app on one canvas, Claude Code’s fix on My cut answered under your note, Cursor done on the Ticket and Codex’s fork with a cancelled state beside it."></picture>`
+  ? `<picture><source srcset="media/hero-dark.webp" media="(prefers-color-scheme: dark)"><img src="media/hero-light.webp" width="${stillW}" height="${stillH}" alt="The end of the recorded run: My cut with its Show ticket bar in Ink after Claude Code’s fix, Codex’s Empty day, Cursor’s polished Ticket and Codex’s cancelled ticket in a fork beside it, and the run’s comments."></picture>`
   : "";
 const REC_NOSCRIPT = runAgents
   .map((a) => `<figure><img src="run/stills/${a.file.replace(".html", ".webp")}" width="390" height="844" loading="lazy" alt="${esc(a.name)}’s ${esc(a.title)} board as the run left it"><figcaption><b>${esc(a.name)}</b> · ${esc(a.file)} · ${a.done} s</figcaption></figure>`)
@@ -193,7 +218,12 @@ const facts = {
   ASK: esc(ASK_SHORT),
   DIFF,
   DIFF_STAT,
-  BAR_LINE: String(barAt + 1),
+  DIFF_LABEL,
+  STAGE_DESC: esc(STAGE_DESC),
+  HERO_DATA: JSON.stringify(HERO_DATA).replace(/</g, "\\u003c"),
+  RUN2_DATE,
+  RUN2_LEN: dur(run2.end),
+  HERO_LEN: dur(heroLen),
   INSTALL_TABS,
   INSTALL_PANELS,
   BESIDE_TABS,
@@ -221,6 +251,7 @@ const local = new Set();
 for (const [, ref] of html.matchAll(/\s(?:src|href|srcset)="([^"]+)"/g)) if (!/^(https?:|mailto:|\/\/|data:|#)/.test(ref) && ref !== "./") local.add(ref.split(/[ ?#]/)[0]);
 const js = await read(path.join(SITE, "main.js"));
 for (const [, ref] of js.matchAll(/["`]((?:demo|run|media)\/[a-z0-9./_-]+\.(?:html|webp|png))["`]/g)) local.add(ref);
+for (const ref of RUN2_FILES) local.add(ref);
 for (const ref of local) if (!existsSync(path.join(DIST, ref))) problems.push(`${ref} is named but not in dist`);
 for (const [, url] of html.matchAll(/\shref="(https?:[^"]+)"/g)) if (!url.startsWith(GH) && !url.startsWith(NPM) && !url.startsWith(ORIGIN)) problems.push(`external link outside the project: ${url}`);
 if (!/rel="canonical" href="https:\/\/easel\.d-t-it\.com\/"/.test(html)) problems.push("canonical link missing");
@@ -234,13 +265,13 @@ const sum = async (list) => (await Promise.all(list.map(size))).reduce((a, b) =>
 const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
 const fonts = ["anton-latin-400.woff2", "jetbrains-mono-latin-400.woff2"];
 const page = ["index.html", "style.css", "main.js", "favicon.svg"];
-const hero = [...HERO_BOARDS.map((f) => `demo/screens/${f}`), ...fonts.map((f) => `demo/assets/fonts/${f}`), "demo/assets/ticket-qr.svg"];
+const hero = [...RUN2_FILES, ...fonts.map((f) => `run2/assets/fonts/${f}`), "run2/assets/ticket-qr.svg"];
 const rec = [...SHOWN].map((f) => `run/screens/${f}`).concat(fonts.map((f) => `run/assets/fonts/${f}`));
 const lazy = ["media/canvas-light.webp"];
 const total = await sum([...page, ...hero, ...rec, ...lazy]);
-console.log(`Built ${path.relative(ROOT, DIST)}/ · ${pkg.name} ${pkg.version} · ${toolCount} MCP tools · run of ${RUN_DATE}, ${runEnd} s`);
+console.log(`Built ${path.relative(ROOT, DIST)}/ · ${pkg.name} ${pkg.version} · ${toolCount} MCP tools · hero: run of ${RUN2_DATE} · section 2: run of ${RUN_DATE}, ${runEnd} s`);
 console.log(`  page (html, css, js, icon)            ${kb(await sum(page))}`);
-console.log(`  hero: 3 demo boards, fonts, QR        ${kb(await sum(hero))}  (the ticket loads twice from cache: original and fork)`);
+console.log(`  hero: ${RUN2_FILES.length} board versions, fonts, QR   ${kb(await sum(hero))}  (run of ${RUN2_DATE}, ${dur(run2.end)} shown in ${dur(heroLen)})`);
 console.log(`  section 2 run boards (near viewport)  ${kb(await sum(rec))}  (${SHOWN.size} files)`);
 console.log(`  canvas capture, section 5 (lazy)      ${kb(await sum(lazy))}  (dark: ${kb(await size("media/canvas-dark.webp"))})`);
 console.log(`  everything a light-mode visit loads   ${kb(total)}`);
