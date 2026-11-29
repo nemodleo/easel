@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="board-size" content="1440x940">
+<title>AI requests to your agent · what was built</title>
+<style>
+/* Current version (built 2026-11-29, branch nemodleo/host-agent-requests): captures of the running app, demo project */
+html,body{width:1440px;height:940px;margin:0;overflow:hidden;background:#ebeae6;font:13px/20px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#111}
+img{display:block;width:1440px;height:940px}
+main{padding:40px 48px;box-sizing:border-box;height:940px;background:#fff}
+.k{margin:0;font-size:12px;color:#5c5c58}
+h1{margin:4px 0 24px;font-size:28px;line-height:36px}
+h2{margin:0 0 8px;font-size:14px}
+.cols{display:grid;grid-template-columns:600px 1fr;gap:40px}
+ol{margin:0 0 20px;padding-left:20px}li{margin-bottom:6px}
+code{font:12px ui-monospace,Menlo,monospace;background:#f6f5f2;padding:1px 4px;border-radius:4px}
+pre{margin:0 0 16px;padding:12px;background:#f6f5f2;border-radius:8px;font:11px/16px ui-monospace,Menlo,monospace;white-space:pre-wrap}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+figure{margin:0}figure img{width:100%;height:auto;border-radius:6px;box-shadow:0 0 0 1px #dddcd6}
+figcaption{font-size:12px;color:#5c5c58}
+</style>
+</head>
+<body>
+<main>
+<header><p class="k">Current version · built from the approved proposal A, with B's composer and B's changed-board chip</p><h1>AI requests go to the agent you're already talking to</h1></header>
+<div class="cols">
+<section><h2>What it is</h2>
+<ol>
+<li><b>Per project:</b> AI tab or ⋯ menu, “AI requests go to”: Easel chat (default, as before) or the agent you're talking to. Kept in <code>.easel/requests.json</code>.</li>
+<li><b>A request is a comment marked For AI.</b> Ask AI on an element, Send to AI on a comment, Ask AI to fix (tokens, accessibility, errors) leave one instead of starting Easel's run.</li>
+<li><b>Composer in the toolbar slot</b> (from B): no inspector needed in a 1000 px pane; it moves left of the inspector card, never under it.</li>
+<li><b>On the canvas:</b> the pin's AI flag, “1 waiting for your agent” on the board, the count on Ask AI, the line to say with Copy (or <code>/easel:requests</code>), All / For AI in Comments.</li>
+<li><b>States:</b> Waiting → took it (board says “is editing…”) → Done (reply, changed-board chip from B, Undo the change) or Failed (reason, Send again). Cancel only while waiting; Use Easel chat as the escape.</li>
+<li><b>Nobody took it:</b> with no agent connected, or none has looked in 10 minutes, the request says so. Never falls back silently.</li>
+<li><b>First time:</b> one card, only in Claude desktop with an agent from this project connected: Switch / Keep Easel chat.</li>
+</ol>
+<h2>MCP</h2>
+<p><code>list_requests</code> (same context block as Easel's chat) · <code>take_request</code> (atomic, claims the board; a second agent gets “Already taken by …”) · <code>finish_request</code> · <code>resolve_pick</code> · <code>list_comments for_agent</code> · hello / bye on connect. Board frames carry <code>data-easel-file</code>, <code>data-easel-path</code>.</p>
+</section>
+<section><h2>The real run (Claude Code, headless, easel MCP only)</h2>
+<pre>   4.0s  ui         request added through the composer
+   4.8s  capture    1-waiting.png
+  11.4s  tool_use   mcp__easel__list_requests {}
+  14.6s  tool_use   mcp__easel__take_request {"id":"cmx1sg2fv7ux"}
+  14.8s  tool_use   mcp__easel__read_board {"file":"home.html"}
+  15.2s  capture    2-taken.png (state taken)
+  20.1s  tool_use   Bash {"command":"ls docs/design/screens/home.html &amp;&amp; python3 - &lt;&lt;'EOF'\np='d
+  26.5s  tool_use   Read {"file_path":"docs/design/screens/home.html","offset":72,"limit":3}
+  31.4s  tool_use   Edit {"replace_all":false,"file_path":"docs/design/screens/home.html","old_s
+  32.6s  tool_use   Edit {"replace_all":false,"file_path":"docs/design/screens/home.html","old_s
+  61.7s  tool_use   mcp__easel__write_board {"file":"home.html","html":"&lt;!doctype html>\n&lt;html l
+  68.6s  tool_use   mcp__easel__check_tokens {"file":"home.html"}
+  69.0s  tool_use   mcp__easel__screenshot {"file":"home.html","path":"0/5"}
+  70.9s  tool_use   mcp__easel__finish_request {"id":"cmx1sg2fv7ux","status":"done","reply":"Add
+  72.3s  capture    3-done.png (state done)</pre>
+<div class="three"><figure><img src="../assets/handoff/1-waiting.jpg" alt="1-waiting"><figcaption>waiting</figcaption></figure><figure><img src="../assets/handoff/2-taken.jpg" alt="2-taken"><figcaption>taken</figcaption></figure><figure><img src="../assets/handoff/3-done.jpg" alt="3-done"><figcaption>done</figcaption></figure></div>
+</section>
+</div>
+</main>
+</body>
+</html>
