@@ -58,13 +58,11 @@
 
     "view-menu-language.html": {"x":1520,"y":12280,"w":1440,"h":900,"title":"View menu · Language"},
 
-    "site-page.html": {"x":0,"y":15320,"w":1440,"h":5948,"title":"Site · page 1440"},
+    "site-page.html": {"x":0,"y":15320,"w":1440,"h":5130,"title":"Site · page 1440"},
 
     "site-phone.html": {"x":1520,"y":15320,"w":390,"h":844,"title":"Site · phone, first screen"},
 
-    "site-phone-2.html": {"x":1990,"y":15320,"w":390,"h":844,"title":"Site · phone, how it happened"},
-
-    "site-decisions.html": {"x":2460,"y":15320,"w":1440,"h":1240,"title":"Site · decisions"}
+    "site-decisions.html": {"x":1990,"y":15320,"w":1440,"h":860,"title":"Site · decisions"}
   },
   "order": [
     "canvas-light.html",
@@ -96,7 +94,6 @@
     "view-menu-korean.html",
     "site-page.html",
     "site-phone.html",
-    "site-phone-2.html",
     "site-decisions.html"
   ],
   "notes": {
@@ -150,9 +147,9 @@
 
     "u1": {"kind":"sticky","x":3040,"y":2940,"w":560,"text":"Update notice (built 2026-11-15, from proposal c)\nOnce a day the canvas asks the npm registry for the latest easel-canvas. When it is newer: a line in the terminal at start, and this toast at launch with the command for how Easel was installed (npx, npm i -D, or global).\nIt comes back at each launch until Copy command or ×, then not again until the next version. Ink dot, never the orange.\nSilent offline, in CI, from a git checkout, or with EASEL_NO_UPDATE_CHECK=1.","color":"yellow"},
 
-    "s0": {"kind":"title","x":0,"y":14920,"maxW":3800,"text":"Built 2026-11-28 · easel.d-t-it.com (site/)"},
+    "s0": {"kind":"title","x":0,"y":14920,"maxW":3800,"text":"Built 2026-11-29 · easel.d-t-it.com (site/) · the team on one canvas"},
 
-    "s0s": {"kind":"sticky","x":4000,"y":15320,"w":760,"color":"blue","text":"Built from the approved proposal: direction A, Three answers, with direction B's app switch in section 3.\nThese boards are drawn from the built site (npm run site, then node site/boards.mjs): its own markup and stylesheet with the script left out, so the three answers and the embedded canvas show as stills.\nStill missing: three window captures for section 3 (site/media/app-claude.webp, app-codex.webp, app-cursor.webp, 16:10)."}
+    "s0s": {"kind":"sticky","x":3510,"y":15320,"w":760,"color":"blue","text":"Built from the approved third direction, the team on one canvas (the animated prototype, approved 2026-11-29).\nChanged from the prototype: the first five seconds show the agents at work and you pointing (loop 16.5 s), Codex's fork shows a cancelled state, phone names read in full, section 2 is drawn from run.json by the build.\nThe two pictures are captures of the built site (npm run site, then node site/boards.mjs), the hero held at 5.2 s. The decisions board is written by hand.\nStaged: the hero. Recorded: section 2 (19 Nov 2026)."}
   },
   "shapes": {}
 }
