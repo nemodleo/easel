@@ -11,9 +11,11 @@ export const isDrag = (dx: number, dy: number, slop = CLICK_SLOP) => Math.abs(dx
 
 /** The context line (one slot 8px above the dock): the element toolbar or the hint, centred on the window on a whole pixel.
  * It drops its labels when it does not fit with `pad` on both sides (icons, the names stay in aria-label) */
-export function placeContext(winW: number, bar: { w: number; full?: number }, pad = 8) {
-  const icons = (bar.full ?? bar.w) > winW - pad * 2;
-  const x = Math.max(pad, Math.round((winW - bar.w) / 2));
+export function placeContext(winW: number, bar: { w: number; full?: number }, pad = 8, room = winW) {
+  // room: where an open inspector card begins. Centred on the window unless that reaches under the card; then centred left of it
+  const icons = (bar.full ?? bar.w) > Math.min(winW, room) - pad * 2;
+  let x = Math.max(pad, Math.round((winW - bar.w) / 2));
+  if (x + bar.w > room - pad) x = Math.max(pad, Math.round((room - bar.w) / 2));
   return { x, icons };
 }
 

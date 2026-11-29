@@ -311,7 +311,11 @@ export function App() {
     snapWidths(leftTabsRef.current);
     snapWidths(rightTabsRef.current);
     snapWidths(rheadRef.current);
+    // The resting inspector's width: in a narrow window the resting left card stops 8px short of it (see leftRoom)
+    const w = rheadRef.current?.closest<HTMLElement>(".oc-right.is-rest")?.offsetWidth ?? 0;
+    if (w !== restRightW) setRestRightW(w);
   });
+  const [restRightW, setRestRightW] = useState(0);
 
   useEffect(() => {
     void load();
@@ -1489,6 +1493,28 @@ export function App() {
       items: [
         { label: strings.boardList.search, icon: "search", shortcut: "⌘K", run: () => { setLeftTab("boards"); setLeftOpen(true); setTimeout(() => searchRef.current?.focus(), 0); } },
         { label: strings.toolbar.snapshot, icon: "layers", run: () => void snapshotMenu(at) },
+        // A canvas still on one page: the switcher is not there yet, so New page starts here
+        ...(pages.length ? [] : ["sep" as const, { label: strings.boardList.newPage, icon: "plus" as IconName, run: () => void addPage() }]),
+      ],
+    });
+  /** The page switcher in the left card's header: every page in order (the current one checked, each with its ⋯ for the page menu),
+   *  then New page. The list in the open card is the same pages, with drag-reorder */
+  const pagesMenu = (at: { clientX: number; clientY: number }) =>
+    setMenu({
+      x: at.clientX,
+      y: at.clientY,
+      title: strings.boardList.pages,
+      className: "pages-menu",
+      items: [
+        ...pages.map((pg) => ({
+          label: pg.name,
+          tip: pg.name,
+          check: pg.id === currentPage,
+          run: () => setPage(pg.id),
+          more: { label: strings.boardList.pageMore(pg.name), open: (a: { clientX: number; clientY: number }) => pageMenu(pg.id, a) },
+        })),
+        "sep" as const,
+        { label: strings.boardList.newPage, icon: "plus" as IconName, disabled: pages.length >= 40, run: () => void addPage() },
       ],
     });
   /** Boards that cannot be read: jump to one, ask the AI to fix them, or clean up missing files */
@@ -1938,6 +1964,8 @@ export function App() {
    * windows with the map on, above the map and the context line) */
   const leftMax = Math.max(48, win.h - inset - (narrow ? (narrowMap ? 8 + 112 + overBand : 8 + 48 + 8) : 12 + 160 + navBottom));
   const leftCls = `oc-card oc-left ${leftOpen ? "" : "is-collapsed"} ${leftOpen && leftTab !== "boards" ? "is-tall" : ""}`;
+  /** Room for the resting left card beside the resting inspector (both are headers along the top): under about 420 the two would meet */
+  const leftRoom = !leftOpen && restRightW > 0 ? Math.min(240, win.w - inset * 2 - 8 - restRightW) : 240;
   const leftHeader = (
     <>
       <div className="oc-head">
@@ -1953,6 +1981,21 @@ export function App() {
           <strong className="app-title">{board.title}</strong>
           <Icon name="chevronDown" size={16} />
         </button>
+        {pages.length > 0 && (
+          <button
+            className="oc-page"
+            title={pages.find((p) => p.id === currentPage)?.name}
+            aria-haspopup="menu"
+            aria-label={strings.boardList.pageSwitch(pages.find((p) => p.id === currentPage)?.name ?? "")}
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              pagesMenu({ clientX: r.left, clientY: r.bottom + 8 });
+            }}
+          >
+            <span className="oc-page-name">{pages.find((p) => p.id === currentPage)?.name}</span>
+            <Icon name="chevronDown" size={16} />
+          </button>
+        )}
         <button className={`icon-btn oc-ib ${leftOpen ? "on" : ""}`} aria-label={strings.toolbar.leftPanel} aria-pressed={leftOpen} title={strings.toolbar.leftPanelTitle(mod)} onClick={() => setLeftOpen((v) => !v)}>
           <Icon name="panel" />
         </button>
@@ -2020,7 +2063,7 @@ export function App() {
           <AssetGrid version={assetsVersion} onError={(m) => toast({ tone: "error", text: m })} onUploaded={(a) => toast({ tone: "ok", text: strings.toast.uploaded(a.map((x) => x.name).join(", ")) })} />
         </aside>
       ) : !leftOpen ? (
-        <aside ref={setLeftEl} className={leftCls} aria-label={strings.boardList.aria}>
+        <aside ref={setLeftEl} className={leftCls} style={leftRoom < 240 ? { width: leftRoom } : undefined} aria-label={strings.boardList.aria}>
           {leftHeader}
         </aside>
       ) : (
@@ -2284,6 +2327,7 @@ export function App() {
             <ElementBar
               win={win}
               bottom={narrow ? 64 : 68}
+              room={narrow && !rest ? win.w - inset - 288 : win.w}
               selection={etbSel}
               inline={(() => {
                 const doc = frames.current.get(editFile!)?.contentDocument;
@@ -2588,6 +2632,7 @@ export function App() {
           phone={phone}
           foldShapes={pane}
           win={win}
+          room={narrow && !rest ? win.w - inset - 288 : win.w}
           hist={hist}
           histOpen={histOpen}
           caretRef={caretRef}
@@ -2773,6 +2818,8 @@ function Dock(p: {
   phone: boolean;
   foldShapes: boolean;
   win: { w: number; h: number };
+  /** Narrow windows: where the open inspector begins (the dock keeps left of it) */
+  room: number;
   hist: { canUndo: boolean; canRedo: boolean; undo: string[]; redo: string[] };
   histOpen: boolean;
   caretRef: React.RefObject<HTMLButtonElement | null>;
@@ -2785,7 +2832,7 @@ function Dock(p: {
   onHistory: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const left = useCentred(ref, p.win.w);
+  const left = useCentred(ref, p.win.w, p.room);
   const tool = (t: (typeof TOOLS)[number], title: string) => (
     <button key={t.id} role="radio" aria-checked={p.tool === t.id} aria-label={strings.toolbar.tool(t.label, t.key)} title={title} className={`icon-btn tool ${p.tool === t.id ? "on" : ""}`} onClick={() => p.setTool(t.id)}>
       <Icon name={t.icon} />
