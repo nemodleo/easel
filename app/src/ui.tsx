@@ -72,6 +72,21 @@ export function ToastHost({ children }: { children: ReactNode }) {
   );
 }
 
+/* ---------------- Label that swaps (Copy → Copied) ---------------- */
+/** Icon + text, centred in the width of the wider of text and alt, so a button that hugs it keeps one size and equal sides when the label swaps */
+export function SwapLabel({ icon, text, alt }: { icon: ReactNode; text: string; alt: string }) {
+  return (
+    <span className="swap-label">
+      <span>
+        {icon} {text}
+      </span>
+      <span aria-hidden="true">
+        {icon} {alt}
+      </span>
+    </span>
+  );
+}
+
 /* ---------------- Context menu ---------------- */
 export type MenuItem = {
   label: string;

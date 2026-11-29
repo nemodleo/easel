@@ -62,7 +62,8 @@ test("an answer in markdown: list with a nested item, bold and italic, a code bl
   assert.equal(await md.locator("em").first().textContent(), "Business");
   assert.equal(await md.locator("li li").textContent(), "nested detail");
   assert.equal(await md.locator(".codeblock pre").textContent(), '<div class="plan">Team</div>');
-  assert.equal(await md.locator(".codeblock button").textContent(), " Copy");
+  // The visible label (the button also keeps "Copied" hidden in reserve so its size does not change)
+  assert.equal((await md.locator(".codeblock button").innerText()).trim(), "Copy");
   const a = md.locator("a", { hasText: "lucide-static" });
   assert.equal(await a.getAttribute("href"), "https://lucide.dev");
   assert.equal(await a.getAttribute("target"), "_blank");

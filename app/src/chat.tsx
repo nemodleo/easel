@@ -15,7 +15,7 @@ import { Compare, runBefore, type CompareBoard } from "./compare";
 import { Icon } from "./icons";
 import { Markdown } from "./Markdown";
 import { strings } from "./strings";
-import { snapWidths } from "./ui";
+import { SwapLabel, snapWidths } from "./ui";
 
 type Decision = "once" | "always" | "deny";
 type PermWhat = "command" | "edit" | "fetch" | "tool";
@@ -738,7 +738,7 @@ export function ChatPanel(p: {
                 </summary>
                 <div className="ai-details-bar">
                   <button className="btn copy" onClick={() => copy(`raw-${m.id}`, x.raw!)}>
-                    <Icon name="copy" size={12} /> {copied === `raw-${m.id}` ? strings.chat.copied : strings.chat.copy}
+                    <SwapLabel icon={<Icon name="copy" size={12} />} text={copied === `raw-${m.id}` ? strings.chat.copied : strings.chat.copy} alt={copied === `raw-${m.id}` ? strings.chat.copy : strings.chat.copied} />
                   </button>
                 </div>
                 <pre>{x.raw}</pre>
