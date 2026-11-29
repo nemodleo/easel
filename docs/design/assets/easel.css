@@ -460,6 +460,24 @@ button.danger { color: var(--warn); }
 .oc-project { flex: 1; min-width: 0; height: 28px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left; }
 .oc-project .app-title { min-width: 0; font-size: 13px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oc-project svg { flex: none; color: var(--muted); }
+/* The page switcher (2026-11-29): the current page after the project, in the same 28px quiet button, so the page shows and changes
+   with the card at rest. The project gives way first; the page keeps up to 128px, a longer name ends in … with the whole name as
+   its tooltip. In a narrow window the resting card stops 8px short of the resting inspector (App.tsx leftRoom) */
+.oc-head:has(.oc-page) .oc-project { flex: 0 1 auto; min-width: 40px; }
+.oc-page { flex: 0 0 auto; min-width: 0; max-width: 128px; height: 28px; display: inline-flex; align-items: center; gap: 4px; margin-right: auto; padding: 0 6px 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 400; }
+.oc-page .oc-page-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-page svg { flex: none; color: var(--muted); }
+.oc-page:hover { color: var(--text); }
+.oc-head:has(.oc-page) .oc-ib { flex: none; }
+.oc-head:has(.oc-page) .oc-vtitle { flex: 0 1 auto; } /* the viewer's title, then its page */
+/* A menu row with a ⋯ at its end (the page switcher): the row is one hover band, the ⋯ a 28px button inside it */
+.menu-row { display: flex; align-items: center; border-radius: 8px; }
+.menu-row > .menu-item { flex: 1; min-width: 0; }
+.menu-row > .menu-item .menu-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-row .menu-more { flex: none; width: 28px; height: 28px; margin-left: -32px; margin-right: 4px; border: 0; border-radius: 6px; color: var(--muted); opacity: 0; }
+.menu-row:is(:hover, .active) .menu-more, .menu-row .menu-more:focus-visible { opacity: 1; }
+.menu-row:has(.menu-more) > .menu-item { padding-right: 36px; }
+.pages-menu { width: 260px; }
 /* Errors and load warnings: one line under the header, shown even when the card is collapsed */
 .oc-status { flex: none; display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 0 8px 8px; }
 .oc-status .warn { font-size: 12px; white-space: normal; }
