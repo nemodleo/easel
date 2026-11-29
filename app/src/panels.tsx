@@ -36,6 +36,8 @@ export const LeftPanel = forwardRef<HTMLInputElement, {
   /** The surface: the editor's left card (oc-card oc-left …) or the viewer's panel (left) */
   className?: string;
   style?: React.CSSProperties;
+  /** The card itself, for whoever lays out around it (the editor's navigation card stays under it in narrow windows) */
+  cardRef?: React.Ref<HTMLElement>;
 }>(function LeftPanel(p, searchRef) {
   const [q, setQ] = useState("");
   const [dragPage, setDragPage] = useState<string | null>(null);
@@ -98,7 +100,7 @@ export const LeftPanel = forwardRef<HTMLInputElement, {
     );
   };
   return (
-    <aside className={p.className ?? "left"} style={p.style} aria-label={strings.boardList.aria}>
+    <aside ref={p.cardRef} className={p.className ?? "left"} style={p.style} aria-label={strings.boardList.aria}>
       {p.header}
       {p.showPages !== false && <section className="left-pages">
         <div className="oc-sec">

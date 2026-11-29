@@ -118,8 +118,26 @@ export function App() {
   /** Phone width (480 or less): the canvas tools fold into one button and the inspector opens as a sheet from the foot */
   const phone = win.w <= 480;
   const [minimapOpen, setMinimapOpen] = useState(true);
-  /** Narrow windows: the minimap is off unless switched on in View (it then floats under the left card's header) */
+  /** Narrow windows: the minimap is off unless switched on in View (it then floats under the left card) */
   const [mapNarrow, setMapNarrow] = useState(false);
+  /** The left card's foot and the dock's width, measured: the navigation card keeps clear of both (see navLift and mapTop below) */
+  const [leftEl, setLeftEl] = useState<HTMLElement | null>(null);
+  const [leftBottom, setLeftBottom] = useState(0);
+  useLayoutEffect(() => {
+    if (!leftEl) return;
+    const read = () => setLeftBottom(Math.round(leftEl.getBoundingClientRect().bottom));
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(leftEl);
+    return () => ro.disconnect();
+  }, [leftEl, win.w, win.h]);
+  /** The hint's height in the context line: 36 like the element toolbar, taller where the first-run hints stack */
+  const [hintH, setHintH] = useState(0);
+  const [dockW, setDockW] = useState(0);
+  useLayoutEffect(() => {
+    const w = document.querySelector<HTMLElement>(".oc .oc-dock")?.offsetWidth ?? 0;
+    if (w !== dockW) setDockW(w);
+  });
   const [menu, setMenu] = useState<MenuState>(null);
   const [hist, setHist] = useState({ canUndo: false, canRedo: false, undo: [] as string[], redo: [] as string[] });
   /** reloadKeys: bumped to reload a board's iframe. versions: bumped whenever a board's file changed, reloaded or patched in place
@@ -1847,8 +1865,23 @@ export function App() {
   /** Under 480 the open inspector is a sheet from the foot; the dock and the context line step aside while it is open */
   const sheet = phone && !rest;
   const inset = narrow ? 8 : 12;
-  /** The left card ends under its last row; a long list scrolls inside, above the navigation card (or above the dock) */
-  const leftMax = win.h - inset - (narrow ? 8 + 48 + 8 : 12 + 160 + 12);
+  /** The navigation card lives in the left column (the left card's 240 and an inset either side) and never covers another card.
+   * overBand: from the window's foot to 8px above the context line (the dock, 8, the context line's 36 or the stacked hints, 8) */
+  const column = inset + 240 + inset;
+  const overBand = (narrow ? 64 : 68) + Math.max(36, hintH) + 8;
+  /** Wide: on the bottom band beside the dock; where the dock reaches into the column (1001 to about 1240 wide) it rises above the
+   * context line instead. Its map stays only while that leaves room under the left card's header */
+  const navLift = !narrow && dockW > 0 && Math.max(8, (win.w - dockW) / 2) < column;
+  const navBottom = navLift ? overBand : 12;
+  const navMap = minimapOpen && rects.length > 0 && win.h - navBottom - 160 >= inset + 48 + inset;
+  /** Narrow: the map alone, 8px under the left card (its header, or the open list), above the context line. It gives way to an open
+   * inspector that reaches its column (the sheet under 480, a full-height card up to 544) */
+  const rightReaches = !rest && win.w - inset - 288 < column;
+  const mapTop = (leftBottom || inset + 48) + 8;
+  const narrowMap = narrow && mapNarrow && rects.length > 0 && !rightReaches;
+  /** The left card ends under its last row; a long list scrolls inside, above the navigation card (or above the dock; in narrow
+   * windows with the map on, above the map and the context line) */
+  const leftMax = Math.max(48, win.h - inset - (narrow ? (narrowMap ? 8 + 112 + overBand : 8 + 48 + 8) : 12 + 160 + navBottom));
   const leftCls = `oc-card oc-left ${leftOpen ? "" : "is-collapsed"} ${leftOpen && leftTab !== "boards" ? "is-tall" : ""}`;
   const leftHeader = (
     <>
@@ -1920,21 +1953,22 @@ export function App() {
   return (
     <div className={`app oc ${narrow ? "oc-n" : ""} ${win.w <= 760 ? "narrow" : ""} ${phone ? "oc-phone" : ""}`}>
       {leftOpen && leftTab === "tokens" ? (
-        <aside className={leftCls} style={{ maxHeight: leftMax }} aria-label={strings.app.tokensAside}>
+        <aside ref={setLeftEl} className={leftCls} style={{ maxHeight: leftMax }} aria-label={strings.app.tokensAside}>
           {leftHeader}
           {tokens ? <TokenPanel tokens={tokens} onSave={(t, label) => void saveTokens(t, label)} /> : <p className="oc-empty">{strings.app.loading}</p>}
         </aside>
       ) : leftOpen && leftTab === "assets" ? (
-        <aside className={leftCls} style={{ maxHeight: leftMax }} aria-label={strings.app.assetsAside}>
+        <aside ref={setLeftEl} className={leftCls} style={{ maxHeight: leftMax }} aria-label={strings.app.assetsAside}>
           {leftHeader}
           <AssetGrid version={assetsVersion} onError={(m) => toast({ tone: "error", text: m })} onUploaded={(a) => toast({ tone: "ok", text: strings.toast.uploaded(a.map((x) => x.name).join(", ")) })} />
         </aside>
       ) : !leftOpen ? (
-        <aside className={leftCls} aria-label={strings.boardList.aria}>
+        <aside ref={setLeftEl} className={leftCls} aria-label={strings.boardList.aria}>
           {leftHeader}
         </aside>
       ) : (
           <LeftPanel
+            cardRef={setLeftEl}
             className={leftCls}
             style={{ maxHeight: leftMax }}
             header={leftHeader}
@@ -2207,16 +2241,16 @@ export function App() {
               }}
             />
           ) : (
-            hintOn && <CanvasHint win={win} first={firstRunHint && visibleBoards.length > 0} />
+            hintOn && <CanvasHint win={win} first={firstRunHint && visibleBoards.length > 0} onHeight={setHintH} />
           ))}
         {!narrow && (
-          <nav className={`oc-card oc-nav ${minimapOpen && rects.length ? "" : "is-collapsed"}`} aria-label={strings.app.navigation}>
-            {minimapOpen && rects.length > 0 && <MinimapOf store={viewStore} className="oc-map" w={240} h={112} inset={8} rects={rects} selected={selected} size={size} onJump={centreOn} />}
+          <nav className={`oc-card oc-nav ${navMap ? "" : "is-collapsed"}`} style={navLift ? { bottom: navBottom } : undefined} aria-label={strings.app.navigation}>
+            {navMap && <MinimapOf store={viewStore} className="oc-map" w={240} h={112} inset={8} rects={rects} selected={selected} size={size} onJump={centreOn} />}
             <ZoomRowOf store={viewStore} onZoom={zoomBy} onZoom100={() => zoomTo(1)} onFit={fitAll} />
           </nav>
         )}
-        {narrow && mapNarrow && rects.length > 0 && !sheet && (
-          <nav className="oc-card oc-nav oc-nav-n" aria-label={strings.app.navigation}>
+        {narrowMap && mapTop + 112 <= win.h - overBand && (
+          <nav className="oc-card oc-nav oc-nav-n" style={{ top: mapTop }} aria-label={strings.app.navigation}>
             <MinimapOf store={viewStore} className="oc-map" w={240} h={112} inset={8} rects={rects} selected={selected} size={size} onJump={centreOn} />
           </nav>
         )}
@@ -2619,11 +2653,16 @@ function ZoomRow(p: { zoom: number; onZoom: (k: number) => void; onZoom100: () =
 
 /** The hint in the context line when no element toolbar is there (decision a). On the first run it carries both first-run hints,
  * split by a hairline, as wide as the dock under it; where one line does not fit the window they stack (the slot grows upward) */
-function CanvasHint({ win, first }: { win: { w: number; h: number }; first: boolean }) {
+function CanvasHint({ win, first, onHeight }: { win: { w: number; h: number }; first: boolean; onHeight?: (h: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [stacked, setStacked] = useState(false);
   const [dockW, setDockW] = useState(0);
   useLayoutEffect(() => setStacked(false), [win.w, first]);
+  // Its height, for the cards that keep above the context line (0 once it is gone)
+  useLayoutEffect(() => {
+    if (ref.current) onHeight?.(ref.current.offsetHeight);
+  });
+  useEffect(() => () => onHeight?.(0), []);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!first || !el) return;
