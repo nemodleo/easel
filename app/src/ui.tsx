@@ -73,7 +73,18 @@ export function ToastHost({ children }: { children: ReactNode }) {
 }
 
 /* ---------------- Context menu ---------------- */
-export type MenuItem = { label: string; icon?: IconName; shortcut?: string; disabled?: boolean; danger?: boolean; /** Toggle state shown as a check mark */ check?: boolean; run: () => void } | "sep";
+export type MenuItem = {
+  label: string;
+  /** Full name of an item whose visible label is short (Korean "AI"): read out and shown as the tooltip, with the shortcut. Ignored when it equals the label */
+  aria?: string;
+  icon?: IconName;
+  shortcut?: string;
+  disabled?: boolean;
+  danger?: boolean;
+  /** Toggle state shown as a check mark */
+  check?: boolean;
+  run: () => void;
+} | "sep";
 export type MenuState = {
   x: number;
   y: number;
@@ -152,6 +163,8 @@ export function ContextMenu({ menu, onClose, head }: { menu: MenuState; onClose:
             key={i}
             role={it.check === undefined ? "menuitem" : "menuitemcheckbox"}
             aria-checked={it.check === undefined ? undefined : it.check}
+            aria-label={it.aria && it.aria !== it.label ? it.aria : undefined}
+            title={it.aria && it.aria !== it.label ? (it.shortcut ? `${it.aria} (${it.shortcut})` : it.aria) : undefined}
             className={`menu-item ${active === i ? "active" : ""} ${it.danger ? "danger" : ""}`}
             disabled={it.disabled}
             onMouseEnter={() => setActive(i)}

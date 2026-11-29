@@ -31,7 +31,15 @@ test("en-US starts in English; Language in the View menu switches to Korean and 
   await page.keyboard.press("Escape");
   await page.locator('.board[data-file="scr-32.html"] .board-label').click({ button: "right" });
   await page.getByRole("menu").getByRole("menuitem", { name: "PNG로 내보내기" }).waitFor();
+  // The Korean AI controls read just "AI"; the spoken name and tooltip say what happens
+  const askItem = page.getByRole("menu").getByRole("menuitem", { name: "AI에 요청" });
+  assert.equal((await askItem.locator(".menu-label").textContent()).trim(), "AI");
+  assert.match(await askItem.getAttribute("title"), /^AI에 요청 \(.J\)$/);
   await page.keyboard.press("Escape");
+  const ask = page.locator(".oc-rhead .ask-ai");
+  assert.equal((await ask.textContent()).trim(), "AI");
+  assert.equal(await ask.getAttribute("aria-label"), "AI에 요청");
+  assert.match(await ask.getAttribute("title"), /^AI에 요청 \(.J\)$/);
   // A reload keeps the choice
   await page.reload();
   await page.waitForSelector(".board");

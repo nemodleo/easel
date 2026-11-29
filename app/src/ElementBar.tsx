@@ -217,13 +217,13 @@ export function ElementBar(p: {
   const fill = fillCss(s, p.inline);
   const fillNow = local[fill.css] ?? fill.value;
   const fillHex = hexOf(fillNow) ?? hexOf(matchToken(fillNow, colors)?.value) ?? null;
-  type Item = { id: string; label: string; icon?: IconName; pop?: Pop; disabled?: boolean; title?: string; cls?: string; run?: () => void };
+  type Item = { id: string; label: string; /** Full spoken name when the visible label is short (Korean "AI"); ignored when it equals the label */ aria?: string; icon?: IconName; pop?: Pop; disabled?: boolean; title?: string; cls?: string; run?: () => void };
   const ITEMS: Item[] = [
     { id: "text", label: S.text, icon: "title", pop: "text", disabled: !hasText, title: hasText ? S.text : S.textOff },
     { id: "fill", label: S.fill, pop: "fill", title: `${S.fill} (${fill.css})` },
     { id: "radius", label: S.radius, icon: "radius", pop: "radius", title: `${D.cornerRadius} (border-radius)` },
     { id: "spacing", label: S.spacing, icon: "spacing", pop: "spacing", title: `${D.padding} · ${D.gap}` },
-    { id: "ask", label: S.askAi, icon: "comment", cls: "accent", title: S.askAiTitle, run: p.onAskAi },
+    { id: "ask", label: S.askAi, aria: S.askAiAria, icon: "comment", cls: "accent", title: S.askAiTitle, run: p.onAskAi },
     { id: "comment", label: S.comment, icon: "comment", title: S.commentTitle, run: p.onComment },
   ];
   const enabled = ITEMS.map((it, i) => (it.disabled ? -1 : i)).filter((i) => i >= 0);
@@ -305,7 +305,7 @@ export function ElementBar(p: {
               tabIndex={i === tab ? 0 : -1}
               disabled={it.disabled}
               title={it.title}
-              aria-label={it.id === "fill" ? S.fill : at.icons ? it.label : undefined}
+              aria-label={it.id === "fill" ? S.fill : it.aria && it.aria !== it.label ? it.aria : at.icons ? it.label : undefined}
               aria-haspopup={it.pop ? "dialog" : undefined}
               aria-expanded={it.pop ? pop === it.pop : undefined}
               onFocus={() => setFocus(i)}
