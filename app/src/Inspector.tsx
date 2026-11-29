@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } fro
 import { api } from "./api";
 import { Icon } from "./icons";
 import { describe } from "./editor";
-import { CommentFilter, ForAiBadge, isReq, RequestStatus, type Req, type StatusActions } from "./requests";
+import { CommentFilter, doneReply, ForAiBadge, isReq, RequestStatus, type Req, type StatusActions } from "./requests";
 import type { Selection } from "./types";
 import { strings } from "./strings";
 import { snapWidths } from "./ui";
@@ -172,9 +172,9 @@ export function Inspector(props: {
                   </div>
                   <div>{c.text}</div>
                   {props.reqActions && <RequestStatus c={c} a={props.reqActions} />}
-                  {(c.replies ?? []).length > 0 && (
+                  {(c.replies ?? []).filter((r) => r !== doneReply(c)).length > 0 && (
                     <ul className="replies">
-                      {c.replies!.map((r) => (
+                      {c.replies!.filter((r) => r !== doneReply(c)).map((r) => (
                         <li key={r.id}>
                           <div className="c-head">
                             <span className="who">{r.author}</span>

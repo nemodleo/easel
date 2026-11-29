@@ -256,6 +256,25 @@ test("routes: Send to AI marks an existing comment; cancel and use-chat leave an
   assert.equal((await call("POST", "/api/requests", { action: "retry", id: forCodex.id })).body.comment.request.state, "waiting");
 });
 
+test("two writes for one request: the request keeps both undo steps and Undo the change takes back those two only", { skip }, async () => {
+  const file = path.join(dir, "screens/b.html");
+  const write = (html) => call("POST", "/api/boards/write", { file: "b.html", html }, agentA);
+  // An earlier change by the same agent, before the request: it must survive the request's undo
+  const start = (await fs.readFile(file, "utf8")).replace("<main>", '<main data-earlier="1">');
+  await write(start);
+  const r = (await call("POST", "/api/requests", { action: "create", file: "b.html", path: "0/0", text: "Two steps", author: "Hyun" })).body.comment;
+  assert.equal((await call("POST", "/api/requests", { action: "take", id: r.id }, agentA)).status, 200);
+  await write(start.replace("<h1>", '<h1 class="one">'));
+  await write(start.replace("<h1>", '<h1 class="two">'));
+  const fin = await call("POST", "/api/requests", { action: "finish", id: r.id, status: "done", reply: "Heading class is two" }, agentA);
+  assert.deepEqual(fin.body.changed, ["b.html"]);
+  const stored = JSON.parse(await fs.readFile(path.join(dir, "comments.json"), "utf8")).comments.find((c) => c.id === r.id);
+  assert.equal(stored.request.steps.length, 2, "both writes, not the earlier one");
+  assert.equal(stored.replies.find((x) => x.id === stored.request.replyId).text, "Heading class is two");
+  assert.equal((await call("POST", "/api/history/undo-steps", { ids: stored.request.steps })).status, 200);
+  assert.equal(await fs.readFile(file, "utf8"), start, "back to just before the request, the earlier change kept");
+});
+
 test("hello lists an agent (here: inside this project), bye drops it", { skip }, async () => {
   await call("POST", "/api/agents/hello", { client: "mcp-h", label: "Claude Code", cwd: root });
   await call("POST", "/api/agents/hello", { client: "mcp-o", label: "Codex", cwd: os.tmpdir() });

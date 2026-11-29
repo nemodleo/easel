@@ -31,7 +31,13 @@ export type Req = {
   left?: string;
   changed?: string[];
   file?: string;
+  /** The agent's one-line reply among the comment's replies */
+  replyId?: string;
+  /** The undo steps the agent made for this request (Undo the change undoes these) */
+  steps?: string[];
 };
+/** The agent's reply to a finished request (shown with the request, so the replies list leaves it out) */
+export const doneReply = (c: Comment) => (c.request?.state === "done" && c.request.replyId ? (c.replies ?? []).find((r) => r.id === c.request!.replyId) : undefined);
 export type Settings = { mode: "chat" | "host"; to: string; intro: boolean };
 export type Agent = { client: string; label: string; here: boolean; at: number };
 
@@ -186,18 +192,20 @@ export type StatusActions = {
 
 /** The request inside its comment: the state, what can be done now, and the changed board once done */
 /** say: the line to say under a waiting request (the AI tab's list has it once, in the setting card, so it leaves it out) */
-export function RequestStatus({ c, a, say = true, children }: { c: Comment; a: StatusActions; say?: boolean; children?: ReactNode }) {
+export function RequestStatus({ c, a, say = true }: { c: Comment; a: StatusActions; say?: boolean }) {
   if (!isReq(c)) return null;
   const r = c.request!;
   const want = c.forAgent === true ? null : String(c.forAgent);
   const undo = r.state === "done" ? (a.undoFor?.(c) ?? null) : null;
+  const reply = doneReply(c);
   return (
     <div className={`req-status is-${r.state}`} data-req={c.id}>
       <span className="req-pill" role="status">
         {r.state === "waiting" ? <Icon name="clock" size={14} /> : r.state === "taken" ? <span className="spinner" aria-hidden="true" /> : r.state === "done" ? <Icon name="check" size={14} /> : <Icon name="warn" size={14} />}
         {r.state === "waiting" ? (r.left ? S.left(r.left) : want ? S.waitingFor(want) : S.waiting) : r.state === "taken" ? S.took(r.by ?? "AI", clock(r.takenAt)) : r.state === "done" ? S.done(r.by ?? "AI", clock(r.doneAt)) : S.failed(r.by ?? "AI")}
       </span>
-      {children}
+      {/* Done: what changed, in the agent's words, then the board it changed and Undo */}
+      {reply && <div className="req-reply">{reply.text}</div>}
       {r.state === "failed" && r.reason && <p className="req-reason">{r.reason}</p>}
       {r.state === "taken" && <p className="req-note">{S.noCancel}</p>}
       {r.state === "waiting" && (
@@ -315,9 +323,7 @@ export function RequestsPanel({ req, comments, actions, onOpen, chatBack }: { re
                     </button>
                     <div className="req-item-text">{c.text}</div>
                     <div className="req-where">{whereOf(c, actions.titleOf(c.file))}</div>
-                    <RequestStatus c={c} a={actions} say={false}>
-                      {c.request!.state === "done" && (c.replies ?? []).length > 0 && <div className="req-reply">{c.replies![c.replies!.length - 1].text}</div>}
-                    </RequestStatus>
+                    <RequestStatus c={c} a={actions} say={false} />
                   </li>
                 ))}
               </ul>

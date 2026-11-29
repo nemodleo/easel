@@ -162,20 +162,20 @@ test("host mode · an agent takes and finishes: took it, is editing…, then the
   assert.equal(await row.getByRole("button", { name: "Cancel request" }).count(), 0, "no cancel once taken");
   await page.locator('.board[data-file="scr-02.html"] .occ-tag', { hasText: "Claude Code is editing…" }).waitFor();
   await page.locator('.board[data-file="scr-02.html"] .pin.req-pin.is-taken .spinner').waitFor();
-  // The agent edits with its own file tools, then finishes
+  // The agent writes the board twice through write_board, then finishes
   const p = path.join(env.dir, "screens/scr-02.html");
-  await fs.writeFile(p, (await fs.readFile(p, "utf8")).replace(">농가<", ">농가 목록<"));
-  await wait(400);
+  const original = await fs.readFile(p, "utf8");
+  await agentCall("POST", "/api/boards/write", { file: "scr-02.html", html: original.replace(">농가<", ">농가 목<") });
+  await agentCall("POST", "/api/boards/write", { file: "scr-02.html", html: original.replace(">농가<", ">농가 목록<") });
   const fin = await agentCall("POST", "/api/requests", { action: "finish", id: target.id, status: "done", reply: "The heading says 농가 목록" });
   assert.deepEqual(fin.body.changed, ["scr-02.html"]);
+  // The finished comment says plainly what changed: the done line, the agent's reply, the changed board
   await row.locator(".req-pill", { hasText: /Done by Claude Code · \d\d:\d\d/ }).waitFor();
-  assert.match(await row.innerText(), /The heading says 농가 목록/);
-  await row.locator(".req-chip", { hasText: "SCR-02 농가 목록" }).waitFor();
+  assert.match(await row.locator(".req-status").innerText(), /Done by Claude Code[\s\S]*The heading says 농가 목록[\s\S]*SCR-02 농가 목록\s*scr-02\.html[\s\S]*Undo the change/);
+  // Undo the change takes back both writes, and only those
   await row.getByRole("button", { name: "Undo the change" }).click();
-  await page.locator(".callout[role=dialog]").waitFor();
-  await page.locator(".callout").getByRole("button", { name: "Undo" }).click();
-  await wait(600);
-  assert.match(await fs.readFile(p, "utf8"), />농가</);
+  for (let i = 0; i < 40 && (await fs.readFile(p, "utf8")) !== original; i++) await wait(100);
+  assert.equal(await fs.readFile(p, "utf8"), original);
 });
 
 test("host mode · failed shows the reason and Send again; Use Easel chat leaves the request for Easel's own chat", async () => {

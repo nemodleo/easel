@@ -936,12 +936,24 @@ export function App() {
         })
         .catch(requestError),
     onRetry: (c) => void api.post("/api/requests", { action: "retry", id: c.id }).catch(requestError),
-    // Undo the change: the board's activity tag (its popover has Undo), the agent's own if there is one
+    // Undo the change: exactly the undo steps the agent made for this request (two writes are two steps, both undone; nothing it did
+    // before), through the same route as a board tag's Undo. Without recorded steps, the agent's own tag on the board
     undoFor: (c) => {
-      const f = c.request?.changed?.[0];
-      if (!f) return null;
-      const tags = act.tagsOf(f);
-      const t = tags.find((x) => x.by && x.by === c.request?.by) ?? tags[0];
+      const r = c.request;
+      const f = r?.changed?.[0];
+      if (!r || !f) return null;
+      if (r.steps?.length)
+        return () =>
+          void api
+            .post("/api/history/undo-steps", { ids: r.steps })
+            .then(async () => {
+              toast({ text: strings.toast.undoRedoDone("undo", r.steps!.length === 1 ? (board?.boards[f]?.title ?? f) : strings.activity.changes(r.steps!.length)), action: { label: strings.toolbar.redo, run: () => void undoRedo("redo") } });
+              await load();
+              void loadHistory();
+              act.reload();
+            })
+            .catch(requestError);
+      const t = act.tagsOf(f).find((x) => (r.by ? x.by === r.by : x.outside));
       if (!t) return null;
       return () => {
         setLocate([f]);
