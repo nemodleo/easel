@@ -96,9 +96,9 @@ ORDER.forEach((k, i) => (B[k].x = i * 470));
 const R4 = [-24, -10, 1858, 864];
 const CAM_NARROW = [
   [0, 3.9, [900, -10, 930, 864]], // the Ticket, then Codex's fork beside it
-  [4.5, 13.0, [-30, -10, 450, 1180]], // My cut, the bottom of the stage left for the note sheet
+  [4.5, 13.0, [-30, -10, 450, 1100]], // My cut, the bottom of the stage left for the note sheet
   [13.4, 14.9, [900, -10, 930, 864]], // Cursor's note about the fork
-  [15.6, 99, [-12, -10, 1834, 864]],
+  [15.6, 99, [-12, -10, 922, 864]], // My cut and Empty day: two boards, so every label reads in full on a phone
 ];
 const FEED_MIN = 1000; // stage width from which the comments sit in a side panel; below, one at a time in a sheet
 const FEED_W = 288;
@@ -204,15 +204,27 @@ const etb = el("div", "etb", `<span>Text</span><span><span class="sw"></span></s
 // the comment box: in Easel it is the right panel's, under the comments, for the selected element
 const comp = el("div", "composer", `<div class="c-what">Comment on the selected element <b class="mono">(${esc(P.element.path)})</b></div><div class="c-text"><span class="typed"></span><span class="caret"></span></div><div class="c-foot"><span class="c-who">Author: You</span><span class="c-post">Comment</span></div>`);
 const ptr = el("div", "ptr", `<svg viewBox="0 0 22 22" width="22" height="22"><path d="M4 2.5v15.2l4.1-3.9 2.7 6 2.6-1.2-2.7-5.9 5.7-.3z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>`);
+const youChip = el("span", "tag you you-chip", "<span>You</span>");
 const rip = el("div", "ripple");
 const touch = el("div", "touch");
-for (const x of [hov, sel, etb, comp, ptr, rip, touch]) overlay.append(x);
+for (const x of [hov, sel, youChip, etb, comp, ptr, rip, touch]) overlay.append(x);
 const typed = comp.querySelector(".typed");
 const cbtn = etb.querySelector(".cbtn");
 const cpost = comp.querySelector(".c-post");
 // the person's beats in shown time (the run's real clicks, at the run's times)
 const sClick = S(P.click), sSel = S(P.selected), sCmt = S(P.commentButton), sPost = S(P.post);
 const sType0 = S(P.typeFrom), sType1 = S(P.typeTo);
+
+const c2readOn = (real) => (!hero.still && real >= c2read && real < cReply.t ? 1 : 0);
+/** Older entries to one line, oldest first, until the list fits; the newest stays whole */
+function condense() {
+  const on = C.filter((c) => c.li._on).sort((a, b) => a.t - b.t);
+  for (const c of on) c.li.classList.remove("short");
+  for (const c of on.slice(0, -1)) {
+    if (feedList.scrollHeight <= feedList.clientHeight + 1) break;
+    c.li.classList.add("short");
+  }
+}
 
 // steps dock
 STEPS.forEach((s, i) => {
@@ -278,7 +290,8 @@ function tagsAt(k, real) {
   for (const who of [...new Set(spans.map((s) => s.who))]) {
     const mine = spans.filter((s) => s.who === who);
     const on = mine.find((s) => real >= s.from && real < s.to);
-    if (on) out.push(on.kind === "you" ? { kind: "you", text: n ? "You" : "You · editing" } : { kind: "edit", text: n ? who : `${who} is editing…` });
+    if (on && on.kind === "you" && n) continue; // on a phone "You" sits on the selection instead (youChip), so names stay whole
+    if (on) out.push(on.kind === "you" ? { kind: "you", text: "You · editing" } : { kind: "edit", text: n ? who : `${who} is editing…` });
     else {
       const past = mine.filter((s) => real >= s.to).at(-1);
       if (past && past.kind !== "you") out.push({ kind: "done", text: n ? who : `${who} · done ${kst(past.to)}` });
@@ -434,6 +447,11 @@ function render(force = false) {
       }
     }
     show(feedNone, shown === 0);
+    const fkey = `${C.map((c) => (c.li._on ? 1 : 0)).join("")}${c2readOn(real)}${hero.still || real >= cReply.t ? 1 : 0}|${Math.round(hero.H)}|${Math.round(hero.W)}`;
+    if (feed._k !== fkey) {
+      feed._k = fkey;
+      condense();
+    }
     const nn = shown ? `${shown}` : "";
     if (feedN.textContent !== nn) feedN.textContent = nn;
   }
@@ -477,6 +495,8 @@ function render(force = false) {
       sel.style.width = bw + 2 + "px";
       sel.style.height = bh + 2 + "px";
     }
+    show(youChip, sv && n);
+    if (sv && n) place(youChip, bx - 1, by - 30);
     const tv = !n && !hero.still && t >= sSel - 0.1 && t < sPost + 0.2;
     show(etb, tv);
     if (tv) {
@@ -591,6 +611,7 @@ function resetState() {
     for (const f of B[k].frames) f._k = null;
   }
   for (const c of C) c.li._on = null;
+  feed._k = null;
   sheet._k = null;
 }
 function setPlaying(on) {
