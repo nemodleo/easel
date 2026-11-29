@@ -70,6 +70,15 @@ test("occupancy: an MCP client holds a board until it goes quiet or disconnects;
   occ.close();
 });
 
+test("occupancy: an MCP client leaving a board a person also has selected ends the agent's hold and keeps the person's", () => {
+  const occ = createOccupancy();
+  occ.personEdit("w1", "a.html", { client: "b1", person: "Hyun" });
+  occ.agentWrite("a.html", "Claude Code", { client: "mcp-1" });
+  occ.clientGone("mcp-1");
+  assert.deepEqual(occ.snapshot()["a.html"].map((h) => `${h.by ?? h.person}:${h.state}`).sort(), ["Claude Code:done", "Hyun:editing"]);
+  occ.close();
+});
+
 test("occupancy: a person holds a board while a tab has an element selected on it; letting go, switching or closing the tab releases it", () => {
   const occ = createOccupancy();
   occ.personEdit("w1", "a.html", { client: "b1", person: "Hyun" });

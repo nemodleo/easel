@@ -12,6 +12,7 @@ import { createBoardStore } from "./board.mjs";
 import { browserStatus, withPage as sharedWithPage } from "./browser.mjs";
 import { projectName, rootOf, toPosix } from "./fsutil.mjs";
 import { MIME, readBody, safeJoin, sendJson } from "./index.mjs";
+import { plainComment } from "./requests.mjs";
 import { git } from "./snapshot.mjs";
 
 export const MANIFEST = ".easel-export.json";
@@ -473,7 +474,8 @@ export async function exportDesign({ dir, out, store, format = "web", singleFile
     const col = await collect(dir, scope.boards, exclude);
     skipped = col.skipped;
     const viewer = await viewerBuild();
-    const comments = (await readComments(dir)).filter((c) => scope.boards.includes(c.file));
+    // For AI requests travel as ordinary comments: a view-only copy has no request status or controls
+    const comments = (await readComments(dir)).filter((c) => scope.boards.includes(c.file)).map(plainComment);
     const pick = (obj, ids) => Object.fromEntries(ids.map((id) => [id, obj[id]]));
     const shapes = pick(board.shapes ?? {}, scope.shapes);
     const data = {
