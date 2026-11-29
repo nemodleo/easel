@@ -93,7 +93,7 @@ export type Board = {
   groupNames?: Record<string, string>;
 };
 
-export type BoardResponse = { board: Board; files: string[]; missing: string[]; dir: string };
+export type BoardResponse = { board: Board; files: string[]; missing: string[]; dir: string; /** Each board's render stamp: changes with its HTML and every local file it loads (the thumbnail's version) */ stamps?: Record<string, string> };
 
 export type View = { x: number; y: number; zoom: number };
 

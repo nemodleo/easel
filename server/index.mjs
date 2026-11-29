@@ -15,6 +15,7 @@ import { rootOf, toPosix } from "./fsutil.mjs";
 import { createHistory, requestScope } from "./history.mjs";
 import { contentHash } from "./livePatch.mjs";
 import { createOccupancy } from "./occupancy.mjs";
+import { createStamps } from "./stamps.mjs";
 import { writeEntry } from "./registry.mjs";
 import { checkUpdate } from "./update.mjs";
 
@@ -208,7 +209,8 @@ export async function createServer({ dir, port, dev = true, extraRoutes = [], au
   const occupancy = createOccupancy({ onChange: (boards) => ctx.broadcast({ type: "occupancy", boards }) });
   history = createHistory({ ...trackedFiles(store), onStep: (step, changes) => noteWriters(occupancy, store.screensDir, step, changes) });
   // boot: when this server started; the chat shows "Easel restarted" when it changes (the undo history did not survive)
-  const ctx = { dir, store, history, occupancy, broadcast: () => {}, boot: new Date().toISOString() };
+  // stamps: each board's render stamp (server/stamps.mjs), the version of its zoomed-out thumbnail
+  const ctx = { dir, store, history, occupancy, stamps: createStamps(dir), broadcast: () => {}, boot: new Date().toISOString() };
   await history.seed();
 
   // App UI: on startup, build once if the app source is newer than dist, then serve dist statically.
@@ -235,7 +237,7 @@ export async function createServer({ dir, port, dev = true, extraRoutes = [], au
       "/api/board",
       async (req, res) => {
         const { board, files, missing } = await store.syncBoard();
-        sendJson(res, 200, { board, files, missing, dir, screens: screensRel });
+        sendJson(res, 200, { board, files, missing, dir, screens: screensRel, stamps: await ctx.stamps.stampAll(files) });
       },
     ],
     [
