@@ -508,7 +508,9 @@ button.danger { color: var(--warn); }
 .oc-nav { left: 12px; bottom: 12px; width: 240px; height: 160px; }
 .oc-nav.is-collapsed { height: auto; }
 .oc-nav.is-collapsed .oc-zoom { box-shadow: none; }
-.oc-n .oc-nav-n { left: 8px; top: 64px; bottom: auto; height: auto; } /* narrow windows: the map alone, under the left card's header */
+/* Narrow windows: the map alone, 8px under the left card (top set from the card's foot, App.tsx mapTop). Wide windows whose dock reaches
+   the left column lift the card above the context line (App.tsx navLift); neither ever covers another card */
+.oc-n .oc-nav-n { left: 8px; top: 64px; bottom: auto; height: auto; }
 .oc-map { flex: none; height: 112px; background: var(--panel-2); cursor: pointer; overflow: hidden; }
 .oc-map svg { display: block; }
 .oc-map .mm-board { fill: var(--map-board); }
