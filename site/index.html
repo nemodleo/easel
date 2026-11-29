@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Easel — your coding agents on one design canvas</title>
+<meta name="description" content="Easel is an open-source design canvas where Claude Code, Codex and Cursor work on your screens at the same time, one writer per board, while you point at what to change. Local, and every board is an HTML file in your repo.">
+<link rel="canonical" href="{{ORIGIN}}">
+<meta name="theme-color" content="#ebeae6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161615" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Easel">
+<meta property="og:url" content="{{ORIGIN}}">
+<meta property="og:title" content="Easel — your coding agents on one design canvas">
+<meta property="og:description" content="Claude Code, Codex and Cursor work on your screens at the same time, one writer per board. You point, they fix.">
+{{OG_META}}
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav wrap">
+  <a class="mark" href="./">Easel</a><span class="ver" title="Version on npm">{{VERSION}}</span>
+  <nav class="links" aria-label="Site">
+    <a class="navlink hide-s" href="#fork">How it works</a>
+    <a class="navlink" href="#install">Install</a>
+    <a class="navlink" href="{{GH}}">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<!-- 1. The stage: a staged scene on the demo's real boards (main.js), a still with reduced motion, a picture with JS off -->
+<section class="hero" aria-labelledby="h-hero">
+  <div class="hero-head wrap">
+    <h1 class="h1" id="h-hero">Your coding agents work on one canvas together. You point, they fix.</h1>
+    <div class="hero-side">
+      <p class="lead">Claude Code, Codex and Cursor each take their own screens of your app, at the same time, and never overwrite each other. You decide what stays.</p>
+      {{DEMO_CMD_BLOCK}}
+    </div>
+  </div>
+
+  <div class="stage-wrap wrap">
+    <div class="stage" id="stage" role="img" aria-roledescription="animated scene" aria-label="A staged scene on Easel's canvas" aria-describedby="stage-desc">
+      <p class="sr" id="stage-desc">A design canvas of a demo film festival app. Claude Code writes the My cut screen, Codex writes the Empty day screen and Cursor polishes the Ticket screen, all at once. While they work you click the Show ticket bar on My cut and leave a note, “Ink, not red”. Codex moves on to a cancelled state for the Ticket while Cursor is still on it, so Easel gives Codex a fork beside it. Cursor leaves a comment, and Claude Code changes exactly the bar you pointed at.</p>
+      <div class="viewport" aria-hidden="true"><div class="world" id="world"></div></div>
+      <div class="overlay" id="overlay" aria-hidden="true"></div>
+      <noscript>{{HERO_NOSCRIPT}}</noscript>
+    </div>
+  </div>
+  <div class="stage-foot wrap">
+    <div class="dock" role="group" aria-label="Scene controls">
+      <button class="dock-btn" id="play" type="button" aria-label="Pause the scene"><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="3" height="10" rx="1"/><rect x="9" y="3" width="3" height="10" rx="1"/></svg><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L5.9 2.7a.6.6 0 0 0-.9.5z"/></svg><svg class="i-replay" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.5 2.5v2.6h2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <ol class="steps" id="steps" aria-label="Steps of the scene"></ol>
+    </div>
+    <p class="staged">Staged on the demo's real boards. <a href="#fork">The fork rule<span class="long"> below</span> is a recording.</a></p>
+  </div>
+</section>
+
+<!-- 2. The fork rule, recorded: scroll replays the 19 Nov 2026 run from its log (data from site/run/run.json) -->
+<section class="sec rec" id="fork" aria-labelledby="h-fork">
+  <div class="rec-track" id="rec-track">
+    <div class="rec-sticky">
+      <div class="wrap rec-grid">
+        <div class="rec-text">
+          <p class="eyebrow mono">Recorded · {{RUN_DATE}}</p>
+          <h2 class="h2" id="h-fork">Nobody overwrites anybody.</h2>
+          <p class="body">We asked three agents to redesign the same board in the same second. The first to claim it got the board. The other two were handed forks beside it, and each one knew which file it was on.</p>
+          <div class="clock"><span class="mono clock-t" id="rec-clock">14:57:29</span><span class="clock-l" id="rec-say" aria-live="off">Three agents start on the same board</span></div>
+          <p class="fine">Scroll plays the run's {{RUN_SECONDS}} seconds. Boards, times, file names and comments are from the run's own logs (headless CLIs on the demo project).{{RUN_PLACED}}</p>
+        </div>
+        <div class="rec-stage">
+          <div class="rec-boards" id="rec-boards" aria-hidden="true"></div>
+          <div class="lanes" id="lanes" aria-hidden="true"></div>
+          <noscript><div class="rec-still">{{REC_NOSCRIPT}}</div></noscript>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="application/json" id="run-data">{{RUN_DATA}}</script>
+</section>
+
+<!-- 3. Point: the visitor clicks an element on the demo's Ticket board -->
+<section class="sec panel" id="point" aria-labelledby="h-point">
+  <div class="wrap point-grid">
+    <div class="point-text">
+      <h2 class="h2" id="h-point">Point instead of describing.</h2>
+      <p class="body">Click the thing that is wrong. Your note lands on that exact element, and every agent on the canvas can read what you selected.</p>
+      <p class="try mono" id="try">Try it: click anything on the ticket.</p>
+    </div>
+    <div class="point-play">
+      <div class="pboard" id="pboard">
+        <div class="pboard-label"><b>Ticket</b> <span class="mono">ticket.html</span></div>
+        <div class="pframe" id="pframe"><iframe title="The Ticket board from the demo. Click an element to select it." src="demo/screens/ticket.html" loading="lazy" scrolling="no"></iframe><div class="psel" id="psel" hidden></div><div class="phover" id="phover" hidden></div><div class="ppins" id="ppins"></div></div>
+      </div>
+      <div class="pside">
+        <form class="note" id="note" autocomplete="off">
+          <div class="note-head"><span class="note-kind" id="note-kind">Nothing selected</span><span class="note-path mono" id="note-path">Click an element on the board</span></div>
+          <label class="sr" for="note-text">Your note on the selected element</label>
+          <textarea id="note-text" rows="3" placeholder="What should change here?" disabled></textarea>
+          <div class="note-foot"><span class="note-hint" id="note-hint" aria-live="polite">The note becomes a comment on this element.</span><button class="btn" id="note-post" type="submit" disabled>Leave note</button></div>
+        </form>
+        <div class="reads">
+          <p class="reads-h mono">What an agent reads <span class="dim">· get_selection</span></p>
+          <pre class="reads-code" id="reads" tabindex="0" aria-label="What an agent reads with get_selection"><span class="dim">{ "selection": null }</span></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. The file: the one line of examples/demo/screens/home.html that the hero's fix changes -->
+<section class="sec" id="file" aria-labelledby="h-file">
+  <div class="wrap file-grid">
+    <div class="file-text">
+      <h2 class="h2" id="h-file">What you keep is a file in your repo.</h2>
+      <p class="body">Every board is an HTML file in <code>docs/design/screens</code>. When an agent fixes the bar you pointed at, one line changes, and git shows exactly that.</p>
+    </div>
+    <div class="file-play" id="file-play">
+      <div class="fthumb"><iframe title="The My cut board from the demo" src="demo/screens/home.html" loading="lazy" tabindex="-1" scrolling="no" id="fthumb"></iframe></div>
+      <div class="diff">
+        <div class="diff-head mono"><span>docs/design/screens/home.html</span><span class="diff-stat">{{DIFF_STAT}}</span></div>
+        <pre class="diff-body mono" id="diff-body" tabindex="0" aria-label="Diff of home.html: line {{BAR_LINE}} changed">{{DIFF}}</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Beside: inside the Claude desktop app's Browser pane, beside the Codex app and Cursor -->
+<section class="sec panel" id="beside" aria-labelledby="h-beside">
+  <div class="wrap beside-grid">
+    <div class="beside-text">
+      <h2 class="h2" id="h-beside">Beside the app you already use.</h2>
+      <p class="body">The canvas is a local web page. Keep talking to your agent where you already do and watch the boards change next to it.</p>
+      <div class="seg" role="tablist" aria-label="Your agent app">
+        {{BESIDE_TABS}}
+      </div>
+      <p class="beside-note" id="beside-note" aria-live="polite">{{BESIDE_NOTE}}</p>
+      <p class="fine">The request and tool calls in the window are from the {{RUN_DATE}} run (command-line agents); the canvas is a real Easel screenshot. Windows are drawn as outlines.</p>
+    </div>
+    <div class="win-stage" id="win-stage" data-app="claude" role="tabpanel" aria-labelledby="btab-claude">
+      <div class="win app" aria-hidden="true"><div class="win-bar"><span class="win-name" id="win-name">Claude desktop</span></div>
+        <div class="chat" id="chat"><div class="me">{{ASK}}</div></div>
+      </div>
+      <div class="win canvas"><div class="win-bar" aria-hidden="true"><span class="win-name">Easel · localhost:4317</span></div>
+        <picture class="shot"><source srcset="media/canvas-dark.webp" media="(prefers-color-scheme: dark)"><img src="media/canvas-light.webp" alt="Easel's canvas: Claude Code and Codex each on their own version of the demo's Social square board, the second a fork made while Claude Code was editing" loading="lazy" decoding="async" width="1280" height="800"></picture>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Install: the lines as README.md has them -->
+<section class="sec" id="install" aria-labelledby="h-install">
+  <div class="wrap install">
+    <h2 class="h2" id="h-install">Give your agents the canvas.</h2>
+    <p class="body">One line per agent: the tools, and a skill that knows how to claim a board, check tokens and leave a comment.</p>
+    <div class="tabs" role="tablist" aria-label="Agent">
+        {{INSTALL_TABS}}
+    </div>
+    <div class="ipanels">
+      {{INSTALL_PANELS}}
+    </div>
+    <p class="install-try">Want to look first? <code>{{DEMO_CMD}}</code> opens the demo on your computer. <a href="{{DOC_INSTALL}}">Install notes</a> · <a href="{{DOC_CONNECT}}">Other agents</a></p>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-row">
+    <p class="facts"><span>{{LICENCE}} licence</span><span>Runs on 127.0.0.1, no account</span><span>Node {{NODE}}+</span><span>{{TOOLS}} MCP tools</span><span><a href="{{NPM}}">{{PKG}} {{VERSION}}</a></span><span><a href="{{GH}}">Source on GitHub</a></span></p>
+    <p class="tm">Claude, Claude Code, Codex and Cursor are trademarks of their respective owners. Easel is an independent open-source project and is not affiliated with or endorsed by them.</p>
+  </div>
+</footer>
+
+<script src="main.js" type="module"></script>
+</body>
+</html>
