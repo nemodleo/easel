@@ -6,12 +6,14 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } fro
 import { api } from "./api";
 import { Icon } from "./icons";
 import { describe } from "./editor";
+import { CommentFilter, ForAiBadge, isReq, RequestStatus, type Req, type StatusActions } from "./requests";
 import type { Selection } from "./types";
 import { strings } from "./strings";
 import { snapWidths } from "./ui";
 
 export type Reply = { id: string; author: string; text: string; createdAt: string };
-export type Comment = { id: string; file: string; path: string; text: string; author: string; createdAt: string; resolved: boolean; replies?: Reply[] };
+/** forAgent and request: a comment marked For AI is a request for the agent the person is talking to (server/requests.mjs) */
+export type Comment = { id: string; file: string; path: string; text: string; author: string; createdAt: string; resolved: boolean; replies?: Reply[]; forAgent?: true | string; request?: Req };
 
 export function Inspector(props: {
   file: string | null;
@@ -32,6 +34,10 @@ export function Inspector(props: {
   footer?: ReactNode;
   author: string;
   onAuthor: () => void;
+  /** Host mode: the comment box can leave a For AI request, and requests show their status and controls */
+  host?: boolean;
+  onAddForAi?: (text: string, path: string) => Promise<void>;
+  reqActions?: StatusActions;
   children?: ReactNode;
 }) {
   const [text, setText] = useState("");
@@ -40,6 +46,8 @@ export function Inspector(props: {
   const [copied, setCopied] = useState(false);
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [reply, setReply] = useState("");
+  const [forAi, setForAi] = useState(false);
+  const [filter, setFilter] = useState<"all" | "ai">("all");
   const footRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -55,8 +63,10 @@ export function Inspector(props: {
   const when = (d: string) => new Date(d).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const sel = props.selection;
   const onEl = !!sel && !!props.file && sel.file === props.file;
-  const list = props.comments.filter((c) => !props.file || c.file === props.file);
-  const open = list.filter((c) => !c.resolved).length;
+  const onBoard = props.comments.filter((c) => !props.file || c.file === props.file);
+  const aiCount = onBoard.filter(isReq).length;
+  const list = filter === "ai" && aiCount ? onBoard.filter(isReq) : onBoard;
+  const open = onBoard.filter((c) => !c.resolved).length;
 
   const copy = async () => {
     if (!sel) return;
@@ -78,7 +88,9 @@ export function Inspector(props: {
   };
   const addComment = async () => {
     if (!props.file || !text.trim()) return;
-    await api.post("/api/comments", { file: props.file, path: sel?.file === props.file ? sel.path : "", text, author: props.author });
+    const at = sel?.file === props.file ? sel.path : "";
+    if (props.host && forAi && props.onAddForAi) await props.onAddForAi(text, at);
+    else await api.post("/api/comments", { file: props.file, path: at, text, author: props.author });
     setText("");
   };
 
@@ -114,6 +126,7 @@ export function Inspector(props: {
             <h3 className="pp-group-h">
               {strings.comments.title}
               {open > 0 && <span className="oc-count">{open}</span>}
+              {aiCount > 0 && <CommentFilter all={onBoard.length} forAi={aiCount} value={filter} onChange={setFilter} />}
             </h3>
             <textarea
               ref={props.commentRef}
@@ -126,8 +139,14 @@ export function Inspector(props: {
               }}
             />
             <div className="oc-cmt-bar">
-              <button className="btn" onClick={addComment} disabled={!text.trim()}>
-                {strings.comments.add}
+              {props.host && props.onAddForAi && (
+                <label className="req-check" title={strings.requests.forAiCheckTitle}>
+                  <input type="checkbox" checked={forAi} onChange={(e) => setForAi(e.target.checked)} />
+                  {strings.requests.forAiCheck}
+                </label>
+              )}
+              <button className={`btn ${props.host && forAi ? "req-primary" : ""}`} onClick={addComment} disabled={!text.trim()}>
+                {props.host && forAi ? strings.requests.addForAi : strings.comments.add}
               </button>
               <button className="btn oc-plain" onClick={props.onAuthor} title={strings.comments.authorTitle}>
                 {strings.comments.author(props.author)}
@@ -143,6 +162,7 @@ export function Inspector(props: {
                 <li key={c.id} className={`oc-cmt-item ${c.resolved ? "resolved" : ""}`}>
                   <div className="c-head">
                     <span className="who">{c.author}</span>
+                    <ForAiBadge c={c} />
                     {c.path && (
                       <button className="btn oc-plain c-path" onClick={() => props.onSelectPath(c.path)}>
                         {c.path}
@@ -151,6 +171,7 @@ export function Inspector(props: {
                     <span className="when">{when(c.createdAt)}</span>
                   </div>
                   <div>{c.text}</div>
+                  {props.reqActions && <RequestStatus c={c} a={props.reqActions} />}
                   {(c.replies ?? []).length > 0 && (
                     <ul className="replies">
                       {c.replies!.map((r) => (
@@ -197,7 +218,7 @@ export function Inspector(props: {
                     <button className="btn oc-plain" onClick={() => api.post("/api/comments", { action: "resolve", id: c.id, resolved: !c.resolved })}>
                       {c.resolved ? strings.comments.reopen : strings.comments.resolve}
                     </button>
-                    {!c.resolved && props.onAskAI && (
+                    {!c.resolved && props.onAskAI && !(isReq(c) && c.request!.state !== "done") && (
                       <button className="btn oc-plain" onClick={() => props.onAskAI!(c)} title={strings.comments.sendToAITitle}>
                         {strings.comments.sendToAI}
                       </button>

@@ -93,7 +93,8 @@ export type Board = {
   groupNames?: Record<string, string>;
 };
 
-export type BoardResponse = { board: Board; files: string[]; missing: string[]; dir: string };
+/** screens: the screens folder relative to the project root ("docs/design/screens") */
+export type BoardResponse = { board: Board; files: string[]; missing: string[]; dir: string; screens?: string };
 
 export type View = { x: number; y: number; zoom: number };
 

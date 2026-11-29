@@ -77,6 +77,8 @@ type Props = {
   onCreateNote: (kind: Note["kind"], at: { x: number; y: number }) => void;
   onContext: (t: ContextTarget, e: { clientX: number; clientY: number }) => void;
   renderBoardOverlay?: (f: string, zoom: number) => ReactNode;
+  /** What the board's frame says about itself to a host's element picker (data-easel-file, and the selection on it) */
+  frameInfo?: (f: string) => { file: string; path?: string; element?: string; label: string } | null;
   /** Tags stacked above a board's title (who changed it); not drawn while the label is too small to show the title, or compact */
   renderBoardTags?: (f: string) => ReactNode;
   /** Buttons that stay visible in a board's label row (Use this), before Play; compact: the label is one row (zoomed out) */
@@ -538,6 +540,7 @@ export function Canvas(p: Props) {
               tags={b.w * view.zoom >= 48 && !(view.zoom < COMPACT_LABEL_ZOOM && forkScene.has(f)) && p.playing !== f ? p.renderBoardTags?.(f) : null}
               buttons={p.readOnly ? null : p.renderBoardButtons?.(f, view.zoom < COMPACT_LABEL_ZOOM && forkScene.has(f))}
               ring={p.boardRing?.(f) ?? null}
+              pick={p.frameInfo?.(f) ?? null}
             />
           );
         })}
@@ -611,6 +614,7 @@ const BoardView = memo(function BoardView(props: {
   ring?: string | null;
   readOnly?: boolean;
   screens: ScreenSource;
+  pick?: { file: string; path?: string; element?: string; label: string } | null;
 }) {
   const { item: b, zoom, file, h, live } = props;
   const resize = useDrag(zoom);
@@ -702,6 +706,10 @@ const BoardView = memo(function BoardView(props: {
       <div
         className="board-frame"
         data-inside={props.editing && !props.readOnly ? "" : undefined}
+        data-easel-file={props.pick?.file}
+        data-easel-path={props.pick?.path}
+        data-easel-element={props.pick?.element}
+        aria-label={props.pick?.label}
         style={{ borderRadius: b.radius ?? 0 }}
         onDoubleClick={(e) => {
           if (props.playing || props.typing || !props.pickable) return;
