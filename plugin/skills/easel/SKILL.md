@@ -46,6 +46,10 @@ When asked for options, variants or "a few directions" (default 3):
 4. `check_tokens` and `screenshot` every variant; fix any that break.
 5. Summarise the N directions in one comment on the original and ask the person which to keep. Do not delete or merge anything until they choose.
 
+## Pages as the canvas grows
+
+The person sees one page at a time and switches pages from the top of the canvas. Once a canvas holds more than a screenful of boards (about 20), or a piece of work is not the main flow, give it a page: proposals and variants that are still being decided, an old version kept for reference, a separate product area. `list_pages` first, add one with `manage_page` (`action: "add"`) only when no existing page fits, and pass that page's `id` to `place_board`. Name pages for what is on them ("05 Checkout proposals"), keep the main flow on the first page, and do not pile everything onto one page or make a page for a single board.
+
 ## Rules
 
 - **One writer per board.** Never edit a board someone else's agent is editing (`list_boards` shows `editing`); `claim_board`/`write_board` route you to a fork instead. Reading never needs a claim.
