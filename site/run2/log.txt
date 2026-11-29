@@ -1,0 +1,113 @@
+Easel 0.3.0 · three-agent run recorded 2026-11-29T09:41:46.318Z (Asia/Seoul 29/11/2026, 18:41:46)
+Times are seconds after the three agents were started together; each is when the agent's CLI printed the call (Claude Code and Cursor: stream-json, Codex: --json), stamped by the recorder as the line arrived.
+Comment times are the canvas's own (comments.json createdAt).
+
+== Claude Code ① · Claude Code 2.1.295 · model claude-opus-5-5
+   started 0 s, exited 56.1 s, 12 tool calls
+     3.1 s  list_boards    
+     3.2 s  read_board     file="film.html"
+     3.6 s  read_board     file="ticket.html"
+     3.7 s  get_tokens     
+     8.2 s  claim_board    file="home.html" → error: file not found
+     8.4 s  read_board     file="home-daylight.html"
+    11.4 s  create_board   file="home.html" template="mobile" title="My cut" x=2430 y=1320
+    13.1 s  claim_board    file="home.html" → home.html
+    42.7 s  write_board    file="home.html" html="<9489 characters>"
+    42.9 s  check_tokens   file="home.html" → 0 issues
+    45.6 s  screenshot     file="home.html"
+    48.0 s  add_comment    file="home.html" author="Claude Code" text="<228 characters>"
+   final message:
+     I created `home.html` ("My cut", 390×844). It didn't exist yet, so the first claim_board failed with a 404. I made the board with create_board at (2430, 1320), between Clash and "My cut, daylight", then claimed it. There was no fork. check_tokens found no problems, and I checked the screenshot.
+     
+     The screen uses the Night colours and follows the layout of `home-daylight.html`. From top to bottom:
+     - **Top bar:** the wordmark, "Day 3 of 11", and a light switch that goes to the daylight version.
+     - **Day strip:** today (Sat 06.03) is highlighted in red.
+     - **Next film:** "Salt Winter", with the cut title effect from `ticket.html`.
+     - **Details row:** time, cinema, seat and running time, as in `film.html` and `ticket.html`.
+     - **Show ticket bar:** red, shows "Doors 19:10 →" and links to `ticket.html`.
+     - **Today's four films:** films already seen are crossed out and the next one is in red.
+     - **Tabs:** with "My cut" selected.
+     
+     I also left a one-sentence comment on the board.
+     
+     home.html
+     Created the Night "My cut" home with today's films and a "Show ticket" bar linking to ticket.html, and added a comment.
+
+== Codex · codex-cli 0.159.2 · model gpt-6-luna (set with -m; the account's config default gpt-6-sol is not offered to ChatGPT sign-ins)
+   started 0 s, exited 99.4 s, 16 tool calls
+     6.9 s  list_boards    
+     6.9 s  get_tokens     
+    10.1 s  create_board   file="empty-day.html" template="mobile" title="Empty day"
+    10.1 s  claim_board    file="ticket.html" → ticket-codex.html (fork)
+    13.1 s  claim_board    file="empty-day.html" → empty-day.html
+    13.1 s  read_board     file="home-daylight.html"
+    13.1 s  read_board     file="ticket-codex.html"
+    84.2 s  write_board    file="empty-day.html" html="<6682 characters>"
+    84.2 s  write_board    file="ticket-codex.html" html="<5524 characters>"
+    86.3 s  check_tokens    → issues
+    89.7 s  read_board     file="ticket-codex.html"
+    92.3 s  read_board     file="ticket-codex.html"
+    92.3 s  write_board    file="ticket-codex.html" html="<5529 characters>"
+    93.9 s  check_tokens    → 0 issues
+    96.9 s  add_comment    file="empty-day.html" author="Codex" text="<96 characters>"
+    96.9 s  add_comment    file="ticket-codex.html" author="Codex" text="<117 characters>"
+   final message:
+     empty-day.html — Designed the empty day with three suggested films.
+     ticket-codex.html — Designed the cancelled ticket state with refund details.
+
+== Cursor · cursor-agent 2026.11.19-f005e9d · model Auto (Cursor's default; the log does not say which model it picked)
+   started 0 s, exited 110.1 s, 18 tool calls
+     7.2 s  getMcpToolsToolCall hookAdditionalContexts=[] startedAtMs="1795945313457" → error
+     9.2 s  list_boards    
+     9.4 s  get_tokens     
+     9.7 s  claim_board    file="ticket.html"
+    10.0 s  read_board     file="ticket.html"
+    12.9 s  screenshot     file="ticket.html"
+    25.2 s  read_board     file="film.html"
+    25.5 s  list_boards    
+    64.3 s  write_board    file="ticket.html" html="<6546 characters>"
+    66.8 s  screenshot     file="ticket.html"
+    66.9 s  check_tokens   file="ticket.html" → 0 issues
+    79.4 s  claim_board    file="ticket.html"
+    81.7 s  read_board     file="ticket.html"
+    98.6 s  write_board    file="ticket.html" html="<6540 characters>"
+   100.5 s  screenshot     file="ticket.html"
+   100.7 s  check_tokens   file="ticket.html" → 0 issues
+   101.0 s  list_boards    
+   107.4 s  add_comment    file="ticket.html" text="<166 characters>" author="Cursor"
+   final message:
+     I'll polish `ticket.html` on the Easel canvas using only the easel MCP tools—starting by inspecting the available tools and the board.Claimed `ticket.html`. Taking a screenshot next to judge alignment, hierarchy, and contrast.Checking a sibling screen for layout patterns, then polishing alignment and hierarchy.There's a Codex fork (`ticket-codex.html`). Polishing alignment, hierarchy, and contrast on `ticket.html` next.Wallet nav contrast looks wrong in the screenshot—fixing that, then adding the comment.ticket.html
+     
+     Aligned the 16px content edge, white secondary labels for hierarchy/contrast, tighter title stack, structured QR meta, stub values at 40px, and Wallet as the active nav.
+
+== Claude Code ② · Claude Code 2.1.295 · model claude-opus-5-5
+   started 69.1 s, exited 110.2 s, 8 tool calls
+    71.9 s  get_selection  
+    71.9 s  list_comments  file="home.html"
+    74.1 s  claim_board    file="home.html" → home.html
+    74.4 s  read_board     file="home.html"
+    74.4 s  get_tokens     
+   102.0 s  write_board    file="home.html" html="<9482 characters>"
+   102.3 s  check_tokens   file="home.html" → 0 issues
+   104.8 s  reply_comment  id="cmx1ni7iad7c" text="<106 characters>" resolve=true
+   final message:
+     The "Show ticket" bar on home.html is now white instead of red. The token check found no off-token values, and I replied to your comment and marked it resolved. I didn't take a screenshot to look at the result.
+     
+     File: home.html (the board itself, not a fork)
+     Changed: in the `.ticket-bar` rule, the background went from Safelight red to `var(--ink)` (white) and the text from On-safelight to `var(--field)` (near-black), plus an updated CSS comment. Nothing else on the board changed.
+
+== You (the person, driven through the canvas UI with real mouse and keyboard input from Playwright)
+    61.5 s  click on the Show ticket bar of My cut (home.html, path 0/5, <a>)
+    63.3 s  Comment in the element toolbar, type the note
+    67.8 s  post: "Ink, not red. Red is only for the next film."
+
+== Comments at the end (comments.json, verbatim)
+    48.0 s  Claude Code on home.html: Night home for Sat 06.03: Salt Winter is up next with a spliced title, its facts and a Safelight "Show ticket" bar to ticket.html, then today's four films and the tabs, all built from the home-daylight, film and ticket patterns.
+    67.8 s  You on home.html (element 0/5): Ink, not red. Red is only for the next film.
+   104.8 s    reply, Claude Code: The Show ticket bar is now Ink (#FFFFFF) with Field (#0A0A0A) text, so red is left for the next film only.
+    96.9 s  Codex on empty-day.html: Designed the empty-day My cut state with three suggested screenings, date strip, and navigation.
+    96.9 s  Codex on ticket-codex.html: Designed the cancelled ticket state with voided ticket details, refund status, and a route to find another screening.
+   107.4 s  Cursor on ticket.html: Polished alignment (16px content edge), white secondary labels for hierarchy, and Wallet active state — note Codex’s fork ticket-codex.html sitting beside this board.
+
+== Where the boards ended up on the canvas
+  On the canvas Claude Code put My cut at x 2430, y 1320 with create_board, 1.3 s after Easel had placed Codex's fork of the Ticket on that spot, so the two boards overlap there; Empty day went to a new row below (x 0, y 3580).

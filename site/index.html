@@ -32,7 +32,7 @@
 
 <main id="main">
 
-<!-- 1. The stage: a staged scene on the demo's real boards (main.js), a still with reduced motion, a picture with JS off -->
+<!-- 1. The stage: the 29 Nov 2026 run replayed from its files and logs (main.js, site/run2/run.json), a still with reduced motion, a picture with JS off -->
 <section class="hero" aria-labelledby="h-hero">
   <div class="hero-head wrap">
     <h1 class="h1" id="h-hero">Your coding agents work on one canvas together. You point, they fix.</h1>
@@ -43,29 +43,30 @@
   </div>
 
   <div class="stage-wrap wrap">
-    <div class="stage" id="stage" role="img" aria-roledescription="animated scene" aria-label="A staged scene on Easel's canvas" aria-describedby="stage-desc">
-      <p class="sr" id="stage-desc">A design canvas of a demo film festival app. Claude Code writes the My cut screen, Codex writes the Empty day screen and Cursor polishes the Ticket screen, all at once. While they work you click the Show ticket bar on My cut and leave a note, “Ink, not red”. Codex moves on to a cancelled state for the Ticket while Cursor is still on it, so Easel gives Codex a fork beside it. Cursor leaves a comment, and Claude Code changes exactly the bar you pointed at.</p>
+    <div class="stage" id="stage" role="img" aria-roledescription="animated scene" aria-label="A recorded run on Easel's canvas, replayed" aria-describedby="stage-desc">
+      <p class="sr" id="stage-desc">{{STAGE_DESC}}</p>
       <div class="viewport" aria-hidden="true"><div class="world" id="world"></div></div>
       <div class="overlay" id="overlay" aria-hidden="true"></div>
       <noscript>{{HERO_NOSCRIPT}}</noscript>
     </div>
+    <script type="application/json" id="hero-data">{{HERO_DATA}}</script>
   </div>
   <div class="stage-foot wrap">
     <div class="dock" role="group" aria-label="Scene controls">
       <button class="dock-btn" id="play" type="button" aria-label="Pause the scene"><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="3" height="10" rx="1"/><rect x="9" y="3" width="3" height="10" rx="1"/></svg><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L5.9 2.7a.6.6 0 0 0-.9.5z"/></svg><svg class="i-replay" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.5 2.5v2.6h2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <ol class="steps" id="steps" aria-label="Steps of the scene"></ol>
     </div>
-    <p class="staged">Staged on the demo's real boards. <a href="#fork">The fork rule<span class="long"> below</span> is a recording.</a></p>
+    <p class="staged">Recorded {{RUN2_DATE}} · {{RUN2_LEN}} shown in {{HERO_LEN}} · <a href="run2/prompts.txt">prompts</a> · <a href="run2/log.txt">tool calls</a><br><span class="drawn">Drawn for the page: the pointer’s path, the camera, the side-by-side layout.</span></p>
   </div>
 </section>
 
-<!-- 2. The fork rule, recorded: scroll replays the 19 Nov 2026 run from its log (data from site/run/run.json) -->
+<!-- 2. The fork rule under load: scroll replays an earlier run, 19 Nov 2026, three agents on one board (data from site/run/run.json) -->
 <section class="sec rec" id="fork" aria-labelledby="h-fork">
   <div class="rec-track" id="rec-track">
     <div class="rec-sticky">
       <div class="wrap rec-grid">
         <div class="rec-text">
-          <p class="eyebrow mono">Recorded · {{RUN_DATE}}</p>
+          <p class="eyebrow mono">An earlier recording · {{RUN_DATE}}</p>
           <h2 class="h2" id="h-fork">Nobody overwrites anybody.</h2>
           <p class="body">We asked three agents to redesign the same board in the same second. The first to claim it got the board. The other two were handed forks beside it, and each one knew which file it was on.</p>
           <div class="clock"><span class="mono clock-t" id="rec-clock">14:57:29</span><span class="clock-l" id="rec-say" aria-live="off">Three agents start on the same board</span></div>
@@ -111,18 +112,18 @@
   </div>
 </section>
 
-<!-- 4. The file: the one line of examples/demo/screens/home.html that the hero's fix changes -->
+<!-- 4. The file: the run's own diff of home.html, before and after Claude Code fixed the bar (site/run2/screens/home.1 → home.2) -->
 <section class="sec" id="file" aria-labelledby="h-file">
   <div class="wrap file-grid">
     <div class="file-text">
       <h2 class="h2" id="h-file">What you keep is a file in your repo.</h2>
-      <p class="body">Every board is an HTML file in <code>docs/design/screens</code>. When an agent fixes the bar you pointed at, one line changes, and git shows exactly that.</p>
+      <p class="body">Every board is an HTML file in <code>docs/design/screens</code>. When Claude Code fixed the bar you pointed at, it changed that bar’s rule and the comment above it, and git shows exactly that.</p>
     </div>
     <div class="file-play" id="file-play">
-      <div class="fthumb"><iframe title="The My cut board from the demo" src="demo/screens/home.html" loading="lazy" tabindex="-1" scrolling="no" id="fthumb"></iframe></div>
+      <div class="fthumb"><iframe title="The My cut board from the run" src="run2/screens/home.1.html" loading="lazy" tabindex="-1" scrolling="no" id="fthumb"></iframe></div>
       <div class="diff">
         <div class="diff-head mono"><span>docs/design/screens/home.html</span><span class="diff-stat">{{DIFF_STAT}}</span></div>
-        <pre class="diff-body mono" id="diff-body" tabindex="0" aria-label="Diff of home.html: line {{BAR_LINE}} changed">{{DIFF}}</pre>
+        <pre class="diff-body mono" id="diff-body" tabindex="0" aria-label="Diff of home.html: {{DIFF_LABEL}}">{{DIFF}}</pre>
       </div>
     </div>
   </div>

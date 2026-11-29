@@ -1,0 +1,299 @@
+{
+ "t0": "2026-11-29T09:41:46.318Z",
+ "end": 110.2,
+ "easel": "0.3.0",
+ "agents": {
+  "claude1": {
+   "name": "Claude Code",
+   "run": "①",
+   "model": "claude-opus-5-5",
+   "cli": "Claude Code 2.1.295",
+   "start": 0,
+   "done": 56.1,
+   "calls": 12
+  },
+  "codex": {
+   "name": "Codex",
+   "run": "",
+   "model": "gpt-6-luna (set with -m; the account's config default gpt-6-sol is not offered to ChatGPT sign-ins)",
+   "cli": "codex-cli 0.159.2",
+   "start": 0,
+   "done": 99.4,
+   "calls": 16
+  },
+  "cursor": {
+   "name": "Cursor",
+   "run": "",
+   "model": "Auto (Cursor's default; the log does not say which model it picked)",
+   "cli": "cursor-agent 2026.11.19-f005e9d",
+   "start": 0,
+   "done": 110.1,
+   "calls": 18
+  },
+  "claude2": {
+   "name": "Claude Code",
+   "run": "②",
+   "model": "claude-opus-5-5",
+   "cli": "Claude Code 2.1.295",
+   "start": 69.1,
+   "done": 110.2,
+   "calls": 8
+  }
+ },
+ "boards": [
+  {
+   "key": "home",
+   "file": "home.html",
+   "title": "My cut",
+   "versions": [
+    {
+     "t": 11.5,
+     "src": "run2/screens/home.0.html"
+    },
+    {
+     "t": 42.8,
+     "src": "run2/screens/home.1.html"
+    },
+    {
+     "t": 102.1,
+     "src": "run2/screens/home.2.html"
+    }
+   ],
+   "at": {
+    "x": 2430,
+    "y": 1320
+   }
+  },
+  {
+   "key": "empty",
+   "file": "empty-day.html",
+   "title": "Empty day",
+   "versions": [
+    {
+     "t": 10.1,
+     "src": "run2/screens/empty-day.0.html"
+    },
+    {
+     "t": 84.2,
+     "src": "run2/screens/empty-day.1.html"
+    }
+   ],
+   "at": {
+    "x": 0,
+    "y": 3580
+   }
+  },
+  {
+   "key": "ticket",
+   "file": "ticket.html",
+   "title": "Ticket",
+   "versions": [
+    {
+     "t": -1,
+     "src": "run2/screens/ticket.0.html"
+    },
+    {
+     "t": 64.4,
+     "src": "run2/screens/ticket.1.html"
+    },
+    {
+     "t": 98.7,
+     "src": "run2/screens/ticket.2.html"
+    }
+   ],
+   "at": {
+    "x": 940,
+    "y": 1320
+   }
+  },
+  {
+   "key": "fork",
+   "file": "ticket-codex.html",
+   "title": "Ticket · Codex",
+   "versions": [
+    {
+     "t": 10.1,
+     "src": "run2/screens/ticket-codex.0.html"
+    },
+    {
+     "t": 84.2,
+     "src": "run2/screens/ticket-codex.1.html"
+    },
+    {
+     "t": 92.4,
+     "src": "run2/screens/ticket-codex.2.html"
+    }
+   ],
+   "at": {
+    "x": 2430,
+    "y": 1320
+   },
+   "fork": {
+    "of": "ticket.html",
+    "by": "Codex",
+    "while": "Cursor",
+    "t": 10.1
+   }
+  }
+ ],
+ "spans": {
+  "home": [
+   {
+    "from": 11.4,
+    "to": 56.1,
+    "who": "Claude Code"
+   },
+   {
+    "from": 62.5,
+    "to": 999,
+    "who": "You",
+    "kind": "you"
+   },
+   {
+    "from": 74.1,
+    "to": 110.2,
+    "who": "Claude Code"
+   }
+  ],
+  "empty": [
+   {
+    "from": 10.1,
+    "to": 99.4,
+    "who": "Codex"
+   }
+  ],
+  "ticket": [
+   {
+    "from": 9.7,
+    "to": 110.1,
+    "who": "Cursor"
+   }
+  ],
+  "fork": [
+   {
+    "from": 10.1,
+    "to": 99.4,
+    "who": "Codex"
+   }
+  ]
+ },
+ "comments": [
+  {
+   "id": "cmx1nhsaa4rl",
+   "file": "home.html",
+   "path": "",
+   "author": "Claude Code",
+   "text": "Night home for Sat 06.03: Salt Winter is up next with a spliced title, its facts and a Safelight \"Show ticket\" bar to ticket.html, then today's four films and the tabs, all built from the home-daylight, film and ticket patterns.",
+   "t": 48,
+   "at": "2026-11-29T09:42:34.354Z",
+   "resolved": false,
+   "replies": []
+  },
+  {
+   "id": "cmx1ni7iad7c",
+   "file": "home.html",
+   "path": "0/5",
+   "author": "You",
+   "text": "Ink, not red. Red is only for the next film.",
+   "t": 67.8,
+   "at": "2026-11-29T09:42:54.082Z",
+   "resolved": true,
+   "replies": [
+    {
+     "author": "Claude Code",
+     "text": "The Show ticket bar is now Ink (#FFFFFF) with Field (#0A0A0A) text, so red is left for the next film only.",
+     "t": 104.8,
+     "at": "2026-11-29T09:43:31.105Z"
+    }
+   ]
+  },
+  {
+   "id": "cmx1nitzpt1d",
+   "file": "empty-day.html",
+   "path": "",
+   "author": "Codex",
+   "text": "Designed the empty-day My cut state with three suggested screenings, date strip, and navigation.",
+   "t": 96.9,
+   "at": "2026-11-29T09:43:23.221Z",
+   "resolved": false,
+   "replies": []
+  },
+  {
+   "id": "cmx1nitzuwro",
+   "file": "ticket-codex.html",
+   "path": "",
+   "author": "Codex",
+   "text": "Designed the cancelled ticket state with voided ticket details, refund status, and a route to find another screening.",
+   "t": 96.9,
+   "at": "2026-11-29T09:43:23.226Z",
+   "resolved": false,
+   "replies": []
+  },
+  {
+   "id": "cmx1nj22jp1a",
+   "file": "ticket.html",
+   "path": "",
+   "author": "Cursor",
+   "text": "Polished alignment (16px content edge), white secondary labels for hierarchy, and Wallet active state — note Codex’s fork ticket-codex.html sitting beside this board.",
+   "t": 107.4,
+   "at": "2026-11-29T09:43:33.691Z",
+   "resolved": false,
+   "replies": []
+  }
+ ],
+ "person": {
+  "click": 61.5,
+  "selected": 62.5,
+  "commentButton": 63.3,
+  "post": 67.8,
+  "element": {
+   "file": "home.html",
+   "path": "0/5",
+   "tag": "a",
+   "text": "Show ticketDoors 19:10 →"
+  },
+  "note": "Ink, not red. Red is only for the next film.",
+  "typeFrom": 63.9,
+  "typeTo": 66.6
+ },
+ "claude2Read": 71.9,
+ "writes": {
+  "claude1": [
+   {
+    "t": 42.7,
+    "file": "home.html"
+   }
+  ],
+  "codex": [
+   {
+    "t": 84.2,
+    "file": "empty-day.html"
+   },
+   {
+    "t": 84.2,
+    "file": "ticket-codex.html"
+   },
+   {
+    "t": 92.3,
+    "file": "ticket-codex.html"
+   }
+  ],
+  "cursor": [
+   {
+    "t": 64.3,
+    "file": "ticket.html"
+   },
+   {
+    "t": 98.6,
+    "file": "ticket.html"
+   }
+  ],
+  "claude2": [
+   {
+    "t": 102,
+    "file": "home.html"
+   }
+  ]
+ },
+ "canvas": "On the canvas Claude Code put My cut at x 2430, y 1320 with create_board, 1.3 s after Easel had placed Codex's fork of the Ticket on that spot, so the two boards overlap there; Empty day went to a new row below (x 0, y 3580)."
+}

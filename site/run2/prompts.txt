@@ -1,0 +1,30 @@
+Easel 0.3.0 · the prompts of the run recorded 2026-11-29T09:41:46.318Z, exactly as sent.
+
+---- Claude Code ① (started with the other two, at 0 s)
+This project has an Easel design canvas running (the easel MCP server). Two other AI agents work on it at the same time: Claude Code owns home.html, Codex owns empty-day.html, Cursor owns ticket.html. Use only the easel MCP tools (no file tools, no other files). claim_board before writing, check_tokens before finishing. End with two lines: the file you ended up on, and what you changed.
+
+Create home.html ('My cut', 390x844): the festival home for today, with today's films and a 'Show ticket' bar linking to ticket.html. Reuse the patterns in film.html and ticket.html. read_board, get_tokens, claim_board home.html, write_board, check_tokens, then add_comment with one sentence.
+
+---- Codex (0 s)
+This project has an Easel design canvas running (the easel MCP server). Two other AI agents work on it at the same time: Claude Code owns home.html, Codex owns empty-day.html, Cursor owns ticket.html. Use only the easel MCP tools (no file tools, no other files). claim_board before writing, check_tokens before finishing. End with two lines: the file you ended up on, and what you changed.
+
+Create empty-day.html ('Empty day', 390x844): home on a day with nothing in your cut, with three suggested films. Then design the cancelled state of the ticket: claim_board ticket.html and write your version to whatever file it returns (a fork if Cursor is still on it). check_tokens, then add_comment on each file you wrote.
+
+---- Cursor (0 s)
+This project has an Easel design canvas running (the easel MCP server). Two other AI agents work on it at the same time: Claude Code owns home.html, Codex owns empty-day.html, Cursor owns ticket.html. Use only the easel MCP tools (no file tools, no other files). claim_board before writing, check_tokens before finishing. End with two lines: the file you ended up on, and what you changed.
+
+Polish ticket.html visually: screenshot it, fix alignment, hierarchy and contrast with write_board, screenshot again. Then add_comment on ticket.html: one sentence for the user, and mention any fork of ticket.html beside it.
+
+---- Claude Code ② (started at 69.1 s, after you posted the note)
+This project has an Easel design canvas running (the easel MCP server). Two other AI agents work on it at the same time: Claude Code owns home.html, Codex owns empty-day.html, Cursor owns ticket.html. Use only the easel MCP tools (no file tools, no other files). claim_board before writing, check_tokens before finishing. End with two lines: the file you ended up on, and what you changed.
+
+Call get_selection and list_comments on home.html. Fix exactly what the open comment asks, on that element only, with write_board. check_tokens, then reply_comment in one line.
+
+---- How each was started (in the scratch project; <prompt> is the text above)
+Claude Code: claude -p <prompt> --mcp-config claude-mcp.json --strict-mcp-config --tools "" --allowedTools mcp__easel --no-session-persistence --output-format stream-json --verbose
+  (claude-mcp.json: {"mcpServers":{"easel":{"type":"stdio","command":"node","args":["<easel>/bin/mcp.mjs"]}}})
+Codex: codex exec --skip-git-repo-check -C <project> -s read-only -m gpt-6-luna -c mcp_servers.easel.command=node -c mcp_servers.easel.args=["<easel>/bin/mcp.mjs"] -c mcp_servers.easel.default_tools_approval_mode="approve" -c mcp_servers.node_repl.enabled=false -c plugins."visualize@openai-bundled".enabled=false -c plugins."documents@openai-primary-runtime".enabled=false -c plugins."pdf@openai-primary-runtime".enabled=false -c plugins."spreadsheets@openai-primary-runtime".enabled=false -c plugins."presentations@openai-primary-runtime".enabled=false -c plugins."template-creator@openai-primary-runtime".enabled=false -c plugins."codex-app-tools@openai-bundled".enabled=false -c plugins."browser@openai-bundled".enabled=false -c plugins."unified-computer-use@openai-bundled".enabled=false -c plugins."chrome@openai-bundled".enabled=false -c plugins."computer-use@openai-bundled".enabled=false --json -o codex.last.txt <prompt>
+  (the plugin.* and node_repl overrides switch off the other plugins and MCP servers of the user's own Codex config for this run only)
+Cursor: cursor-agent -p --output-format stream-json --trust --approve-mcps <prompt>
+  (project files: .cursor/mcp.json from npx easel-canvas connect --agents cursor, pointed at <easel>/bin/mcp.mjs; .cursor/cli.json allows Mcp(easel:*) and denies Shell(*) and Write(**))
+Canvas: node <easel>/bin/server.mjs --dir docs/design --port 4360  (the demo project examples/demo without home.html and empty-day.html)

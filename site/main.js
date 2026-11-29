@@ -1,7 +1,7 @@
 // easel.d-t-it.com
-// 1. Hero: a staged scene on the demo's real boards (examples/demo), a pure function of time t, so it can pause, jump to a step
-//    and loop cleanly. Within the first five seconds the three agents are writing and you have pointed at the bar.
-// 2. The 19 Nov 2026 run, replayed by scroll from its log (#run-data, written by site/build.mjs from site/run/run.json).
+// 1. Hero: the 29 Nov 2026 run (Claude Code, Codex and Cursor at once, you pointing, Claude Code fixing), replayed from its files
+//    and logs (#hero-data, from site/run2/run.json); a pure function of time t, so it can pause, jump to a step and loop cleanly.
+// 2. An earlier run (19 Nov 2026, three agents on the same board), replayed by scroll from its log (#run-data, site/run/run.json).
 // 3. Point: click an element on a real board. 4. One line in the file. 5. Beside the app. 6. Install lines from README.md.
 
 const RM = matchMedia("(prefers-reduced-motion: reduce)");
@@ -33,52 +33,75 @@ function whenNear(target, fn, margin = "100% 0px") {
 }
 
 /* ============================================================================================================================
-   1. HERO
+   1. HERO: the 29 Nov 2026 run, replayed. Data: #hero-data (site/build.mjs, from site/run2/run.json). Every board state is a file
+   the run wrote (site/run2/screens), every label, pin and comment is from the run's logs, at the run's times. What is drawn for the
+   page: the boards side by side (on the canvas two of them overlapped), the pointer's path, the camera, and the time: the run's
+   1 min 50 s is played in about 15 s by a piecewise-linear map (KEYS), slower while you point, faster while the agents think.
    ========================================================================================================================== */
-const T = 16.5; // loop length (s)
+const D = JSON.parse(document.getElementById("hero-data").textContent);
+const T0R = Date.parse(D.t0);
+const kst = (real, sec = false) => new Date(T0R + real * 1000).toLocaleTimeString("en-GB", { timeZone: "Asia/Seoul", hour12: false }).slice(0, sec ? 8 : 5);
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const B = Object.fromEntries(D.boards.map((b) => [b.key, b]));
+const P = D.person;
+const C = D.comments;
+const cmt = (author, file) => C.find((c) => c.author === author && c.file === file);
+const cYou = cmt("You", "home.html");
+const cReply = cYou.replies[0];
+const cClaude = cmt("Claude Code", "home.html");
+const c2read = D.claude2Read; // Claude Code ② read your selection and the comments (get_selection, list_comments)
+
+// real seconds → shown seconds: [real, shown] pairs, each an event of the run
+const KEYS = [
+  [0, 0],
+  [B.fork.fork.t, 1.5], // Codex claims the Ticket while Cursor holds it: a fork
+  [B.home.versions[0].t, 1.8], // Claude Code makes My cut (blank)
+  [B.home.versions[1].t, 3.1], // ... and writes it
+  [cClaude.t, 3.6],
+  [D.agents.claude1.done, 4.3],
+  [P.click, 4.9], // you point
+  [P.post, 8.0], // ... and post (shown at about half the real speed)
+  [c2read, 8.6],
+  [B.empty.versions[1].t, 9.4], // Codex writes Empty day and its fork
+  [C.find((c) => c.author === "Codex").t, 10.2],
+  [B.ticket.versions[2].t, 10.6],
+  [B.home.versions[2].t, 11.2], // Claude Code ② fixes the bar
+  [cReply.t, 12.0],
+  [cmt("Cursor", "ticket.html").t, 13.6],
+  [D.end, 14.3],
+];
+const T = 18; // loop length (s)
+const S = (r) => {
+  if (r <= KEYS[0][0]) return KEYS[0][1];
+  for (let i = 1; i < KEYS.length; i++) if (r <= KEYS[i][0]) return lerp(KEYS[i - 1][1], KEYS[i][1], (r - KEYS[i - 1][0]) / (KEYS[i][0] - KEYS[i - 1][0]));
+  return KEYS.at(-1)[1] + (r - KEYS.at(-1)[0]);
+};
+const R = (s) => {
+  if (s <= 0) return 0;
+  for (let i = 1; i < KEYS.length; i++) if (s <= KEYS[i][1]) return lerp(KEYS[i - 1][0], KEYS[i][0], (s - KEYS[i - 1][1]) / (KEYS[i][1] - KEYS[i - 1][1]));
+  return Math.min(D.end, KEYS.at(-1)[0]);
+};
 const STEPS = [
   { at: 0, t: "Three agents start" },
-  { at: 1.9, t: "You point" },
-  { at: 4.0, t: "One writer per board" },
-  { at: 6.3, t: "Notes on the board" },
-  { at: 7.9, t: "One agent fixes it" },
+  { at: 1.45, t: "One writer per board" },
+  { at: 4.8, t: "You point" },
+  { at: 9.42, t: "Notes on the board" },
+  { at: 11.0, t: "One agent fixes it" },
 ];
-const STILL_T = 9.45; // the composed still for reduced motion: your note answered, Cursor's note on the Ticket, Codex's fork beside it
+const STILL_T = 15.8; // reduced motion: the run's end state, every comment in
 
-// The boards (world px, as on Easel's canvas: 390×844 phones 80 apart). Fork name and title as server/forks.mjs makes them.
-const BOARDS = {
-  home: { file: "home.html", title: "My cut", x: 0, src: "demo/screens/home.html", born: 0.15, write: [0.3, 2.3] },
-  empty: { file: "empty-day.html", title: "Empty day", x: 470, src: "demo/screens/empty-day.html", born: 0.3, write: [0.5, 3.0] },
-  ticket: { file: "ticket.html", title: "Ticket", x: 940, src: "demo/screens/ticket.html", born: -1, rewrite: [0.6, 5.6] },
-  fork: { file: "ticket-codex.html", title: "Ticket · Codex", x: 1410, src: "demo/screens/ticket.html", born: 4.1, rewrite: [4.4, 7.8], cancelled: true },
-};
-// Who is on which board, when (Easel's labels: "X is editing…", "X · done 14:02", "You · editing", activity "X · now · 1 change")
-const TAGS = {
-  home: [
-    [0.15, 2.9, "edit", "Claude Code"],
-    [2.9, 3.35, "done", "Claude Code", "14:02"],
-    [3.35, 7.9, "you"],
-    [7.9, 9.3, "edit", "Claude Code"],
-    [9.3, 99, "act", "Claude Code", "now · 1 change"],
-  ],
-  empty: [[0.3, 3.6, "edit", "Codex"], [3.6, 99, "done", "Codex", "14:02"]],
-  ticket: [[0.6, 6.2, "edit", "Cursor"], [6.2, 99, "done", "Cursor", "14:03"]],
-  fork: [[4.1, 8.4, "edit", "Codex"], [8.4, 99, "done", "Codex", "14:03"]],
-};
-// Camera: world rectangles to frame, held from..to, eased between
-const R3 = [-24, -10, 1374, 864];
+// The boards side by side (world px, as on Easel's canvas: 390×844 phones 80 apart)
+const ORDER = ["home", "empty", "ticket", "fork"];
+ORDER.forEach((k, i) => (B[k].x = i * 470));
 const R4 = [-24, -10, 1858, 864];
-const CAM_WIDE = [[0, 3.4, R3], [4.1, 99, R4]]; // used only when four boards would be much smaller than three
 const CAM_NARROW = [
-  [0, 1.6, [-12, -10, 1344, 864]],
-  [2.4, 10.8, [-30, -10, 450, 1180]], // My cut, with the bottom of the stage left for the note sheet
-  [11.6, 14.6, [900, -10, 930, 864]], // Ticket and Codex's fork
-  [15.4, 99, [-12, -10, 1344, 864]],
+  [0, 3.9, [900, -10, 930, 864]], // the Ticket, then Codex's fork beside it
+  [4.5, 13.0, [-30, -10, 450, 1100]], // My cut, the bottom of the stage left for the note sheet
+  [13.4, 14.9, [900, -10, 930, 864]], // Cursor's note about the fork
+  [15.6, 99, [-12, -10, 922, 864]], // My cut and Empty day: two boards, so every label reads in full on a phone
 ];
-const NOTE = "Ink, not red. Red is only for the next film.";
-const REPLY = "Done. The bar uses Ink now; nothing else on My cut changed.";
-const CURSOR_NOTE = "Ticket is polished. Codex's cancelled state is in its fork beside it; keep the one you need.";
-const FORK_CAP = "Forked 14:02 — Codex started while Cursor was editing";
+const FEED_MIN = 1000; // stage width from which the comments sit in a side panel; below, one at a time in a sheet
+const FEED_W = 288;
 
 const stage = document.getElementById("stage");
 const world = document.getElementById("world");
@@ -87,103 +110,121 @@ const playBtn = document.getElementById("play");
 const stepsEl = document.getElementById("steps");
 const heroEl = document.querySelector(".hero");
 
-const hero = { t: 0, playing: !RM.matches, still: RM.matches, W: 0, H: 0, ready: 0, visible: true, last: 0, raf: 0, user: false };
+const hero = { t: 0, playing: !RM.matches, still: RM.matches, W: 0, H: 0, ready: 0, need: 0, visible: true, last: 0, raf: 0, user: false };
 
-// Codex's fork: the Ticket's cancelled state, written with the board's own classes and tokens. Each change shows once Codex's pass
-// reaches the block that holds it.
-const FORK_CSS = `.cx-n{display:none}.cx .cx-o{display:none}.cx .cx-n{display:inline}
-.qr-panel{position:relative}.qr-panel .stamp{position:absolute;left:16px;top:0;width:264px;height:264px;flex-direction:column;justify-content:center;gap:16px;padding:0 24px;background:var(--field);color:var(--ink)}
-.cx .cx-n.stamp{display:flex}.stamp .display{font-size:52px}.stamp .mono{color:var(--muted)}
-.qr-panel.cx .qr{opacity:.25}.qr-panel.cx .qr-side{opacity:.4}`;
-function cancelTicket(doc, b) {
-  const st = doc.createElement("style");
-  st.textContent = FORK_CSS;
-  doc.head.append(st);
-  const swap = (e, now) => {
-    if (!e) return;
-    e.innerHTML = `<span class="cx-o">${esc(e.textContent)}</span><span class="cx-n">${esc(now)}</span>`;
-    return e;
-  };
-  const head = doc.querySelector(".ticket-title > .mono");
-  swap(head, "Cancelled · Sat 06.03 · 19:30");
-  const scan = doc.querySelectorAll(".scan > span");
-  swap(scan[0], "Screening cancelled");
-  swap(scan[1], "Rebook from Film");
-  const qr = doc.querySelector(".qr-panel");
-  qr?.append(Object.assign(doc.createElement("div"), { className: "cx-n stamp", innerHTML: `<span class="display">Cancelled</span><span class="mono">This code no longer scans</span>` }));
-  b.changed = new Set([head, doc.querySelector(".scan"), qr].filter(Boolean));
-}
-
-// --- boards: frames + iframes + label overlays
-for (const [k, b] of Object.entries(BOARDS)) {
+// --- boards: a frame per version the run wrote, stacked, the newest fading in at its time
+for (const k of ORDER) {
+  const b = B[k];
   const d = el("div", "bd");
   d.style.left = b.x + "px";
-  const f = el("iframe");
-  f.src = b.src;
-  f.title = b.title;
-  f.tabIndex = -1;
-  f.setAttribute("scrolling", "no");
-  f.setAttribute("aria-hidden", "true");
-  d.append(f);
   world.append(d);
-  Object.assign(b, { key: k, el: d, frame: f, blocks: [], state: {}, changed: new Set() });
-  f.addEventListener("load", async () => {
-    const doc = f.contentDocument;
-    if (!doc?.querySelector("main")) return;
-    // blocks in reading order: the screen's children, with rows of a list (days, facts, film rows) one by one
-    for (const c of doc.querySelector("main").children) {
-      if (c.children.length >= 3 && /^(SECTION|NAV|DIV|HEADER|FOOTER)$/.test(c.tagName) && !c.classList.contains("status")) b.blocks.push(...c.children);
-      else b.blocks.push(c);
-    }
-    if (b.cancelled) cancelTicket(doc, b);
-    b.cxBlocks = b.blocks.map((x) => [...b.changed].some((c) => c === x || x.contains(c) || c.contains(x)));
-    for (const x of b.blocks) x.style.willChange = "opacity, transform";
-    splice(doc);
-    await doc.fonts?.ready;
-    b.loaded = true;
-    hero.ready++;
-    measure();
-    if (hero.ready >= 4) stage.classList.add("ready");
-    render(true);
-    schedule();
+  b.el = d;
+  b.frames = b.versions.map((v, i) => {
+    const f = el("iframe");
+    f.src = v.src;
+    f.title = `${b.title}, version ${i}`;
+    f.tabIndex = -1;
+    f.setAttribute("scrolling", "no");
+    f.setAttribute("aria-hidden", "true");
+    f.style.zIndex = String(i);
+    d.append(f);
+    hero.need++;
+    f.addEventListener("load", async () => {
+      const doc = f.contentDocument;
+      if (doc) splice(doc);
+      await doc?.fonts?.ready;
+      hero.ready++;
+      measure();
+      if (hero.ready >= hero.need) stage.classList.add("ready");
+      render(true);
+      schedule();
+    });
+    return f;
   });
+  b.state = {};
   const lab = el("div", "lab");
   lab.innerHTML = `<div class="tags"></div><div class="lab-row"><span class="lab-title">${esc(b.title)}</span><span class="lab-file">${esc(b.file)}</span></div>`;
   overlay.append(lab);
-  b.lab = lab;
-  b.tagsEl = lab.querySelector(".tags");
-  b.row = lab.querySelector(".lab-row");
+  Object.assign(b, { lab, tagsEl: lab.querySelector(".tags"), row: lab.querySelector(".lab-row") });
   if (k === "ticket" || k === "fork") {
-    const u = el("span", "lab-use", `<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Use this one`);
-    b.row.append(u);
-    b.use = u;
+    b.use = el("span", "lab-use", `${ICON_DONE.replace("<svg ", '<svg width="12" height="12" ')}Use this one`);
+    b.row.append(b.use);
   }
+  b.born = b.versions[0].t < 0 ? -1 : S(b.versions[0].t);
 }
-// fork arrow and its caption (Easel: dashed arrow from the original, one caption under the block of forks)
 const forkArrow = document.createElementNS("http://www.w3.org/2000/svg", "svg");
 forkArrow.setAttribute("class", "fork-arrow");
 forkArrow.setAttribute("height", "16");
 forkArrow.innerHTML = `<path d=""/><path class="head" d=""/>`;
 overlay.append(forkArrow);
+const FORK_CAP = `Forked ${kst(B.fork.fork.t)} — ${B.fork.fork.by} started while ${B.fork.fork.while} was editing`;
 const forkCap = el("div", "fork-cap", FORK_CAP);
 overlay.append(forkCap);
-// comments: Cursor's on Ticket, yours on My cut (with Claude Code's reply)
-const pinT = el("div", "pin", "1");
-const pinH = el("div", "pin you", "1");
-const bubT = el("div", "bubble", `<b>Cursor</b><p>${esc(CURSOR_NOTE)}</p>`);
-const bubH = el("div", "bubble");
-// you: hover and selection outlines, element toolbar, comment composer, pointer
+
+// --- comments: a pin on the board (on the element for yours), an entry in the side panel or a sheet
+const boardKey = (file) => ORDER.find((k) => B[k].file === file);
+const nOn = {};
+for (const c of C) {
+  c.k = boardKey(c.file);
+  c.n = nOn[c.k] = (nOn[c.k] ?? 0) + 1;
+  c.s = S(c.t);
+  c.you = c.author === "You";
+  c.pin = el("div", `pin${c.you ? " you" : ""}`, String(c.n));
+  overlay.append(c.pin);
+}
+const feed = el("div", "feed", `<div class="feed-h"><span>Comments</span><span class="feed-n mono"></span></div><ol class="feed-list"></ol><p class="feed-none">No comments yet</p>`);
+const feedNone = feed.querySelector(".feed-none");
+const feedList = feed.querySelector(".feed-list");
+const feedN = feed.querySelector(".feed-n");
+const item = (c) => {
+  const li = el("li", `fi${c.you ? " you" : ""}`);
+  li.innerHTML = `<div class="fi-h"><span class="fi-pin${c.you ? " you" : ""}">${c.n}</span><b>${esc(c.author)}</b><span class="fi-where mono">${esc(c.file)} · ${kst(c.t, true)}</span></div><p>${esc(c.text)}</p>`;
+  if (c.you) {
+    c.readEl = el("p", "fi-read mono", `Claude Code read it · get_selection, list_comments · ${kst(c2read, true)}`);
+    c.replyEl = el("div", "fi-reply", `<div class="fi-h"><b>${esc(cReply.author)}</b><span class="fi-where mono">${kst(cReply.t, true)}</span></div><p>${esc(cReply.text)}</p>`);
+    li.append(c.readEl, c.replyEl);
+  }
+  return li;
+};
+for (const c of [...C].sort((a, b) => a.t - b.t)) {
+  c.li = item(c);
+  feedList.append(c.li);
+}
+overlay.append(feed);
+const sheet = el("div", "bubble sheet csheet");
+overlay.append(sheet);
+// the real-time clock
+const rclock = el("div", "rclock mono");
+overlay.append(rclock);
+
+// --- you: hover and selection outlines, element toolbar, comment composer, pointer
 const hov = el("div", "sel hover");
 const sel = el("div", "sel", "<i></i><i></i><i></i><i></i>");
 const etb = el("div", "etb", `<span>Text</span><span><span class="sw"></span></span><span>Radius</span><span>Spacing</span><span class="sep"></span><span>Ask AI</span><span class="cbtn">Comment</span>`);
-const comp = el("div", "composer", `<div class="c-what">Comment on <b>Link · SHOW TICKET</b></div><div class="c-text"><span class="typed"></span><span class="caret"></span></div><div class="c-foot"><span class="c-post">Post</span></div>`);
+// the comment box: in Easel it is the right panel's, under the comments, for the selected element
+const comp = el("div", "composer", `<div class="c-what">Comment on the selected element <b class="mono">(${esc(P.element.path)})</b></div><div class="c-text"><span class="typed"></span><span class="caret"></span></div><div class="c-foot"><span class="c-who">Author: You</span><span class="c-post">Comment</span></div>`);
 const ptr = el("div", "ptr", `<svg viewBox="0 0 22 22" width="22" height="22"><path d="M4 2.5v15.2l4.1-3.9 2.7 6 2.6-1.2-2.7-5.9 5.7-.3z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>`);
+const youChip = el("span", "tag you you-chip", "<span>You</span>");
 const rip = el("div", "ripple");
 const touch = el("div", "touch");
-for (const x of [pinT, pinH, hov, sel, etb, bubT, bubH, comp, ptr, rip, touch]) overlay.append(x);
+for (const x of [hov, sel, youChip, etb, comp, ptr, rip, touch]) overlay.append(x);
 const typed = comp.querySelector(".typed");
 const cbtn = etb.querySelector(".cbtn");
 const cpost = comp.querySelector(".c-post");
+// the person's beats in shown time (the run's real clicks, at the run's times)
+const sClick = S(P.click), sSel = S(P.selected), sCmt = S(P.commentButton), sPost = S(P.post);
+const sType0 = S(P.typeFrom), sType1 = S(P.typeTo);
+
+const c2readOn = (real) => (!hero.still && real >= c2read && real < cReply.t ? 1 : 0);
+/** Older entries to one line, oldest first, until the list fits; the newest stays whole */
+function condense() {
+  const on = C.filter((c) => c.li._on).sort((a, b) => a.t - b.t);
+  for (const c of on) c.li.classList.remove("short");
+  for (const c of on.slice(0, -1)) {
+    if (feedList.scrollHeight <= feedList.clientHeight + 1) break;
+    c.li.classList.add("short");
+  }
+}
 
 // steps dock
 STEPS.forEach((s, i) => {
@@ -199,40 +240,38 @@ STEPS.forEach((s, i) => {
 });
 
 const narrow = () => NARROW.matches;
+const withFeed = () => hero.W >= FEED_MIN;
 let rects = {}; // element rectangles inside boards (board px)
 function measure() {
   const r = stage.getBoundingClientRect();
   hero.W = r.width;
   hero.H = r.height;
-  const rect = (b, q) => {
-    const e = b.frame.contentDocument?.querySelector(q);
-    if (!e) return null;
+  const doc = B.home.frames[1]?.contentDocument;
+  const e = doc?.querySelector(".ticket-bar");
+  if (e) {
     const x = e.getBoundingClientRect();
-    return { x: b.x + x.left, y: x.top, w: x.width, h: x.height };
-  };
-  if (BOARDS.home.loaded) rects.bar = rect(BOARDS.home, ".ticket-bar");
-  if (BOARDS.ticket.loaded) rects.qr = rect(BOARDS.ticket, ".qr-panel");
+    rects.bar = { x: B.home.x + x.left, y: x.top, w: x.width, h: x.height };
+  }
 }
 
 const frameOf = (r) => {
   const n = narrow();
-  const top = n ? 64 : 70, bottom = n ? 20 : 40, side = n ? 12 : 32;
-  const s = Math.min((hero.W - side * 2) / r[2], (hero.H - top - bottom) / r[3], 0.95);
+  const top = n ? 92 : 70, bottom = n ? 20 : 40, side = n ? 12 : 32; // narrow: room for the clock above the labels
+  const right = withFeed() ? FEED_W + 32 : 0;
+  const s = Math.min((hero.W - side * 2 - right) / r[2], (hero.H - top - bottom) / r[3], 0.95);
   const cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2;
-  return { s, tx: hero.W / 2 - cx * s, ty: top + (hero.H - top - bottom) / 2 - cy * s };
+  return { s, tx: (hero.W - right) / 2 - cx * s, ty: top + (hero.H - top - bottom) / 2 - cy * s };
 };
-// camera at time t → {s, tx, ty}
 function camera(t) {
-  if (hero.still) return frameOf(narrow() ? CAM_NARROW[0][2] : R4);
-  if (!narrow() && frameOf(R4).s >= frameOf(R3).s * 0.9) return frameOf(R4); // four boards fit as large as three: hold still
-  const keys = narrow() ? CAM_NARROW : CAM_WIDE;
-  let r = keys[keys.length - 1][2];
-  for (let i = 0; i < keys.length; i++) {
-    const [a, b, rr] = keys[i];
+  if (!narrow()) return frameOf(R4);
+  if (hero.still) return frameOf(CAM_NARROW[0][2]);
+  let r = CAM_NARROW.at(-1)[2];
+  for (let i = 0; i < CAM_NARROW.length; i++) {
+    const [a, b, rr] = CAM_NARROW[i];
     if (t <= b) {
       if (t >= a || i === 0) r = rr;
       else {
-        const pr = keys[i - 1];
+        const pr = CAM_NARROW[i - 1];
         const p = ease(prog(t, pr[1], a));
         r = pr[2].map((v, j) => lerp(v, rr[j], p));
       }
@@ -242,14 +281,25 @@ function camera(t) {
   return frameOf(r);
 }
 
-function tagsAt(k, t) {
+// Easel's labels: "X is editing…" from the claim to the agent's exit, then "X · done hh:mm"; "You · editing" while you have
+// an element selected on the board
+function tagsAt(k, real) {
   const n = narrow();
-  return TAGS[k].filter(([a, b]) => t >= a && t < b).map(([, , kind, who, extra]) => {
-    if (kind === "you") return { kind, text: n ? "You" : "You · editing" };
-    if (kind === "edit") return { kind, text: n ? who : `${who} is editing…` };
-    if (kind === "done") return { kind, text: n ? who : `${who} · done ${extra}` };
-    return { kind, text: n ? who : `${who} · ${extra}` };
-  });
+  const out = [];
+  const spans = D.spans[k];
+  for (const who of [...new Set(spans.map((s) => s.who))]) {
+    const mine = spans.filter((s) => s.who === who);
+    const on = mine.find((s) => real >= s.from && real < s.to);
+    if (on && on.kind === "you" && n) continue; // on a phone "You" sits on the selection instead (youChip), so names stay whole
+    if (on) out.push(on.kind === "you" ? { kind: "you", text: "You · editing" } : { kind: "edit", text: n ? who : `${who} is editing…` });
+    else {
+      const past = mine.filter((s) => real >= s.to).at(-1);
+      if (past && past.kind !== "you") out.push({ kind: "done", text: n ? who : `${who} · done ${kst(past.to)}` });
+    }
+  }
+  // two tags on one phone-sized label: names only, the spinner or the tick says the rest
+  if (out.length > 1) for (const x of out) x.text = x.kind === "you" ? "You" : x.text.replace(/ is editing…$| · done \d\d:\d\d$/, "");
+  return out;
 }
 
 const show = (e, on) => {
@@ -265,19 +315,23 @@ const place = (e, x, y) => {
 function render(force = false) {
   if (!hero.W) return;
   const t = hero.still ? STILL_T : hero.t;
+  const real = R(t);
   const n = narrow();
+  const fw = withFeed();
   const { s, tx, ty } = camera(t);
   world.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s.toFixed(4)})`;
   const X = (x) => tx + x * s, Y = (y) => ty + y * s;
-  // loop seam: fade out at the end, in at the start
   const fade = hero.still ? 1 : Math.min(out(prog(t, 0, 0.3)), 1 - prog(t, T - 0.7, T - 0.2));
   if (Math.abs((hero.fade ?? -1) - fade) > 0.004 || force) {
     hero.fade = fade;
     world.style.opacity = overlay.style.opacity = fade.toFixed(3);
   }
+  const clock = `${kst(real, true)} · ${mmss(real)} / ${mmss(D.end)}`;
+  if (rclock.textContent !== clock) rclock.textContent = clock;
 
-  // boards
-  for (const [k, b] of Object.entries(BOARDS)) {
+  // boards: born at their first file, each later version fades in at the second the run wrote it
+  for (const k of ORDER) {
+    const b = B[k];
     const born = b.born < 0 || hero.still ? 1 : out(prog(t, b.born, b.born + 0.3));
     const op = born.toFixed(3);
     if (b.state.op !== op) {
@@ -286,14 +340,26 @@ function render(force = false) {
       b.el.style.transform = `scale(${(0.97 + 0.03 * born).toFixed(4)})`;
       b.lab.style.opacity = op;
     }
-    if (b.loaded) writeBlocks(b, t);
-    // label
+    let top = 0;
+    b.versions.forEach((v, i) => {
+      if (i && real >= v.t) top = i;
+    });
+    b.frames.forEach((f, i) => {
+      const v = b.versions[i];
+      const o = i === 0 ? 1 : i > top + 1 ? 0 : hero.still ? (i <= top ? 1 : 0) : out(prog(t, S(v.t), S(v.t) + 0.35));
+      const vis = i >= top - 1 && o > 0; // the one below the newest stays drawn while the newest fades in
+      const key = vis ? o.toFixed(3) : "x";
+      if (f._k !== key) {
+        f._k = key;
+        f.style.visibility = vis ? "" : "hidden";
+        f.style.opacity = vis ? key : "0";
+      }
+    });
     const bw = 390 * s;
     place(b.lab, X(b.x), Y(0));
     b.lab.style.transform += " translateY(-100%)";
     const w = Math.round(bw) + "px";
     if (b.lab.style.width !== w) b.lab.style.width = w;
-    // tags may run into the gap to the next board, so a name is never cut on a phone
     const tw = Math.round(bw + 80 * s - 6) + "px";
     if (b.tagsEl.style.width !== tw) b.tagsEl.style.width = tw;
     const tiny = bw < 170;
@@ -302,15 +368,15 @@ function render(force = false) {
       b.row.querySelector(".lab-file").style.display = tiny ? "none" : "";
       if (b.use) b.use.style.display = tiny ? "none" : "";
     }
-    const list = tagsAt(k, t);
+    const list = born > 0 ? tagsAt(k, real) : [];
     const key = list.map((x) => x.kind + x.text).join("|");
     if (b.state.tags !== key) {
       const before = new Set((b.state.tags ?? "").split("|"));
       b.state.tags = key;
       b.tagsEl.replaceChildren(
         ...list.map((x) => {
-          const g = el("span", `tag ${x.kind === "done" ? "done" : x.kind === "you" ? "you" : x.kind === "act" ? "act" : ""}`);
-          g.innerHTML = (x.kind === "edit" ? `<span class="spin"></span>` : x.kind === "done" ? ICON_DONE : x.kind === "act" ? ICON_ACT : "") + `<span>${esc(x.text)}</span>`;
+          const g = el("span", `tag ${x.kind === "done" ? "done" : x.kind === "you" ? "you" : ""}`);
+          g.innerHTML = (x.kind === "edit" ? `<span class="spin"></span>` : x.kind === "done" ? ICON_DONE : "") + `<span>${esc(x.text)}</span>`;
           if (!before.has(x.kind + x.text) && !hero.still && !force) g.classList.add("in");
           return g;
         }),
@@ -318,17 +384,18 @@ function render(force = false) {
       b.tagsEl.style.display = list.length ? "" : "none";
     }
     if (b.use) {
-      b.use.style.visibility = t >= 4.1 ? "" : "hidden";
-      b.use.classList.toggle("ready", t >= 8.4 && !hero.still);
+      b.use.style.visibility = real >= B.fork.fork.t ? "" : "hidden";
+      b.use.classList.toggle("ready", real >= D.end && !hero.still);
     }
   }
 
   // fork arrow + caption
-  const fp = hero.still ? 1 : out(prog(t, 4.2, 4.6));
+  const sf = S(B.fork.fork.t);
+  const fp = hero.still ? 1 : out(prog(t, sf + 0.1, sf + 0.5));
   show(forkArrow, fp > 0);
   show(forkCap, fp > 0);
   if (fp > 0) {
-    const x1 = X(940 + 390) + 6, x2 = X(1410) - 6, y = Y(70);
+    const x1 = X(B.ticket.x + 390) + 6, x2 = X(B.fork.x) - 6, y = Y(70);
     forkArrow.setAttribute("width", Math.max(1, Math.round(x2 - x1)));
     forkArrow.style.transform = `translate(${Math.round(x1)}px, ${Math.round(y - 8)}px)`;
     const len = Math.max(0, (x2 - x1) * fp);
@@ -336,132 +403,155 @@ function render(force = false) {
     forkArrow.lastChild.setAttribute("d", fp > 0.95 ? `M${(len - 6).toFixed(1)} 3 L${len.toFixed(1)} 8 L${(len - 6).toFixed(1)} 13` : "");
     forkArrow.style.opacity = fp;
     forkCap.style.opacity = fp;
-    const cap = n ? "Forked 14:02" : FORK_CAP;
+    const cap = n || 390 * s < 200 ? `Forked ${kst(B.fork.fork.t)}` : FORK_CAP;
     if (forkCap.textContent !== cap || !forkCap._w) {
       forkCap.textContent = cap;
       forkCap._w = forkCap.offsetWidth;
     }
-    // under the fork, held inside the stage: it ends at the fork's right edge when it would run past the stage
-    place(forkCap, Math.max(8, Math.min(X(1410), hero.W - 12 - forkCap._w, X(1800) - forkCap._w)), Y(844) + 10);
+    place(forkCap, Math.max(8, Math.min(X(B.fork.x), (fw ? hero.W - FEED_W - 32 : hero.W - 12) - forkCap._w, X(B.fork.x + 390 + 390) - forkCap._w)), Y(844) + 10);
   }
 
-  // Cursor's comment on the Ticket: beside it on a wide stage, as a sheet when a phone's camera is on the Ticket
-  const pt = rects.qr && t >= 6.4;
-  show(pinT, !!pt);
-  if (pt) {
-    const pp = hero.still ? 1 : out(prog(t, 6.4, 6.7));
-    place(pinT, X(rects.qr.x + rects.qr.w - 8), Y(rects.qr.y + 8) - 6 * (1 - pp));
-    pinT.style.opacity = pp;
-  }
-  const [b0, b1] = n ? [11.8, 14.4] : [6.45, 9.6];
-  const bt = pt && t >= b0 && t < b1 && !(n && hero.still);
-  show(bubT, !!bt);
-  if (bt) {
-    const bp = hero.still ? 1 : Math.min(out(prog(t, b0, b0 + 0.3)), 1 - prog(t, b1 - 0.3, b1));
-    bubT.style.opacity = bp;
-    bubT.classList.toggle("sheet", n);
-    if (n) bubT.style.transform = `translateY(${(1 - bp) * 6}px)`;
-    // over the Ticket it polished, under its pin, so Codex's fork beside it stays in view
-    else place(bubT, Math.max(12, X(940 + 390) - 264 - 8), Y(rects.qr.y + 8) + 10 + (1 - bp) * 6);
-  }
-
-  // You: pointer, hover, selection, toolbar, composer
+  // comments: pins, the side panel (wide) or a sheet (narrow, the latest for a moment)
   const bar = rects.bar;
+  let shown = 0, latest = null;
+  for (const c of C) {
+    const on = hero.still || t >= c.s;
+    show(c.pin, on && (!c.you || !!bar));
+    if (on) {
+      shown++;
+      if (!latest || c.s > latest.s) latest = c;
+      const bx = B[c.k].x;
+      const pp = hero.still ? 1 : out(prog(t, c.s, c.s + 0.3));
+      if (c.you && bar) place(c.pin, X(bar.x + bar.w) - 6, Y(bar.y) + 4 - 6 * (1 - pp));
+      else place(c.pin, X(bx + 390) - 4 - (c.n - 1) * 0, Y(0) + 30 * s + 22 - 6 * (1 - pp));
+      c.pin.style.opacity = pp;
+    }
+  }
+  show(feed, fw);
+  if (fw) {
+    feed.style.height = Math.max(120, hero.H - 24) + "px";
+    for (const c of C) {
+      const on = hero.still || t >= c.s;
+      if (c.li._on !== on) {
+        c.li._on = on;
+        c.li.style.display = on ? "" : "none";
+        if (on && !hero.still && !force) {
+          c.li.classList.remove("in");
+          void c.li.offsetWidth;
+          c.li.classList.add("in");
+        }
+      }
+      if (c.you) {
+        show(c.readEl, !hero.still && real >= c2read && real < cReply.t); // until the reply answers it
+        show(c.replyEl, hero.still || real >= cReply.t);
+      }
+    }
+    show(feedNone, shown === 0);
+    const fkey = `${C.map((c) => (c.li._on ? 1 : 0)).join("")}${c2readOn(real)}${hero.still || real >= cReply.t ? 1 : 0}|${Math.round(hero.H)}|${Math.round(hero.W)}`;
+    if (feed._k !== fkey) {
+      feed._k = fkey;
+      condense();
+    }
+    const nn = shown ? `${shown}` : "";
+    if (feedN.textContent !== nn) feedN.textContent = nn;
+  }
+  // narrow: one note at a time in a sheet, while the composer is not up
+  const replyOn = real >= cReply.t;
+  const notes = [...C, { ...cReply, reply: true, s: S(cReply.t) }].sort((a, b) => a.s - b.s);
+  notes.forEach((c, i) => (c.e = Math.min(c.s + 2.4, notes[i + 1]?.s ?? c.s + 2.4)));
+  const sheetC = !fw && !hero.still ? notes.filter((c) => t >= c.s && t < c.e).at(-1) ?? null : null;
+  const composing = !hero.still && t >= sCmt && t < sPost + 0.05;
+  const sh = !fw && !composing && (hero.still ? true : !!sheetC);
+  show(sheet, sh);
+  if (sh) {
+    const c = hero.still ? cYou : sheetC;
+    const key = c.reply ? "r" : c.id + (hero.still ? "s" : "");
+    if (sheet._k !== key) {
+      sheet._k = key;
+      sheet.innerHTML = c.reply
+        ? `<b>You</b><p>${esc(cYou.text)}</p><b>${esc(cReply.author)}</b><p>${esc(cReply.text)}</p>`
+        : `<b>${esc(c.author)} <span class="fi-where mono">${esc(c.file)}</span></b><p>${esc(c.text)}</p>` + (hero.still && replyOn ? `<b>${esc(cReply.author)}</b><p>${esc(cReply.text)}</p>` : "");
+    }
+    const sp = hero.still ? 1 : Math.min(out(prog(t, sheetC.s, sheetC.s + 0.25)), sheetC.e - sheetC.s < 2.4 ? 1 : 1 - prog(t, sheetC.e - 0.25, sheetC.e));
+    sheet.style.opacity = sp;
+    sheet.style.transform = `translateY(${(1 - sp) * 6}px)`;
+  }
+
+  // you: pointer, hover, selection, toolbar, composer, at the run's own clicks
   if (bar) {
     const bx = X(bar.x), by = Y(bar.y), bw = bar.w * s, bh = bar.h * s;
-    const hv = !hero.still && t >= 2.9 && t < 3.35;
+    const hv = !hero.still && t >= sClick - 0.45 && t < sClick;
     show(hov, hv);
     if (hv) {
       place(hov, bx, by);
       hov.style.width = bw + "px";
       hov.style.height = bh + "px";
     }
-    const sv = t >= 3.35 && t < 9.9;
+    // the selection stayed on the bar until the run ended (Claude Code ② read it with get_selection)
+    const sv = !hero.still && t >= sClick;
     show(sel, sv);
     if (sv) {
       place(sel, bx - 1, by - 1);
       sel.style.width = bw + 2 + "px";
       sel.style.height = bh + 2 + "px";
-      sel.style.opacity = hero.still ? 1 : 1 - prog(t, 9.6, 9.9);
     }
-    // toolbar (wide only)
-    const tv = !n && t >= 3.5 && t < 7.3 && !hero.still;
+    show(youChip, sv && n);
+    if (sv && n) place(youChip, bx - 1, by - 30);
+    const tv = !n && !hero.still && t >= sSel - 0.1 && t < sPost + 0.2;
     show(etb, tv);
     if (tv) {
-      const tp = out(prog(t, 3.5, 3.7));
-      place(etb, clamp(bx, 12, hero.W - 420), by + bh + 10 + (1 - tp) * 4);
-      etb.style.opacity = tp * (1 - prog(t, 7.1, 7.3));
-      cbtn.classList.toggle("on", t >= 4.35);
+      const tp = out(prog(t, sSel - 0.1, sSel + 0.1));
+      place(etb, clamp(bx, 12, (fw ? hero.W - FEED_W - 32 : hero.W) - 420), by + bh + 10 + (1 - tp) * 4);
+      etb.style.opacity = tp * (1 - prog(t, sPost, sPost + 0.2));
+      cbtn.classList.toggle("on", t >= sCmt);
     }
-    // composer → then the comment bubble in the same place
-    const cx = n ? 0 : clamp(bx - 8, 12, hero.W - 296), cy = n ? 0 : by - 16; // above the selection, bottom edge 16px over it
-    const cv = !hero.still && t >= 4.45 && t < 7.35;
+    const cx = 0, cy = 0;
+    const cv = !hero.still && t >= sCmt && t < sPost + 0.05;
     show(comp, cv);
+    feed.classList.toggle("composing", fw && cv);
     if (cv) {
-      const cp = out(prog(t, 4.45, 4.65));
-      comp.classList.toggle("sheet", n);
-      if (n) comp.style.transform = `translateY(${(1 - cp) * 8}px)`;
+      const cp = out(prog(t, sCmt, sCmt + 0.2));
+      comp.classList.toggle("sheet", n || !fw);
+      comp.classList.toggle("inpanel", fw && !n);
+      if (n || !fw) comp.style.transform = `translateY(${(1 - cp) * 8}px)`;
       else {
-        place(comp, cx, cy + (1 - cp) * 6);
-        comp.style.transform += " translateY(-100%)";
+        comp.style.transform = "";
+        comp.style.width = FEED_W + "px";
+        comp.style.left = hero.W - 12 - FEED_W + "px";
+        comp.style.top = "auto";
+        comp.style.bottom = "12px";
       }
       comp.style.opacity = cp;
-      const chars = Math.round(NOTE.length * prog(t, 4.6, 6.8));
+      const chars = Math.round(P.note.length * prog(t, sType0, sType1));
       if (typed._n !== chars) {
         typed._n = chars;
-        typed.textContent = NOTE.slice(0, chars);
+        typed.textContent = P.note.slice(0, chars);
       }
-      cpost.classList.toggle("on", t >= 7.2);
+      cpost.classList.toggle("on", t >= sPost - 0.15);
     }
-    const [h1, h2] = n ? [7.35, 10.8] : [7.35, 15.4];
-    const hb = t >= h1 && t < h2;
-    show(bubH, hb);
-    show(pinH, t >= 7.35);
-    if (t >= 7.35) place(pinH, bx + bw - 6, by + 4);
-    if (hb) {
-      const hp = hero.still ? 1 : Math.min(out(prog(t, h1, h1 + 0.2)), 1 - prog(t, h2 - 0.4, h2));
-      bubH.style.opacity = hp;
-      bubH.classList.toggle("sheet", n);
-      if (n) bubH.style.transform = "";
-      else {
-        place(bubH, cx, cy);
-        bubH.style.transform += " translateY(-100%)";
-      }
-      const st = t < 7.9 ? 0 : t < 9.3 ? 1 : 2;
-      if (bubH._st !== st) {
-        bubH._st = st;
-        bubH.innerHTML = `<b>You</b><p>${esc(NOTE)}</p>` + (st === 1 ? `<b>Claude Code</b><p class="typing">Reading your note…</p>` : st === 2 ? `<b>Claude Code</b><p>${esc(REPLY)}</p>` : "");
-      }
-    }
-    // the fix: the bar goes from Safelight to Ink, nothing else changes
-    const fx = ease(prog(t, 8.6, 9.1));
-    if (BOARDS.home.state.fx !== fx) {
-      BOARDS.home.state.fx = fx;
-      const e = BOARDS.home.frame.contentDocument?.querySelector(".ticket-bar");
-      if (e) e.style.background = fx === 0 ? "" : `color-mix(in srgb, #ffffff ${Math.round(fx * 100)}%, #ff3d14)`;
-    }
-    // pointer path (stage px): in from the lower right → the bar → Comment → Post → out
-    const pv = !hero.still && !n && t >= 1.9 && t < 8.0;
+    // pointer (wide): in from the lower right → the bar → Comment → the composer's Comment → out
+    const pv = !hero.still && !n && t >= sClick - 1.0 && t < sPost + 0.7;
     show(ptr, pv);
     show(rip, false);
     show(touch, false);
     if (pv) {
-      const start = { x: hero.W - 120, y: hero.H - 40 };
-      const onBar = { x: bx + bw * 0.62, y: by + bh * 0.55 };
       const sr = stage.getBoundingClientRect();
+      const start = { x: (fw ? hero.W - FEED_W - 32 : hero.W) - 140, y: hero.H - 50 };
+      const onBar = { x: bx + bw * 0.62, y: by + bh * 0.55 };
       const cr = tv ? cbtn.getBoundingClientRect() : null;
       const onC = cr ? { x: cr.left - sr.left + cr.width / 2, y: cr.top - sr.top + cr.height / 2 } : (hero._c ?? { x: bx + 330, y: by + bh + 30 });
       if (cr) hero._c = onC;
-      const pr = cv ? cpost.getBoundingClientRect() : null;
-      const onPost = pr ? { x: pr.left - sr.left + pr.width / 2, y: pr.top - sr.top + pr.height / 2 } : (hero._post ?? { x: cx + 252, y: cy - 24 });
+      const pr = cv && fw && !n ? cpost.getBoundingClientRect() : null;
+      const onPost = pr ? { x: pr.left - sr.left + pr.width / 2, y: pr.top - sr.top + pr.height / 2 } : (hero._post ?? { x: hero.W - 60, y: hero.H - 40 });
       if (pr) hero._post = onPost;
-      const end = { x: hero.W - 60, y: hero.H - 30 };
-      const seg = [[1.9, 2.9, start, onBar], [3.8, 4.3, onBar, onC], [6.8, 7.2, onC, onPost], [7.4, 8.0, onPost, end]];
+      const onBox = { x: hero.W - 16 - FEED_W / 2, y: hero.H - 110 };
+      const end = { x: onPost.x - 40, y: hero.H - 6 };
+      const seg = [[sClick - 1.0, sClick - 0.1, start, onBar], [sSel + 0.1, sCmt - 0.05, onBar, onC], [sCmt + 0.1, sType0 - 0.05, onC, fw ? onBox : onC], [sType1, sPost - 0.05, fw ? onBox : onC, onPost], [sPost + 0.1, sPost + 0.7, onPost, end]];
       let p = start;
-      for (const [a, b, f, g] of seg) if (t >= a) p = t <= b ? { x: lerp(f.x, g.x, ease(prog(t, a, b))), y: lerp(f.y, g.y, ease(prog(t, a, b))) } : g;
+      for (const [a, b2, f, g] of seg) if (t >= a) p = t <= b2 ? { x: lerp(f.x, g.x, ease(prog(t, a, b2))), y: lerp(f.y, g.y, ease(prog(t, a, b2))) } : g;
       place(ptr, p.x - 3, p.y - 2);
-      ptr.style.opacity = Math.min(prog(t, 1.9, 2.2), 1 - prog(t, 7.7, 8.0));
-      for (const c of [3.3, 4.35, 7.25]) {
+      ptr.style.opacity = Math.min(prog(t, sClick - 1.0, sClick - 0.7), 1 - prog(t, sPost + 0.4, sPost + 0.7));
+      for (const c of [sClick, sCmt, sPost]) {
         if (t >= c && t < c + 0.45) {
           show(rip, true);
           const q = prog(t, c, c + 0.45);
@@ -472,11 +562,11 @@ function render(force = false) {
       }
     }
     if (n && !hero.still) {
-      for (const c of [3.3, 7.25]) {
+      for (const c of [sClick, sPost]) {
         if (t >= c - 0.15 && t < c + 0.4) {
           show(touch, true);
           const q = prog(t, c - 0.15, c + 0.4);
-          if (c < 5) place(touch, bx + bw * 0.6, by + bh / 2);
+          if (c === sClick) place(touch, bx + bw * 0.6, by + bh / 2);
           else {
             const r = cpost.getBoundingClientRect(), sr = stage.getBoundingClientRect();
             place(touch, r.left - sr.left + r.width / 2, r.top - sr.top + r.height / 2);
@@ -507,38 +597,6 @@ function render(force = false) {
   });
 }
 
-// Blocks inside a board, by time: an agent writing a new board fills it in bursts; one rewriting a board passes over its blocks
-function writeBlocks(b, t) {
-  const N = b.blocks.length;
-  b.blocks.forEach((e, i) => {
-    let o = 1, y = 0, cx = false;
-    if (hero.still) cx = b.cxBlocks[i];
-    else if (b.write) {
-      const [a, z] = b.write;
-      const burst = Math.floor((i / N) * 3); // three writes
-      const at = a + (burst / 2) * (z - a) + (i - Math.ceil((burst * N) / 3)) * 0.05;
-      const p = out(prog(t, at, at + 0.32));
-      o = p;
-      y = (1 - p) * 10;
-    } else if (b.rewrite && b.born < t) {
-      const [a, z] = b.rewrite;
-      const at = a + (i / N) * (z - a);
-      const q = prog(t, at, at + 0.55);
-      const dip = q > 0 && q < 1 ? Math.sin(q * Math.PI) : 0;
-      o = 1 - dip * 0.7;
-      y = dip * 4;
-      cx = b.cxBlocks[i] && t >= at + 0.27;
-    }
-    const k = o.toFixed(3) + "/" + y.toFixed(1) + (cx ? "x" : "");
-    if (e._k !== k) {
-      e._k = k;
-      e.style.opacity = o;
-      e.style.transform = y ? `translateY(${y}px)` : "";
-      if (b.cxBlocks[i]) e.classList.toggle("cx", cx);
-    }
-  });
-}
-
 // The splice (an SVG filter that cuts the boards' display type at the waist) drew the same in Chromium, WebKit and Firefox when
 // checked with Playwright on 29 Nov 2026. An engine that cannot filter HTML with SVG gets the plain, uncut type instead.
 function splice(doc) {
@@ -547,6 +605,15 @@ function splice(doc) {
   doc.head.append(Object.assign(doc.createElement("style"), { textContent: ".splice{filter:none}" }));
 }
 
+function resetState() {
+  for (const k of ORDER) {
+    B[k].state = {};
+    for (const f of B[k].frames) f._k = null;
+  }
+  for (const c of C) c.li._on = null;
+  feed._k = null;
+  sheet._k = null;
+}
 function setPlaying(on) {
   hero.playing = on;
   heroEl.classList.toggle("paused", !on && !hero.still);
@@ -557,7 +624,7 @@ function leaveStill() {
   if (!hero.still) return;
   hero.still = false;
   heroEl.classList.remove("still");
-  for (const b of Object.values(BOARDS)) b.state = {};
+  resetState();
 }
 function jump(i) {
   leaveStill();
@@ -584,16 +651,17 @@ if (hero.still) {
 RM.addEventListener("change", () => {
   hero.still = RM.matches;
   heroEl.classList.toggle("still", hero.still);
-  for (const b of Object.values(BOARDS)) b.state = {};
+  resetState();
   setPlaying(!hero.still);
   render(true);
 });
-new ResizeObserver(() => {
+// a frame later, so drawing never resizes anything inside the observer's own callback (WebKit reports that as a loop)
+new ResizeObserver(() => requestAnimationFrame(() => {
   measure();
   render(true);
-}).observe(stage);
+})).observe(stage);
 NARROW.addEventListener("change", () => {
-  for (const b of Object.values(BOARDS)) b.state = {};
+  resetState();
   render(true);
 });
 new IntersectionObserver(([e]) => {
@@ -602,9 +670,8 @@ new IntersectionObserver(([e]) => {
 }).observe(stage);
 document.addEventListener("visibilitychange", schedule);
 
-// The clock only runs while the scene plays, shows and the tab is in front
 function schedule() {
-  const run = hero.playing && hero.visible && !document.hidden && hero.ready >= 4;
+  const run = hero.playing && hero.visible && !document.hidden && hero.ready >= hero.need;
   if (run && !hero.raf) {
     hero.last = 0;
     hero.raf = requestAnimationFrame(frame);
@@ -619,7 +686,7 @@ function frame(now) {
   hero.t += dt;
   if (hero.t >= T) {
     hero.t = 0;
-    for (const b of Object.values(BOARDS)) b.state.tags = null;
+    resetState();
   }
   render();
   hero.raf = requestAnimationFrame(frame);
@@ -630,7 +697,9 @@ window.__hero = {
   pause() { setPlaying(false); },
   play() { setPlaying(true); },
   get t() { return hero.t; },
-  get ready() { return hero.ready >= 4 && document.fonts.status === "loaded"; },
+  get T() { return T; },
+  real: R,
+  get ready() { return hero.ready >= hero.need && document.fonts.status === "loaded"; },
 };
 
 /* ============================================================================================================================
@@ -771,11 +840,11 @@ function recRender() {
   head.style.left = tr.left - lr.left + (tt / RUN.end) * tr.width + "px";
   head.style.height = RUN.agents.at(-1).track.getBoundingClientRect().bottom - tr.top + 12 + "px";
 }
-new ResizeObserver(() => {
+new ResizeObserver(() => requestAnimationFrame(() => {
   recLayout();
   recLast = -1;
   recRender();
-}).observe(recBoards);
+})).observe(recBoards);
 let recQueued = false;
 addEventListener("scroll", () => {
   if (recQueued) return;
@@ -875,7 +944,7 @@ $("note").addEventListener("submit", (ev) => {
 });
 
 /* ============================================================================================================================
-   4. ONE LINE IN THE FILE: the diff is in the page (site/build.mjs); the thumbnail and the added line take turns
+   4. THE FILE: the run's own diff of home.html is in the page (site/build.mjs); the thumbnail and the added lines take turns
    ========================================================================================================================== */
 const diffBody = $("diff-body");
 const fthumb = $("fthumb");
@@ -884,11 +953,13 @@ let fileTimer = 0, fileState = 0;
 function fileTick(flip = true) {
   if (flip) fileState ^= 1;
   const ink = fileState === 1 || RM.matches;
-  diffBody.querySelector(".add")?.classList.toggle("hide", !ink);
+  diffBody.querySelectorAll(".add").forEach((x) => x.classList.toggle("hide", !ink));
   const e = fthumb.contentDocument?.querySelector(".ticket-bar");
   if (e) {
-    e.style.transition = RM.matches ? "" : "background 420ms cubic-bezier(.2,0,0,1)";
-    e.style.background = ink ? "#ffffff" : "";
+    // the change the run made, as the rule in home.2.html has it: Ink behind, Field for the text
+    e.style.transition = RM.matches ? "" : "background 420ms cubic-bezier(.2,0,0,1), color 420ms cubic-bezier(.2,0,0,1)";
+    e.style.background = ink ? "var(--ink)" : "";
+    e.style.color = ink ? "var(--field)" : "";
   }
 }
 fthumb.addEventListener("load", () => {
@@ -896,7 +967,7 @@ fthumb.addEventListener("load", () => {
   fileState = 0;
   fileTick(false);
 });
-diffBody.querySelector(".add")?.classList.add("hide");
+diffBody.querySelectorAll(".add").forEach((x) => x.classList.add("hide"));
 new IntersectionObserver(([e]) => {
   clearInterval(fileTimer);
   if (e.isIntersecting && !RM.matches) fileTimer = setInterval(fileTick, 2400);
