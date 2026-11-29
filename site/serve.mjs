@@ -1,6 +1,6 @@
 // Local preview of site/dist/ (run npm run site first): a static server with Range requests and caching, so the video seeks and
 // the canvas loads as they will on a real host (no compression, so JS and CSS are counted raw).
-// Usage: node site/serve.mjs [port]   (default 4392, on 127.0.0.1 only)
+// Usage: node site/serve.mjs [port]   (default 4392, on 127.0.0.1 only). site/stills.mjs imports serve() on a free port.
 import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import http from "node:http";
@@ -8,10 +8,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), "dist");
-const PORT = Number(process.argv[2] ?? 4392);
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".woff2": "font/woff2", ".txt": "text/plain", ".xml": "application/xml" };
 
-http
+export function serve(port) {
+  return http
   .createServer(async (req, res) => {
     let rel;
     try {
@@ -44,4 +44,9 @@ http
     if (req.method === "HEAD") return res.end();
     createReadStream(file).pipe(res);
   })
-  .listen(PORT, "127.0.0.1", () => console.log(`Easel site preview: http://127.0.0.1:${PORT}/`));
+  .listen(port, "127.0.0.1");
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const port = Number(process.argv[2] ?? 4392);
+  serve(port).on("listening", () => console.log(`Easel site preview: http://127.0.0.1:${port}/`));
+}
