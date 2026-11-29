@@ -4,7 +4,8 @@
 // keeps its own remembered choice. The shapes fold into one button there and show the tool in use. Clean view (⇧⌘\ or View) hides
 // every card and the dock; Esc, the same key or the handle bring them back. Past-tense tags rest as a dot after the title and open
 // in full on hover or selection (their words stay readable to assistive tech); live tags stay as they are. The everyday hint goes
-// once it has been learned, and Canvas hints in View brings it back.
+// once it has been learned, and Canvas hints in View brings it back. The page switcher in the left card's header shows and changes the
+// page with the card at rest, with each page's menu and New page; the element toolbar keeps clear of an open inspector.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -227,5 +228,86 @@ test("the everyday hint goes once learned (two element picks and two text edits)
   await page.getByRole("button", { name: "View" }).click();
   await page.getByRole("menuitemcheckbox", { name: /Canvas hints/ }).click();
   await page.locator(".canvas-hint").waitFor();
+  assert.deepEqual(env.errors, []);
+});
+
+test("the page switcher: the current page beside the project, also at rest; switch, New page, rename from ⋯, keys; the list stays in step", async () => {
+  // One page: no switcher, New page in the project menu
+  let page = await fresh(1000, 900);
+  assert.equal(await page.locator(".oc-page").count(), 0, "a one-page canvas has no switcher");
+  await page.locator(".oc-project").click();
+  await page.getByRole("menuitem", { name: "New page" }).waitFor();
+  await page.keyboard.press("Escape");
+  for (const name of ["Flows", "Proposals"]) assert.equal((await env.api("POST", "/api/pages", { action: "add", name })).status, 200);
+  page = await fresh(1000, 900);
+  assert.equal(await leftOpen(page), false, "the card at rest");
+  const sw = page.locator(".oc-page");
+  const first = (await env.api("GET", "/api/board")).body.board.pages[0].name;
+  assert.equal((await sw.textContent()).trim(), first);
+  // Switch from the menu
+  await sw.click();
+  const menu = page.getByRole("menu", { name: "Pages" });
+  await menu.waitFor();
+  assert.deepEqual(await menu.getByRole("menuitemcheckbox").evaluateAll((els) => els.map((e) => [e.textContent.trim(), e.getAttribute("aria-checked")])), [[first, "true"], ["Flows", "false"], ["Proposals", "false"]]);
+  await menu.getByRole("menuitemcheckbox", { name: "Proposals" }).click();
+  await page.waitForFunction(() => document.querySelector(".oc-page")?.textContent.trim() === "Proposals");
+  // The open card's list shows the same page
+  await page.locator(".oc-head .oc-ib").click();
+  assert.equal((await page.locator('.left-pages [role="tab"][aria-selected="true"]').textContent()).includes("Proposals"), true);
+  await page.locator('.left-pages [role="tab"]', { hasText: "Flows" }).click();
+  await page.waitForFunction(() => document.querySelector(".oc-page")?.textContent.trim() === "Flows");
+  await page.keyboard.press("Escape");
+  // Keys: ↓ to the first page, Enter
+  await sw.click();
+  await menu.waitFor();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction((n) => document.querySelector(".oc-page")?.textContent.trim() === n, first);
+  // Rename from the row's ⋯ (→ opens it from the keyboard)
+  await sw.click();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowRight");
+  await page.getByRole("menu", { name: "Flows" }).getByRole("menuitem", { name: "Rename" }).click();
+  await page.getByRole("dialog").locator("input").fill("User flows");
+  await page.keyboard.press("Enter");
+  for (let i = 0; i < 50 && !(await env.api("GET", "/api/board")).body.board.pages.some((p) => p.name === "User flows"); i++) await wait(100);
+  await sw.click();
+  await menu.getByRole("menuitemcheckbox", { name: "User flows" }).waitFor();
+  await page.keyboard.press("Escape");
+  // New page from the menu: it becomes the current page
+  await sw.click();
+  await page.getByRole("menuitem", { name: "New page" }).click();
+  await page.getByRole("dialog").locator("input").fill("Archive");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelector(".oc-page")?.textContent.trim() === "Archive");
+  assert.deepEqual((await env.api("GET", "/api/board")).body.board.pages.map((p) => p.name), [first, "User flows", "Proposals", "Archive"]);
+  // Narrow and phone widths: the resting header keeps 8px from the resting inspector
+  for (const w of [400, 440, 600]) {
+    page = await fresh(w, 760);
+    const l = await page.locator(".oc-left").boundingBox();
+    const r = await page.locator(".oc-right").boundingBox();
+    assert.ok(l.x + l.width + 8 <= r.x + 0.5, `${w}: ${l.x + l.width} vs ${r.x}`);
+    assert.ok(await sw.isVisible(), `${w}: the page shows`);
+  }
+  assert.deepEqual(env.errors, []);
+});
+
+test("1000 wide: the element toolbar and the dock keep left of the open inspector", async () => {
+  const page = await fresh(1000, 900);
+  await pressLabel(page, "scr-32.html");
+  await page.keyboard.press("Shift+Digit2");
+  await wait(600);
+  const at = await pointOf(page, "scr-32.html", "a.btn");
+  await page.mouse.click(at.x, at.y);
+  const bar = page.getByRole("toolbar", { name: "Element" });
+  await bar.waitFor();
+  await page.locator(".oc-right:not(.is-rest)").waitFor();
+  await wait(300);
+  const b = await bar.boundingBox();
+  const r = await page.locator(".oc-right").boundingBox();
+  assert.ok(b.x + b.width <= r.x - 8 + 0.5, `bar ends ${b.x + b.width}, inspector starts ${r.x}`);
+  const d = await page.locator(".oc-dock").boundingBox();
+  assert.ok(d.x + d.width <= r.x - 8 + 0.5, `dock ends ${d.x + d.width}, inspector starts ${r.x}`);
   assert.deepEqual(env.errors, []);
 });
