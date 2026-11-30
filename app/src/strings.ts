@@ -135,7 +135,6 @@ const en = {
     right: "Right panel",
     closePanel: "Close panel",
     properties: "Properties",
-    propertiesTitle: "Properties of what is selected (Esc puts them away)",
     ai: "AI",
   },
 
@@ -1296,7 +1295,6 @@ const ko: Strings = {
     right: "오른쪽 패널",
     closePanel: "패널 닫기",
     properties: "속성",
-    propertiesTitle: "선택한 것의 속성 (Esc로 닫기)",
     ai: "AI",
   },
 

@@ -84,7 +84,7 @@ test("Fit all keeps the boards inside the clear area between the cards", async (
   assert.ok(bottom <= 900 - 68 - 36, `above the context line (${bottom})`);
 });
 
-test("440 wide: tools and shapes fold (Shapes stays), Properties opens the inspector as a sheet that hides the dock; Properties again and ⌘\\ close it", async () => {
+test("440 wide: tools and shapes fold (Shapes stays), the inspector opens as a sheet that hides the dock; × and ⌘\\ close it", async () => {
   const { page, url } = env;
   await page.setViewportSize({ width: 440, height: 700 });
   await page.keyboard.press("Escape");
@@ -97,16 +97,13 @@ test("440 wide: tools and shapes fold (Shapes stays), Properties opens the inspe
   await openBoard(page, url, F);
   const at = await pointOf(page, F, "a.btn");
   await page.mouse.click(at.x, at.y);
-  // A pick leaves the card at rest at pane width; Properties in its header opens it
-  await page.locator(".oc-right.is-rest").waitFor();
-  await page.locator(".oc-props").click();
   const sheet = page.locator(".oc-right.oc-sheet");
   await sheet.waitFor();
   await wait(300); // it grows in height, 180ms
   const s = await sheet.boundingBox();
   assert.deepEqual([s.x, s.x + s.width, s.y + s.height], [8, 432, 692], "8px from left, right and bottom");
   assert.equal(await page.locator(".oc-dock, .etb").count(), 0, "the dock and the context line step aside");
-  await page.locator(".oc-props").click();
+  await sheet.getByRole("button", { name: "Close panel" }).click();
   await page.locator(".oc-right.is-rest").waitFor();
   await page.locator(".oc-dock").waitFor();
   // Pick again, then ⌘\ closes it too
@@ -117,7 +114,6 @@ test("440 wide: tools and shapes fold (Shapes stays), Properties opens the inspe
     const label = document.querySelector(`.board[data-file="${file}"] .board-label`);
     for (const type of ["pointerdown", "pointerup"]) label.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1 }));
   }, F);
-  await page.locator(".oc-props").click();
   await sheet.waitFor();
   await page.keyboard.press("Meta+Backslash");
   await page.locator(".oc-right.is-rest").waitFor();

@@ -1,11 +1,11 @@
 // AI-generated with Claude Code, 2026-11-30
-// A calmer right card at pane width (1200 or less), driven like a user. A pick no longer opens the card: Properties and AI in its header
-// do (the two stand in for the tabs there), as do Comment in the element toolbar and a pin (its thread alone). Open, it is as tall as
-// what it shows, up to 42% of the window, and scrolls inside. It goes back to its header on Esc and when the person turns back to the
-// canvas: a press on its empty background, a pan or a wheel pan or zoom; a press on a board or an element keeps Properties (it
-// follows the pick) but puts away the request list and a thread. A wheel never puts it away while a field in it has focus. The AI tab
-// lists the requests first, the line to say once while one waits, the setting as one line at the foot. A board's waiting tag keeps
-// its count on a narrow label. The chrome is a step more compact at this width (bars and the dock 40). Wide windows are as before.
+// The right card at pane width (1200 or less), driven like a user. At rest it is a compact 40 px header; a pick opens Properties at
+// once (no extra step), a press on what is already picked opens it again, AI opens the AI panel, a comment's text (and, after #37, a
+// pin) its thread. Open, it is roomy: rows and padding as in a wide window, as tall as what it shows up to the window, no transition.
+// One gesture puts it back: Esc, a press on the empty canvas, a pan or a wheel pan or zoom; a press on a board or an element keeps
+// Properties (it follows the pick) but puts away the request list and a thread; a wheel never does while a field in it has focus.
+// The AI panel lists the requests first, the line to say once while one waits, the setting as one line at the foot. A board's
+// waiting tag keeps its count on a narrow label. Bars are a step more compact (40); wide windows are as before.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -30,7 +30,6 @@ async function fresh(w, h) {
 }
 const card = (page) => page.locator(".oc-right");
 const isRest = async (page) => (await card(page).getAttribute("class")).includes("is-rest");
-const props = (page) => page.locator(".oc-props");
 async function pickHeading(page) {
   await openBoard(page, env.url, F);
   const at = await pointOf(page, F, "h1");
@@ -38,65 +37,75 @@ async function pickHeading(page) {
   await page.locator(".etb").waitFor();
 }
 
-test("pane width: a pick leaves the card at rest; Properties opens it as tall as it needs (≤ 42%), and it follows the next pick", async () => {
+const clickIn = async (page, sel) => {
+  const at = await pointOf(page, F, sel);
+  await page.mouse.click(at.x, at.y);
+};
+
+test("pane width: a pick opens Properties at once, roomy and as tall as it needs; it follows the next pick; Esc and the empty canvas put it back", async () => {
   for (const [w, h] of [[835, 829], [990, 940], [1200, 800]]) {
     const page = await fresh(w, h);
+    assert.equal(await isRest(page), true, `${w}: at rest`);
+    assert.equal(Math.round((await card(page).boundingBox()).height), 40, "a 40 px header");
     await pickHeading(page);
-    assert.equal(await isRest(page), true, `${w}: a pick does not open the card`);
-    assert.equal(await page.locator(".oc-right .oc-tabs").count(), 0, "no tabs row at pane width");
-    await props(page).click();
-    assert.equal(await props(page).getAttribute("aria-pressed"), "true");
+    assert.equal(await isRest(page), false, `${w}: the pick opened it, no extra step`);
+    await page.locator(".oc-right .oc-tabs").waitFor();
     const r = await card(page).boundingBox();
-    assert.ok(r.height <= Math.max(280, Math.round(h * 0.42)) + 0.5, `${w}: ${r.height} tall`);
-    assert.equal(await page.locator(".etb").count(), 0, "the element toolbar steps away while Properties shows");
+    assert.ok(r.height > 0.5 * h && r.height <= h - 16 + 0.5, `${w}: ${r.height} tall, not capped`);
+    // Roomy inside: the wide window's padding and rows
+    const pad = await page.locator(".oc-right .pp-scroll").evaluate((e) => getComputedStyle(e).paddingLeft);
+    assert.equal(pad, "16px", "16 px padding");
+    assert.equal(await page.locator(".oc-right .pp-actions").evaluate((e) => e.getBoundingClientRect().height), 48, "a 48 px footer");
+    assert.equal(await card(page).evaluate((e) => getComputedStyle(e).transitionDuration), "0s", "opens at once");
     const name = await page.locator(".pp-name").innerText();
-    // Another element on the board: the card stays and shows it
-    const at = await pointOf(page, F, "a");
-    await page.mouse.click(at.x, at.y);
+    await clickIn(page, "a");
     await wait(300);
     assert.equal(await isRest(page), false, `${w}: a pick on the board keeps it`);
     assert.notEqual(await page.locator(".pp-name").innerText(), name, "and it shows the new pick");
-    // Esc: back to its header, the element still picked; the next Esc lets go
+    // Esc: back to its header, the element still picked; a press on it opens it again
     await page.locator(".canvas").focus();
     await page.keyboard.press("Escape");
     assert.equal(await isRest(page), true, "Esc");
     await page.locator(".etb").waitFor();
-    // Properties again, then the empty canvas
-    await props(page).click();
+    await clickIn(page, "a");
+    await wait(200);
+    assert.equal(await isRest(page), false, "a press on what is picked opens it again");
+    // The empty canvas: back to the resting header
     await page.mouse.click(w / 2 - 200, h - 120);
     await wait(200);
     assert.equal(await isRest(page), true, "a press on the empty canvas");
+    assert.equal(Math.round((await card(page).boundingBox()).height), 40);
   }
   assert.deepEqual(env.errors, []);
 });
 
-test("pane width: a wheel pan or zoom puts the card away, except while a field in it has focus; the Properties button closes it too", async () => {
+test("pane width: a wheel pan or zoom puts the card away, except while a field in it has focus", async () => {
   const page = await fresh(990, 940);
   await pickHeading(page);
-  await props(page).click();
   await page.mouse.move(200, 500);
   await page.mouse.wheel(0, 120);
   await wait(200);
   assert.equal(await isRest(page), true, "wheel pan");
-  await props(page).click();
+  await clickIn(page, "h1");
+  await wait(200);
+  assert.equal(await isRest(page), false);
   await page.mouse.move(200, 500);
   await page.keyboard.down("Control");
-  await page.mouse.wheel(0, -60);
+  await page.mouse.wheel(0, 40); // zoom out a little, the heading stays in view
   await page.keyboard.up("Control");
   await wait(200);
   assert.equal(await isRest(page), true, "wheel zoom");
-  await props(page).click();
+  await clickIn(page, "h1");
+  await wait(200);
   await page.locator(".oc-right .pp-row input").first().focus();
   await page.mouse.move(200, 500);
   await page.mouse.wheel(0, 120);
   await wait(200);
   assert.equal(await isRest(page), false, "a field in the card has focus: it stays");
-  await props(page).click();
-  assert.equal(await isRest(page), true, "Properties again puts it away");
   assert.deepEqual(env.errors, []);
 });
 
-test("pane width: the AI tab lists the requests first, the line to say once, the setting as one line; a press on a board puts it away", async () => {
+test("pane width: the AI panel lists the requests first, the line to say once, the setting as one line; a press on a board shows that board's Properties", async () => {
   await env.api("POST", "/api/requests/settings", { mode: "host", intro: true });
   await env.api("POST", "/api/requests", { action: "create", file: F, path: "", text: "Tighter header", author: "Hyun" });
   const page = await fresh(835, 829);
@@ -115,10 +124,13 @@ test("pane width: the AI tab lists the requests first, the line to say once, the
   await line.click();
   assert.equal(await card(page).getByRole("radio").count(), 2, "the setting card opens from the line");
   await line.click();
-  // A press on a board: back to the header
+  // A press on a board: the list goes, that board's Properties shows (one action, one result)
   const f = await page.locator(`.board[data-file="${F}"] .board-frame`).boundingBox();
   await page.mouse.click(Math.min(f.x + 20, 500), Math.min(f.y + 20, 600));
-  await wait(200);
+  await wait(300);
+  assert.equal(await page.locator(".req-panel").count(), 0);
+  assert.equal(await isRest(page), false);
+  await page.keyboard.press("Escape");
   assert.equal(await isRest(page), true);
   // AI again, then the AI button puts it away
   await page.locator(".ask-ai").click();
@@ -128,23 +140,21 @@ test("pane width: the AI tab lists the requests first, the line to say once, the
   assert.deepEqual(env.errors, []);
 });
 
-test("pane width: a comment's text in the folded list opens its thread alone; a press on the canvas puts it away", async () => {
+test("pane width: a comment's text opens its thread alone; a press on the canvas puts it away", async () => {
   const c = await env.api("POST", "/api/comments", { file: F, path: "", text: "Thread to read", author: "Mara" });
   assert.equal(c.status, 200);
   const page = await fresh(835, 829);
   await openBoard(page, env.url, F);
-  await props(page).click();
-  const fold = page.locator(".c-unfold");
-  assert.equal(await fold.getAttribute("aria-expanded"), "false", "comments fold to one line");
-  await fold.click();
-  await page.locator(".c-open", { hasText: "Thread to read" }).click();
+  assert.equal(await isRest(page), false, "the board's pick opened Properties");
+  const text = page.locator(".c-open", { hasText: "Thread to read" });
+  await text.scrollIntoViewIfNeeded();
+  await text.click();
   await page.locator(".inspector.is-thread").waitFor();
   assert.equal(await page.locator(".pp-head, .board-opts").count(), 0, "the thread alone");
-  assert.equal(await props(page).getAttribute("aria-pressed"), "false");
   const r = await card(page).boundingBox();
-  assert.ok(r.height < 300, `short: ${r.height}`);
-  await page.mouse.click(400, 500);
-  await wait(200);
+  assert.ok(r.height < 400, `as tall as the thread: ${r.height}`);
+  await page.locator(".canvas").focus();
+  await page.keyboard.press("Escape");
   assert.equal(await isRest(page), true);
   assert.deepEqual(env.errors, []);
 });
@@ -189,7 +199,6 @@ test("compact chrome at pane width: bars and the dock 40, the dock's buttons 32 
   assert.equal(await h(".oc-right"), 48);
   await pickHeading(page);
   await page.locator(".oc-right .oc-tabs").waitFor();
-  assert.equal(await props(page).count(), 0);
   assert.equal(Math.round((await card(page).boundingBox()).height), 900 - 24);
   await page.mouse.move(700, 500);
   await page.mouse.wheel(0, 120);

@@ -293,7 +293,7 @@ test("the page switcher: the current page beside the project, also at rest; swit
   assert.deepEqual(env.errors, []);
 });
 
-test("1000 wide: the dock keeps left of the open inspector; with Properties open the element toolbar steps away", async () => {
+test("1000 wide: the element toolbar and the dock keep left of the open inspector", async () => {
   const page = await fresh(1000, 900);
   await pressLabel(page, "scr-32.html");
   await page.keyboard.press("Shift+Digit2");
@@ -302,11 +302,11 @@ test("1000 wide: the dock keeps left of the open inspector; with Properties open
   await page.mouse.click(at.x, at.y);
   const bar = page.getByRole("toolbar", { name: "Element" });
   await bar.waitFor();
-  await page.locator(".oc-props").click();
   await page.locator(".oc-right:not(.is-rest)").waitFor();
   await wait(300);
-  assert.equal(await bar.count(), 0, "the card has everything the toolbar has");
+  const b = await bar.boundingBox();
   const r = await page.locator(".oc-right").boundingBox();
+  assert.ok(b.x + b.width <= r.x - 8 + 0.5, `bar ends ${b.x + b.width}, inspector starts ${r.x}`);
   const d = await page.locator(".oc-dock").boundingBox();
   assert.ok(d.x + d.width <= r.x - 8 + 0.5, `dock ends ${d.x + d.width}, inspector starts ${r.x}`);
   assert.deepEqual(env.errors, []);

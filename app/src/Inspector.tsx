@@ -27,14 +27,15 @@ export function Inspector(props: {
   comments: Comment[];
   /** The comment opened from its pin: highlighted and scrolled into view */
   focusComment?: string | null;
-  /** Pane width: the comments fold to one line until opened (Comment in the element toolbar opens them: openComments changes) */
+  /** Pane width: a comment's text opens its thread alone */
   compact?: boolean;
-  openComments?: number;
   /** Pane width: the focused comment's thread alone, without the properties (a pin, or a comment's text in the list) */
   threadOnly?: boolean;
   onOpenThread?: (c: Comment) => void;
   onAllComments?: () => void;
   onSelectPath: (path: string) => void;
+  /** An element's name in design words ("Text “SALT”"), for where a comment points; the raw path stays the tooltip */
+  nameOf?: (file: string, path: string) => string | null;
   onAskAI?: (c: Comment) => void;
   /** The selected element's Duplicate and Delete (the footer's first and last actions) */
   onDuplicate?: () => void;
@@ -82,16 +83,6 @@ export function Inspector(props: {
     if (!list.some((c) => c.id === props.focusComment) && onBoard.some((c) => c.id === props.focusComment)) setFilter("all");
     focusRef.current?.scrollIntoView({ block: "nearest" });
   }, [props.focusComment, props.file, list.length]);
-  /** Pane width: the comments as one line until opened */
-  const [cmtOpen, setCmtOpen] = useState(false);
-  const seen = useRef(props.openComments ?? 0);
-  useEffect(() => {
-    if (!props.openComments || props.openComments === seen.current) return;
-    seen.current = props.openComments;
-    setCmtOpen(true);
-    window.setTimeout(() => props.commentRef?.current?.focus(), 30);
-  }, [props.openComments]);
-  const folded = !!props.compact && !cmtOpen && !props.threadOnly;
   const thread = props.threadOnly ? props.comments.find((c) => c.id === props.focusComment) : undefined;
 
   const copy = async () => {
@@ -127,8 +118,8 @@ export function Inspector(props: {
         <span className="who">{c.author}</span>
         <ForAiBadge c={c} />
         {c.path && (
-          <button className="btn oc-plain c-path" onClick={() => props.onSelectPath(c.path)}>
-            {c.path}
+          <button className="btn oc-plain c-path" title={c.path} onClick={() => props.onSelectPath(c.path)}>
+            {c.request?.attach?.label ?? props.nameOf?.(c.file, c.path) ?? c.path}
           </button>
         )}
         <span className="when">{when(c.createdAt)}</span>
@@ -246,25 +237,10 @@ export function Inspector(props: {
         {props.error && <p className="pp-note warn">{props.error}</p>}
         {shot && <p className="pp-note muted shot">{shot}</p>}
         {props.children}
-        {props.file && folded && (
-          <section className="pp-group oc-cmt is-folded" aria-label={strings.comments.title}>
-            <button className="pp-fold-h c-unfold" aria-expanded={false} onClick={() => setCmtOpen(true)}>
-              <Icon name="chevronRight" size={16} className="chev" />
-              {strings.comments.title}
-              {open > 0 && <span className="oc-count">{open}</span>}
-            </button>
-          </section>
-        )}
-        {props.file && !folded && (
+        {props.file && (
           <section className="pp-group oc-cmt" aria-label={strings.comments.title}>
             <h3 className="pp-group-h">
-              {props.compact && (
-                <button className="pp-fold-h c-unfold is-open" aria-expanded={true} onClick={() => setCmtOpen(false)}>
-                  <Icon name="chevronRight" size={16} className="chev" />
-                  {strings.comments.title}
-                </button>
-              )}
-              {!props.compact && strings.comments.title}
+              {strings.comments.title}
               {open > 0 && <span className="oc-count">{open}</span>}
               {aiCount > 0 && <CommentFilter all={onBoard.length} forAi={aiCount} value={filter} onChange={setFilter} />}
             </h3>

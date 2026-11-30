@@ -453,17 +453,15 @@ button.danger { color: var(--warn); }
 /* ---------------------------------------------------------------- 2 · Cards: one elevation, no borders */
 /* Chrome text sits on whole-pixel line boxes (16px), so a line's top is never on a half pixel */
 .oc-card, .oc-dock, .oc .etb, .oc .canvas-hint, .menu { line-height: 16px; }
-/* Density: one switch. Wide windows keep the roomy sizes; at pane width (1200 or less, .oc-pane) the chrome is a step more compact:
-   bars and the dock 40, the dock's buttons 32 and 4 apart, the context line 32, card padding 12, list rows 28. Text keeps its sizes,
-   every target stays 28 or more. App.tsx places the cards and the context line from the same numbers (barH, ctxH, ctxBottom) */
+/* Density, in two parts. Bars (what stays on the first screen: the cards' headers, the dock, the context line, the zoom row) are a
+   step more compact at pane width (1200 or less, .oc-pane): 40 tall, the dock's buttons 32 and 4 apart, the context line 32. Panels
+   (what opens on demand: the inspector's body, the left card's list) keep the roomy sizes everywhere: rows 32, padding 16. Text
+   keeps its sizes, every target stays 28 or more. App.tsx places the cards and the context line from the same numbers */
 .oc {
   --bar-h: 48px; --dock-h: 48px; --dock-btn: 36px; --dock-pad: 6px; --dock-gap: 2px; --ctx-h: 36px; --ctx-bottom: 68px;
   --card-pad: 16px; --group-pad: 8px; --row-h: 32px; --foot-h: 48px;
 }
-.oc.oc-pane {
-  --bar-h: 40px; --dock-h: 40px; --dock-btn: 32px; --dock-pad: 4px; --dock-gap: 4px; --ctx-h: 32px; --ctx-bottom: 60px;
-  --card-pad: 12px; --group-pad: 6px; --row-h: 28px; --foot-h: 40px;
-}
+.oc.oc-pane { --bar-h: 40px; --dock-h: 40px; --dock-btn: 32px; --dock-pad: 4px; --dock-gap: 4px; --ctx-h: 32px; --ctx-bottom: 60px; }
 .oc.oc-pane.oc-n { --ctx-bottom: 56px; }
 .oc-card { position: absolute; z-index: 20; display: flex; flex-direction: column; background: var(--panel); border-radius: 12px; box-shadow: var(--float); overflow: hidden; }
 /* Card parts: a 28px icon button, text tabs (28 in a 36 row), section heads */
@@ -567,19 +565,11 @@ button.danger { color: var(--warn); }
 .oc-rhead .icon-btn.on { background: var(--pressed); color: var(--text); }
 .oc-right .chat-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .oc-right .chat-wrap[hidden] { display: none; }
-/* Pane width: the open card is as tall as what it shows, up to half the window (App.tsx fitMax), and scrolls inside past that */
+/* Pane width: the open card is as tall as what it shows, up to the window (App.tsx fitMax), and opens and closes at once */
 .oc .oc-right.is-fit { height: auto; }
 .oc-right.is-fit > .pp, .oc-right.is-fit .pp-scroll { flex: 0 1 auto; }
-/* Properties in the header at pane width: a quiet pill before AI, pressed while Properties shows (it stands in for the tabs there) */
-.oc-rhead .oc-props { margin-left: auto; height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: transparent; color: var(--text); font-weight: 600; white-space: nowrap; }
-.oc-rhead .oc-props:hover:not(:disabled) { background: var(--hover); border-color: transparent; }
-.oc-rhead .oc-props.on, .oc-rhead .oc-props.on:hover:not(:disabled) { background: var(--pressed); color: var(--text); }
-.oc-rhead .oc-props + .ask-ai { margin-left: 0; }
-/* Pane width: the comments fold to one line until opened; a comment's text opens its thread alone */
-.oc-right .oc-cmt.is-folded { gap: 0; }
-.oc-right .pp-group-h .c-unfold { flex: none; width: auto; margin: 0 0 0 -8px; font-size: 12px; }
-.oc-right .c-unfold .oc-count { margin-left: 0; }
-.oc-right .c-unfold.is-open .chev { transform: rotate(90deg); }
+.oc-pane .oc-right { transition: none; }
+/* Pane width: a comment's text opens its thread alone */
 .oc-cmt .c-open { display: block; width: 100%; height: auto; min-height: 20px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
 .oc-cmt .c-open:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 2px; }
 .oc-right .is-thread .oc-cmt { box-shadow: none; }
@@ -675,9 +665,11 @@ button.danger { color: var(--warn); }
 .oc-cmt .oc-cmt-item { display: flex; flex-direction: column; gap: 2px; padding: 4px 0; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
 .oc-cmt .oc-cmt-item.resolved { opacity: 0.55; }
 .oc-cmt .c-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.oc-cmt .who { font-size: 12px; line-height: 16px; font-weight: 600; }
+.oc-cmt .who { flex: none; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+.oc-cmt .c-head .when { flex: none; white-space: nowrap; }
+.oc-cmt .c-head .c-path { flex: 0 1 auto; }
 .oc-cmt .when { font-size: 12px; line-height: 16px; color: var(--muted); }
-.oc-cmt .c-path { height: 20px; padding: 0 4px; font: 12px var(--mono); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.oc-cmt .c-path { height: 20px; padding: 0 4px; font-size: 12px; font-weight: 400; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .oc-cmt .replies { list-style: none; margin: 4px 0 0; padding: 0 0 0 12px; box-shadow: inset 2px 0 0 var(--line); display: flex; flex-direction: column; gap: 8px; }
 .oc-cmt .reply-box { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
 /* Actions: pinned to the card's foot on the bottom band, plain text, one hairline above. Delete's stroke ends 16px in, in --warn */
