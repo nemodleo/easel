@@ -46,12 +46,14 @@ test("pane width: a pick opens Properties at once, roomy and as tall as it needs
   for (const [w, h] of [[835, 829], [990, 940], [1200, 800]]) {
     const page = await fresh(w, h);
     assert.equal(await isRest(page), true, `${w}: at rest`);
-    assert.equal(Math.round((await card(page).boundingBox()).height), 40, "a 40 px header");
+    assert.equal(Math.round((await card(page).boundingBox()).height), 32, "a 32 px header");
     await pickHeading(page);
     assert.equal(await isRest(page), false, `${w}: the pick opened it, no extra step`);
     await page.locator(".oc-right .oc-tabs").waitFor();
     const r = await card(page).boundingBox();
-    assert.ok(r.height > 0.5 * h && r.height <= h - 16 + 0.5, `${w}: ${r.height} tall, not capped`);
+    // As tall as it needs, down to 8px above the context line (the dock and the line above it keep their place)
+    const ctx = (await page.locator(".etb").boundingBox()).y;
+    assert.ok(r.height > 0.5 * h && r.y + r.height <= ctx - 8 + 0.5, `${w}: ${r.height} tall, ends ${r.y + r.height} above the context line at ${ctx}`);
     // Roomy inside: the wide window's padding and rows
     const pad = await page.locator(".oc-right .pp-scroll").evaluate((e) => getComputedStyle(e).paddingLeft);
     assert.equal(pad, "16px", "16 px padding");
@@ -74,7 +76,7 @@ test("pane width: a pick opens Properties at once, roomy and as tall as it needs
     await page.mouse.click(w / 2 - 200, h - 120);
     await wait(200);
     assert.equal(await isRest(page), true, "a press on the empty canvas");
-    assert.equal(Math.round((await card(page).boundingBox()).height), 40);
+    assert.equal(Math.round((await card(page).boundingBox()).height), 32);
   }
   assert.deepEqual(env.errors, []);
 });
@@ -182,12 +184,15 @@ test("a waiting tag on a narrow board label keeps its icon and count; hover brin
   assert.deepEqual(env.errors, []);
 });
 
-test("compact chrome at pane width: bars and the dock 40, the dock's buttons 32 and 4 apart; wide windows as before", async () => {
+test("compact resting bars at pane width: the top cards 32 and hugging their content, the dock 36 with 28 px buttons 4 apart; wide windows as before", async () => {
   let page = await fresh(835, 829);
   const h = (sel) => page.locator(sel).first().evaluate((e) => e.getBoundingClientRect().height);
-  assert.equal(await h(".oc-left .oc-head"), 40);
-  assert.equal(await h(".oc-right"), 40);
-  assert.equal(await h(".oc-dock"), 40);
+  assert.equal(await h(".oc-left .oc-head"), 32);
+  assert.equal(await h(".oc-right"), 32);
+  assert.equal(await h(".oc-dock"), 36);
+  assert.ok((await page.locator(".oc-left").boundingBox()).width < 240, "the left header hugs its content");
+  assert.ok((await page.locator(".oc-right").boundingBox()).width < 200, "so does the right one, Share as its icon");
+  assert.equal(await page.locator(".oc-rhead .share-btn").getAttribute("aria-label"), "Share");
   const btns = await page.locator(".oc-dock .icon-btn:not(.caret-btn)").evaluateAll((els) => els.filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()).map((r) => [r.x, r.width, r.height]));
   assert.ok(btns.every(([, w, hh]) => hh >= 28 && w >= 28), JSON.stringify(btns));
   const gaps = btns.slice(1).map(([x], i) => x - (btns[i][0] + btns[i][1]));

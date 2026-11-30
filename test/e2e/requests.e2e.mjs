@@ -85,7 +85,7 @@ test("host mode · Ask AI on an element: the composer sits where the element too
   const c = await box(page, ".req-composer");
   const card = await box(page, ".oc-right");
   assert.ok(c.y >= card.y + card.height + 8 || c.x + c.width <= card.x - 8 + 0.5, `composer ${JSON.stringify(c)} clear of the inspector ${JSON.stringify(card)}`);
-  assert.ok(Math.abs(c.y + c.height - (940 - 56)) < 1, "its foot is on the context line (compact at pane width: 8 + 40 + 8)");
+  assert.ok(Math.abs(c.y + c.height - (940 - 52)) < 1, "its foot is on the context line (compact at pane width: 8 + the 36 dock + 8)");
   await comp.getByRole("textbox").fill("Make the heading say 농가 목록");
   // Clean view takes the composer away with the rest of the chrome and brings it back, text kept
   await page.getByRole("button", { name: "View", exact: true }).click();

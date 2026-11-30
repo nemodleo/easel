@@ -458,11 +458,34 @@ button.danger { color: var(--warn); }
    (what opens on demand: the inspector's body, the left card's list) keep the roomy sizes everywhere: rows 32, padding 16. Text
    keeps its sizes, every target stays 28 or more. App.tsx places the cards and the context line from the same numbers */
 .oc {
-  --bar-h: 48px; --dock-h: 48px; --dock-btn: 36px; --dock-pad: 6px; --dock-gap: 2px; --ctx-h: 36px; --ctx-bottom: 68px;
+  --rest-h: 48px; --bar-h: 48px; --dock-h: 48px; --dock-btn: 36px; --dock-pad: 6px; --dock-gap: 2px; --ctx-h: 36px; --ctx-bottom: 68px;
   --card-pad: 16px; --group-pad: 8px; --row-h: 32px; --foot-h: 48px;
 }
-.oc.oc-pane { --bar-h: 40px; --dock-h: 40px; --dock-btn: 32px; --dock-pad: 4px; --dock-gap: 4px; --ctx-h: 32px; --ctx-bottom: 60px; }
-.oc.oc-pane.oc-n { --ctx-bottom: 56px; }
+.oc.oc-pane { --bar-h: 40px; --rest-h: 32px; --dock-h: 36px; --dock-btn: 28px; --dock-pad: 4px; --dock-gap: 4px; --ctx-h: 32px; --ctx-bottom: 56px; }
+.oc.oc-pane.oc-n { --ctx-bottom: 52px; }
+/* Pane width at rest: the two top cards hug what they hold, 32 tall with 28 px controls (an open card's header is 40 and takes the
+   card's width). Share is its icon at rest (its name in the tooltip and to assistive tech); AI keeps its label and count. The project
+   title gives way earlier when a page name sits beside it (the page says more on a canvas of pages; the whole title is the tooltip) */
+.oc.oc-pane .oc-left.is-collapsed { width: auto; max-width: 240px; }
+.oc.oc-pane .oc-left.is-collapsed .oc-head { height: var(--rest-h); gap: 2px; padding: 0 2px; }
+.oc.oc-pane .oc-left.is-collapsed .oc-project { flex: 0 1 auto; padding: 0 6px; }
+.oc.oc-pane .oc-left.is-collapsed .app-title { max-width: 176px; }
+.oc.oc-pane .oc-left.is-collapsed .oc-head:has(.oc-page) .app-title { max-width: 88px; }
+.oc.oc-pane .oc-left.is-collapsed .oc-page { margin-right: 0; padding: 0 4px 0 6px; }
+.oc.oc-pane .oc-right.is-rest { width: auto; height: var(--rest-h); }
+.oc.oc-pane .oc-right.is-rest .oc-rhead { height: var(--rest-h); gap: 2px; padding: 0 2px; }
+.oc.oc-pane .oc-right.is-rest .oc-rhead :is(.share-btn, .ask-ai, .icon-btn) { height: 28px; border-radius: 14px; }
+.oc.oc-pane .oc-right.is-rest .oc-rhead .share-btn { width: 28px; padding: 0; gap: 0; justify-content: center; }
+.oc.oc-pane .oc-right.is-rest .oc-rhead .share-btn svg { color: var(--text); }
+.oc.oc-pane .oc-right.is-rest .oc-rhead .share-label { display: none; }
+.oc.oc-pane .oc-right.is-rest .oc-rhead .ask-ai { margin-left: 0; padding: 0 10px; }
+.oc.oc-pane .oc-right.is-rest .oc-rhead .icon-btn { width: 28px; }
+/* The dock at rest, a little more: 36 tall, 28 px buttons 4 apart, separators 4 in from each side, the folded group 40 wide */
+.oc.oc-pane .oc-dock .oc-sep { margin: 0 4px; }
+.oc.oc-pane .oc-dock .oc-fold { width: 40px; }
+.oc.oc-pane .oc-dock .new-board { padding: 0 6px; gap: 4px; }
+.oc.oc-pane .oc-dock { border-radius: 12px; }
+.oc.oc-pane .oc-dock .icon-btn { border-radius: 8px; }
 .oc-card { position: absolute; z-index: 20; display: flex; flex-direction: column; background: var(--panel); border-radius: 12px; box-shadow: var(--float); overflow: hidden; }
 /* Card parts: a 28px icon button, text tabs (28 in a 36 row), section heads */
 .oc-ib { width: 28px; height: 28px; border-radius: 8px; color: var(--muted); }
@@ -537,18 +560,23 @@ button.danger { color: var(--warn); }
 
 /* ---------------------------------------------------------------- Navigation card: minimap over zoom */
 /* The map fits all boards inside an 8px inset; the view outline is drawn from the window, so it may cross the inset but never the map */
-.oc-nav { left: 12px; bottom: 12px; width: 240px; height: calc(112px + var(--bar-h)); }
+.oc-nav { left: 12px; bottom: 12px; width: 240px; height: auto; }
 .oc-nav.is-collapsed { height: auto; }
 .oc-nav.is-collapsed .oc-zoom { box-shadow: none; }
-/* Narrow windows: the map alone, 8px under the left card (top set from the card's foot, App.tsx mapTop). Wide windows whose dock reaches
-   the left column lift the card above the context line (App.tsx navLift); neither ever covers another card */
-.oc-n .oc-nav-n { left: 8px; top: 64px; bottom: auto; height: auto; }
-.oc-map { flex: none; height: 112px; background: var(--panel-2); cursor: pointer; overflow: hidden; }
+/* Wide windows whose dock reaches the left column lift the card above the context line (App.tsx navLift); it never covers another card */
+/* Pane width: a compact strip at the bottom left (App.tsx paneMap): the map 144 × 80 over the 32 px zoom row, no title, no padding */
+/* The zoom controls lie over the map's foot, one surface with no row or divider of their own; the map keeps that strip free of boards.
+   They are quiet at rest and at full strength while the pointer or focus is on the card; the gaps between them pass the pointer on */
+.oc-zoom.is-over { position: absolute; left: 0; right: 0; bottom: 0; height: 32px; padding: 0 4px; background: transparent; box-shadow: none; pointer-events: none; }
+.oc-zoom.is-over > * { pointer-events: auto; }
+.oc-zoom.is-over :is(.icon-btn, .zoom) { color: var(--muted); transition: color var(--t-state); }
+.oc-nav:is(:hover, :focus-within) .oc-zoom.is-over :is(.icon-btn, .zoom) { color: var(--text); }
+.oc-map { flex: none; background: var(--panel-2); cursor: pointer; overflow: hidden; }
 .oc-map svg { display: block; }
 .oc-map .mm-board { fill: var(--map-board); }
 .oc-map .mm-sel { fill: var(--select); }
 .oc-map .mm-view { fill: none; stroke: var(--map-view); stroke-width: 1; }
-.oc-zoom { flex: none; display: flex; align-items: center; height: var(--bar-h); padding: 0 8px; box-shadow: inset 0 1px 0 var(--line); }
+.oc-zoom { flex: none; display: flex; align-items: center; height: var(--rest-h); padding: 0 8px; box-shadow: inset 0 1px 0 var(--line); }
 .oc-zoom .zoom, .menu-zoom .zoom { width: 44px; min-width: 0; height: 28px; padding: 0; justify-content: center; border: 0; border-radius: 8px; background: transparent; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
 .oc-zoom .oc-fit { margin-left: auto; }
 
@@ -1146,7 +1174,7 @@ button.danger { color: var(--warn); }
 /* ---------------------------------------------------------------- Narrow windows (1000 or less): insets 8, both cards rest as headers */
 .oc-n .oc-left { left: 8px; top: 8px; }
 .oc-n .oc-right { right: 8px; top: 8px; height: calc(100% - 16px); }
-.oc-n .oc-right.is-rest { width: auto; height: var(--bar-h); }
+.oc-n .oc-right.is-rest { width: auto; height: var(--rest-h); }
 .oc-n .oc-dock { bottom: 8px; }
 /* Share and Ask AI as 32px circles under 760: Share, Ask AI, View, 4 apart; the resting header hugs them (120 wide) */
 /* Under 760 Share is its icon; Ask AI keeps its short label ("AI" is as short as an icon), with no icon at any width */
