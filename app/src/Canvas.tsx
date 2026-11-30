@@ -54,8 +54,8 @@ type Props = {
   /** Board playing in place (the iframe is interactive) */
   playing?: string | null;
   reloadKeys: Record<string, number>;
-  /** Bumped on every change of a board's content, also one shown in place without a reload (thumbnails follow it) */
-  versions?: Record<string, number>;
+  /** Each board's render stamp from the server: its thumbnail's version (changes with the HTML and every file the board loads) */
+  stamps?: Record<string, string>;
   onSelect: (files: string[], mode: "replace" | "toggle" | "add") => void;
   onSelectNote: (id: string | null, add?: boolean) => void;
   /** Marquee result: boards and notes inside the rectangle (additive with Shift) */
@@ -529,7 +529,7 @@ export function Canvas(p: Props) {
               near={near}
               waiting={waiting}
               reloadKey={p.reloadKeys[f] ?? 0}
-              version={p.versions?.[f] ?? p.reloadKeys[f] ?? 0}
+              stamp={p.stamps?.[f]}
               pickable={picking && live}
               h={h}
               overlay={overlayOf(f)}
@@ -600,8 +600,8 @@ const BoardView = memo(function BoardView(props: {
   /** A fork or the original of one: its tags stay in one row */
   forkScene?: boolean;
   reloadKey: number;
-  /** The board's content version (its thumbnail URL changes with it) */
-  version: number;
+  /** The board's render stamp (its thumbnail URL changes with it); none yet: the thumbnail is asked for unstamped and revalidated */
+  stamp?: string;
   /** A click on the frame picks the element under the pointer (select tool, live board) */
   pickable: boolean;
   h: ItemHandlers;
@@ -728,13 +728,13 @@ const BoardView = memo(function BoardView(props: {
             <LiveFrame reloadKey={props.reloadKey} iframeRef={(el) => h.iframeRef(file, el)} src={props.screens.url(props.file)} html={props.screens.html?.(props.file)} title={title} interactive={!!props.playing || !!props.typing} onLoad={() => setReady(true)} />
             {!ready && props.screens.thumbs && (
               <div className="board-placeholder loading board-cover" style={{ position: "absolute", inset: 0, pointerEvents: "none", fontSize: Math.min(64, 14 / zoom) }} aria-hidden="true">
-                <Thumb file={props.file} v={props.version} px={THUMB_SIZES[0]} />
+                <Thumb file={props.file} s={props.stamp} px={THUMB_SIZES[0]} />
               </div>
             )}
           </>
         ) : (
           <div className={`board-placeholder ${props.near ? "loading" : "far"}`} style={{ fontSize: Math.min(64, 14 / zoom) }}>
-            {props.near && props.screens.thumbs && <Thumb file={props.file} v={props.version} px={props.waiting ? THUMB_SIZES[0] : thumbSize(Math.max(b.w, b.h) * zoom * (window.devicePixelRatio || 1))} />}
+            {props.near && props.screens.thumbs && <Thumb file={props.file} s={props.stamp} px={props.waiting ? THUMB_SIZES[0] : thumbSize(Math.max(b.w, b.h) * zoom * (window.devicePixelRatio || 1))} />}
             <span className="ph-title" data-hint={props.near ? "" : strings.canvas.notLoaded}>{title}</span>
             {props.near && <span className="ph-bar" style={{ height: 3 / Math.max(zoom, 0.05) }} aria-hidden="true" />}
           </div>
@@ -764,12 +764,13 @@ const BoardView = memo(function BoardView(props: {
 
 /** When the file changes, reload the same iframe and restore the scroll position (PLAN.md section 5, live updates) */
 /** Zoomed-out preview: a thumbnail made by the server (may take a few seconds at first). A sharper one replaces it only once loaded */
-function Thumb({ file, v, px }: { file: string; v: number; px: number }) {
+function Thumb({ file, s, px }: { file: string; s?: string; px: number }) {
   const [failed, setFailed] = useState(false);
   // Never step down: zooming out keeps the sharper image already loaded
   const [want, setWant] = useState(px);
   useEffect(() => setWant((w) => Math.max(w, px)), [px]);
-  const src = `/api/thumb?f=${encodeURIComponent(file)}&v=${v}&px=${want}`;
+  // s= (never the v= of 0.3.0, whose URLs browsers keep for a year): a stamped URL is cached for good, an unstamped one revalidated
+  const src = `/api/thumb?f=${encodeURIComponent(file)}${s ? `&s=${s}` : ""}&px=${want}`;
   const [shown, setShown] = useState<string | null>(null);
   const shownRef = useRef<string | null>(null);
   useEffect(() => {

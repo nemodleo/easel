@@ -46,8 +46,9 @@ export const api = {
 };
 
 export type ServerEvent =
-  /** hash: the file's content hash when the watcher read it (none for a board redrawn because a screen it embeds changed) */
-  | { type: "file-changed"; file: string; kind: "change" | "add" | "unlink"; hash?: string; via?: string }
+  /** hash: the file's content hash when the watcher read it (none for a board redrawn because a screen it embeds, or a file it
+   *  loads, changed). stamp: the board's render stamp now (server/stamps.mjs) */
+  | { type: "file-changed"; file: string; kind: "change" | "add" | "unlink"; hash?: string; via?: string; stamp?: string }
   | { type: "board-changed"; source: string | null }
   | { type: "selection-changed" }
   | { type: "comments-changed" }
