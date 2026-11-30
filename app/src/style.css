@@ -387,6 +387,9 @@ button.danger { color: var(--warn); }
 .ask-ai.on { background: var(--pressed); color: var(--text); }
 .ask-ai.on:hover:not(:disabled) { background: var(--pressed); }
 .ask-ai-label { white-space: nowrap; }
+/* >_ stops 6 px short of its box at mid-height, where the eye reads the gap: pull the label in 3 px so it sits like Share's (measured at 2x) */
+.ask-ai > svg { margin-right: -3px; }
+.oc.narrow .oc-rhead .ask-ai > svg { margin-right: 0; }
 .swap-label { display: inline-grid; justify-items: center; gap: inherit; white-space: nowrap; }
 .swap-label > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: inherit; }
 .swap-label > span + span { visibility: hidden; }
