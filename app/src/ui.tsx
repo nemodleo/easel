@@ -93,6 +93,7 @@ export type MenuItem =
       label: string;
       /** Full name of an item whose visible label is short (Korean "AI"): read out and shown as the tooltip, with the shortcut. Ignored when it equals the label */
       aria?: string;
+      /** Only in a menu with `icons` (a folded tool picker): the tool's own icon, as on the toolbar button it stands in for */
       icon?: IconName;
       shortcut?: string;
       disabled?: boolean;
@@ -110,6 +111,8 @@ export type MenuState = {
   x: number;
   y: number;
   items: MenuItem[];
+  /** A folded tool picker (canvas tools, shapes): rows keep the tools' icons. Every other menu is words only */
+  icons?: boolean;
   title?: string;
   /** Extra class on the surface (the View menu's rows) */
   className?: string;
@@ -190,7 +193,7 @@ export function ContextMenu({ menu, onClose, head }: { menu: MenuState; onClose:
           <div key={i} className="menu-sep" role="separator" />
         ) : it.more ? (
           <div key={i} className={`menu-row ${active === i ? "active" : ""}`} role="none">
-            <MenuButton it={it} active={active === i} onHover={() => setActive(i)} onClose={onClose} />
+            <MenuButton it={it} icons={!!menu.icons} active={active === i} onHover={() => setActive(i)} onClose={onClose} />
             <button
               className="icon-btn menu-more"
               role="menuitem"
@@ -224,7 +227,7 @@ export function ContextMenu({ menu, onClose, head }: { menu: MenuState; onClose:
               it.run();
             }}
           >
-            <span className="menu-icon">{it.icon && <Icon name={it.icon} size={16} />}</span>
+            {menu.icons && <span className="menu-icon">{it.icon && <Icon name={it.icon} />}</span>}
             <span className="menu-label">{it.label}</span>
             {it.check !== undefined && <span className={`menu-check ${it.check ? "on" : ""}`} aria-hidden="true"><Icon name="check" size={14} /></span>}
             {it.shortcut && <kbd>{it.shortcut}</kbd>}
@@ -236,7 +239,7 @@ export function ContextMenu({ menu, onClose, head }: { menu: MenuState; onClose:
 }
 
 /** A menu row's main button where the row also has a ⋯ (the same look as a plain row) */
-function MenuButton({ it, active, onHover, onClose }: { it: Exclude<MenuItem, "sep">; active: boolean; onHover: () => void; onClose: () => void }) {
+function MenuButton({ it, icons, active, onHover, onClose }: { it: Exclude<MenuItem, "sep">; icons: boolean; active: boolean; onHover: () => void; onClose: () => void }) {
   return (
     <button
       role={it.check === undefined ? "menuitem" : "menuitemcheckbox"}
@@ -251,7 +254,7 @@ function MenuButton({ it, active, onHover, onClose }: { it: Exclude<MenuItem, "s
         it.run();
       }}
     >
-      <span className="menu-icon">{it.icon && <Icon name={it.icon} size={16} />}</span>
+      {icons && <span className="menu-icon">{it.icon && <Icon name={it.icon} />}</span>}
       <span className="menu-label">{it.label}</span>
       {it.check !== undefined && <span className={`menu-check ${it.check ? "on" : ""}`} aria-hidden="true"><Icon name="check" size={14} /></span>}
     </button>
