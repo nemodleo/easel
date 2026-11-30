@@ -1323,11 +1323,11 @@ button.danger { color: var(--warn); }
 .oc-appbar :is(.oc-abtn, .share-btn).on, .oc-appbar :is(.oc-abtn, .share-btn).on:hover { background: var(--pressed); }
 .oc-acount { font-size: 13px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
 /* AI: findable but calm. The one filled button in the bar, filled with the quiet hover grey (no orange at rest); its waiting count in
-   the accent; pressed (the AI panel open) it takes the accent's weak tint */
+   the accent; pressed (the AI panel open) a step darker grey, so Send stays the one orange */
 .oc-appbar .ask-ai { margin-left: 0; padding: 0 10px; background: var(--hover); font-weight: 600; }
 .oc-appbar .ask-ai:not(.on):hover:not(:disabled) { background: var(--pressed); }
 .oc-appbar .ask-ai:not(.on):active:not(:disabled) { background: var(--pressed); }
-.oc-appbar .ask-ai.on, .oc-appbar .ask-ai.on:hover:not(:disabled) { background: var(--accent-weak); color: var(--accent); }
+.oc-appbar .ask-ai.on, .oc-appbar .ask-ai.on:hover:not(:disabled) { background: var(--pressed); color: var(--text); }
 .oc-appbar .ask-ai .req-count { min-width: 20px; height: 20px; margin: 0 -4px 0 0; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--accent-text); font-size: 13px; line-height: 20px; }
 .oc-appbar .share-btn svg { flex: none; }
 .oc-appbar.is-tight .share-btn { width: 28px; padding: 0; justify-content: center; }
@@ -1337,8 +1337,8 @@ button.danger { color: var(--warn); }
 .oc.oc-cd .oc-left { left: 12px; top: 12px; }
 .oc.oc-cd .oc-left.is-collapsed { width: auto; max-width: none; }
 .oc.oc-cd .oc-left .oc-head { height: 36px; gap: 2px; padding: 0 4px; }
-.oc.oc-cd .oc-head .oc-ib, .oc.oc-cd .oc-rhead .oc-ib { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; color: var(--text); }
-.oc.oc-cd :is(.oc-head, .oc-rhead) .oc-ib.on, .oc.oc-cd :is(.oc-head, .oc-rhead) .oc-ib.on:hover:not(:disabled) { background: var(--pressed); color: var(--text); }
+.oc.oc-cd .oc-head :is(.oc-ib, .oc-vb), .oc.oc-cd .oc-rhead .oc-ib { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; color: var(--text); }
+.oc.oc-cd :is(.oc-head, .oc-rhead) :is(.oc-ib, .oc-vb).on, .oc.oc-cd :is(.oc-head, .oc-rhead) :is(.oc-ib, .oc-vb).on:hover:not(:disabled) { background: var(--pressed); color: var(--text); }
 .oc.oc-cd .oc-head .oc-page { flex: 0 1 auto; min-width: 0; max-width: 132px; height: 28px; gap: 4px; margin: 0; padding: 0 4px 0 6px; color: var(--text); font-weight: 500; }
 .oc.oc-cd .oc-head .oc-page svg { color: var(--muted); }
 .oc.oc-cd .oc-head .oc-page:has(.oc-pcount) { padding-left: 4px; }

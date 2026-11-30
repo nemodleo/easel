@@ -2314,10 +2314,10 @@ export function App() {
           <Icon name="chevronDown" size={16} />
         </button>
         <div className="oc-views" role="radiogroup" aria-label={strings.toolbar.viewToggle}>
-          <button role="radio" aria-checked={!focusFile} className={`icon-btn oc-ib ${!focusFile ? "on" : ""}`} aria-label={strings.toolbar.viewCanvas} title={strings.toolbar.viewCanvas} onClick={() => focusFile && (setSelected([focusFile]), setFocusFile(null))}>
+          <button role="radio" aria-checked={!focusFile} className={`icon-btn oc-vb ${!focusFile ? "on" : ""}`} aria-label={strings.toolbar.viewCanvas} title={strings.toolbar.viewCanvas} onClick={() => focusFile && (setSelected([focusFile]), setFocusFile(null))}>
             <Icon name="canvas" />
           </button>
-          <button role="radio" aria-checked={!!focusFile} className={`icon-btn oc-ib ${focusFile ? "on" : ""}`} aria-label={strings.toolbar.viewPrototype} title={strings.toolbar.viewPrototypeTitle} disabled={!prototypeOf} onClick={() => !focusFile && prototypeOf && setFocusFile(prototypeOf)}>
+          <button role="radio" aria-checked={!!focusFile} className={`icon-btn oc-vb ${focusFile ? "on" : ""}`} aria-label={strings.toolbar.viewPrototype} title={strings.toolbar.viewPrototypeTitle} disabled={!prototypeOf} onClick={() => !focusFile && prototypeOf && setFocusFile(prototypeOf)}>
             <Icon name="focus" />
           </button>
         </div>
