@@ -127,10 +127,17 @@ export function App() {
   const phone = win.w <= 480;
   /** Pane width (PANE_MAX): the left card rests as its header and, opened, lies over the canvas until a pick, Esc or a canvas click */
   const pane = win.w <= PANE_MAX;
+  /** Compact density at pane width (style.css .oc-pane): the cards' headers and the dock 40 tall (48 wider), the dock's buttons 32 (36),
+   * the context line 32 (36). ctxBottom: the context line's foot, 8px above the dock */
+  const barH = pane ? 40 : 48;
+  const ctxH = pane ? 32 : 36;
+  const ctxBottom = (narrow ? 8 : 12) + (pane ? 40 : 48) + 8;
   /** The left card as last set at a wide window: what localStorage keeps, and what comes back when the window widens again */
   const wideLeft = useRef(true);
   /** Clean view (⇧⌘\ or View): every card, the dock and the context line step away; Esc, the same key or the handle bring them back */
   const [clean, setClean] = useState(false);
+  /** The comment opened from its pin: highlighted in the inspector's list */
+  const [openCmt, setOpenCmt] = useState<string | null>(null);
   const hints = useHintState();
   const [minimapOpen, setMinimapOpen] = useState(true);
   /** Narrow windows: the minimap is off unless switched on in View (it then floats under the left card) */
@@ -1387,8 +1394,20 @@ export function App() {
   }, [inlinePlay, frameTick]);
   const stopInlineRef = useRef(() => {});
   stopInlineRef.current = stopInline;
-  /** ⌘\: hide or show both panels together */
-  const [rightOpen, setRightOpen] = useState(() => !window.matchMedia("(max-width: 1000px)").matches);
+  /** ⌘\: hide or show both panels together. At pane width (PANE_MAX) the card rests as its header and opens on demand: Properties
+   * or AI in its header, Comment in the element toolbar, a pin, ⌘J. It goes back to its header on Esc and when the person turns back
+   * to the canvas (paneTurnBack). The wide window's choice comes back when the window widens again */
+  const [rightOpen, setRightOpen] = useState(() => window.innerWidth > PANE_MAX);
+  const wideRight = useRef(true);
+  const prevPaneR = useRef(pane);
+  useEffect(() => {
+    if (prevPaneR.current !== pane) {
+      prevPaneR.current = pane;
+      setRightOpen(pane ? false : wideRight.current);
+      return;
+    }
+    if (!pane) wideRight.current = rightOpen;
+  }, [pane, rightOpen]);
   /** Boards in view, for the chat's "visible boards" chip: followed only while the chat is open */
   const visibleCount = useViewValue(viewStore, (v) => {
     if (!board || !rightOpen || rightTab !== "chat") return 0;
@@ -1397,15 +1416,17 @@ export function App() {
   });
   /** The phone sheet sits under the selection, so it follows the view while it is open */
   const sheetView = useViewWhen(viewStore, phone && rightOpen);
-  const settledRef = useRef(false);
+  // Pane width: with nothing picked Properties has nothing to show, so the card goes back to its header (and does not come back by
+  // itself at the next pick)
   useEffect(() => {
-    const t = setTimeout(() => (settledRef.current = true), 1500);
-    return () => clearTimeout(t);
-  }, []);
-  // Narrow windows: the right drawer opens when the user picks something (not on restore), and only one drawer is open at a time
-  useEffect(() => {
-    if (narrow && settledRef.current) setRightOpen(true);
-  }, [narrow, selected, editFile, rightTab]);
+    if (pane && rightTab === "inspect" && !editFile && !selected.length && !selectedNotes.length && !selectedShapes.length) {
+      setRightOpen(false);
+      setOpenCmt(null);
+    }
+  }, [pane, rightTab, editFile, selected, selectedNotes, selectedShapes]);
+  /** Opens the inspector's comments from the element toolbar's Comment (the compact card folds them away until then) */
+  const [cmtKey, setCmtKey] = useState(0);
+  // Narrow windows: only one drawer is open at a time
   useEffect(() => {
     if (narrow && leftOpen) setRightOpen(false);
   }, [narrow, leftOpen]);
@@ -1418,11 +1439,16 @@ export function App() {
   };
   // A session in which the everyday hint was on screen for a while counts toward putting it away (hints.ts)
   const hintSessionDone = useRef(false);
+  /** Pane width: the everyday hint shows for the first 8 seconds of a page load, or until the first pick, whichever is sooner. Its
+   * learned state is kept per browser origin (localStorage), and every new port starts fresh, so at this width its life is short
+   * instead; the View menu's Canvas hints still keeps it on */
+  const [hintSpent, setHintSpent] = useState(false);
   const everydayHint = !hintRetired(hints) && !firstRunHint && tool === "select" && !editFile && !clean;
   useEffect(() => {
     if (!everydayHint || hintSessionDone.current) return;
     const t = window.setTimeout(() => {
       hintSessionDone.current = true;
+      setHintSpent(true);
       bumpHint("sessions");
     }, HINT_SESSION_MS);
     return () => window.clearTimeout(t);
@@ -1484,7 +1510,10 @@ export function App() {
       return void edit.select(cur.includes(hit.path) ? cur.filter((x) => x !== hit.path) : [...cur, hit.path]);
     }
     pickElement(f, [hit.path]);
-    if (!how.double) bumpHint("picks");
+    if (!how.double) {
+      bumpHint("picks");
+      setHintSpent(true);
+    }
     if (how.double) onTextEdit(f, hit.el as HTMLElement, hit.path);
   };
   pickAtRef.current = pickAt;
@@ -1843,7 +1872,7 @@ export function App() {
     };
     if (cmd && k === "z") return run(() => void undoRedo(e.shiftKey ? "redo" : "undo"));
     if (cmd && k === "y") return run(() => void undoRedo("redo"));
-    if (cmd && k === "j") return run(() => (rightTab === "chat" ? setRightTab("inspect") : askAi(elementTarget() ?? (one ? boardTarget(one) : null), () => openChat())));
+    if (cmd && k === "j") return run(() => (rightTab === "chat" && pane && !rest ? restRight() : rightTab === "chat" && !pane ? setRightTab("inspect") : askAi(elementTarget() ?? (one ? boardTarget(one) : null), () => openChat())));
     if (cmd && k === "k") return run(() => { setLeftOpen(true); setTimeout(() => searchRef.current?.focus(), 0); });
     if (cmd && k === "a" && !editFile) return run(() => select(visibleBoards));
     // ⌘A while editing: all siblings of the selected element (or the board's top-level elements)
@@ -1879,6 +1908,8 @@ export function App() {
       if (inlinePlay) return run(() => stopInline());
       // At pane width the open left card lies over the canvas: Esc puts it away first
       if (pane && leftOpen) return run(() => setLeftOpen(false));
+      // ...and the open right card goes back to its header (the selection stays; the next Esc lets go of it)
+      if (pane && !rest) return run(restRight);
       // Esc lets go of the element (the board stays selected), the next Esc of the board
       if (editFile) return run(() => setEditFile(null));
       if (tool !== "select") return run(() => setTool("select"));
@@ -2085,23 +2116,59 @@ export function App() {
   /** Under 480 the open inspector is a sheet from the foot; the dock and the context line step aside while it is open */
   const sheet = phone && !rest;
   const inset = narrow ? 8 : 12;
+  /** Pane width: the card goes back to its header (what is picked stays picked) */
+  const restRight = () => {
+    setRightOpen(false);
+    setOpenCmt(null);
+  };
+  /** Easel's own chat (not the host-mode request list): a conversation, so it keeps the card's full height and stays through pans */
+  const easelChat = rightTab === "chat" && (!req.host || chatOnce);
+  /** A thread opened from its pin, shown alone at pane width */
+  const threadOnly = pane && rightTab === "inspect" && !!openCmt && comments.some((c) => c.id === openCmt);
+  /**
+   * Pane width: the person turns back to the canvas. A press on its empty background, a pan (hand tool, Space, middle button) or a
+   * wheel pan or zoom puts the open card away. A press on a board or an element keeps Properties and Easel chat (they follow the pick)
+   * but puts away the request list and a thread, which are read, not worked in. A wheel never does while a field in the card has
+   * focus (mid-edit) or over the board whose element is picked (it scrolls that board's page); Easel chat stays through pans and zooms
+   * (it is watched while it works). A pin is never a turn back (it opens its own thread)
+   */
+  const paneTurnBack = (e: { target: EventTarget | null; button?: number; type: string }) => {
+    if (!pane || rest || clean) return;
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t || t.closest(".pin, .oc-card, .etb, .req-composer, .oc-dock")) return;
+    const reading = (rightTab === "chat" && !easelChat) || threadOnly;
+    if (e.type === "wheel") {
+      const ae = document.activeElement;
+      if (easelChat || (ae?.closest(".oc-right") && ae.matches("input, textarea, select"))) return;
+      if (t.closest(".board-frame[data-inside]")) return;
+      return restRight();
+    }
+    const pan = e.button === 1 || !!document.querySelector(".canvas.tool-hand");
+    if (pan && easelChat) return;
+    if (pan || t.matches(".canvas, .pan-capture") || reading) restRight();
+  };
+  /** The open card's width (the context line and the dock keep left of it in narrow windows) */
+  const rightW = 288;
+  /** Pane width: the card is as tall as what it shows, up to 42% of the window (at least 280), and scrolls inside past that */
+  const fitMax = Math.min(win.h - inset * 2, Math.max(280, Math.round(win.h * 0.42)));
+  const fit = pane && !rest && !sheet && !easelChat;
   /** The navigation card lives in the left column (the left card's 240 and an inset either side) and never covers another card.
    * overBand: from the window's foot to 8px above the context line (the dock, 8, the context line's 36 or the stacked hints, 8) */
   const column = inset + 240 + inset;
-  const overBand = (narrow ? 64 : 68) + Math.max(36, hintH) + 8;
+  const overBand = ctxBottom + Math.max(ctxH, hintH) + 8;
   /** Wide: on the bottom band beside the dock; where the dock reaches into the column (1001 to about 1240 wide) it rises above the
    * context line instead. Its map stays only while that leaves room under the left card's header */
   const navLift = !narrow && dockW > 0 && Math.max(8, (win.w - Math.max(dockW, hintW)) / 2) < column;
   const navBottom = navLift ? overBand : 12;
-  const navMap = minimapOpen && rects.length > 0 && win.h - navBottom - 160 >= inset + 48 + inset;
+  const navMap = minimapOpen && rects.length > 0 && win.h - navBottom - (112 + barH) >= inset + barH + inset;
   /** Narrow: the map alone, 8px under the left card (its header, or the open list), above the context line. It gives way to an open
    * inspector that reaches its column (the sheet under 480, a full-height card up to 544) */
   const rightReaches = !rest && win.w - inset - 288 < column;
-  const mapTop = (leftBottom || inset + 48) + 8;
+  const mapTop = (leftBottom || inset + barH) + 8;
   const narrowMap = narrow && mapNarrow && rects.length > 0 && !rightReaches;
   /** The left card ends under its last row; a long list scrolls inside, above the navigation card (or above the dock; in narrow
    * windows with the map on, above the map and the context line) */
-  const leftMax = Math.max(48, win.h - inset - (narrow ? (narrowMap ? 8 + 112 + overBand : 8 + 48 + 8) : 12 + 160 + navBottom));
+  const leftMax = Math.max(barH, win.h - inset - (narrow ? (narrowMap ? 8 + 112 + overBand : 8 + barH + 8) : 12 + 112 + barH + navBottom));
   const leftCls = `oc-card oc-left ${leftOpen ? "" : "is-collapsed"} ${leftOpen && leftTab !== "boards" ? "is-tall" : ""}`;
   /** Room for the resting left card beside the resting inspector (both are headers along the top): under about 420 the two would meet */
   const leftRoom = !leftOpen && restRightW > 0 ? Math.min(240, win.w - inset * 2 - 8 - restRightW) : 240;
@@ -2154,12 +2221,14 @@ export function App() {
   );
   // The element toolbar takes the context line when exactly one element is selected (and it is not being typed in or played)
   const etbSel = edit.state.selection;
-  const etbOn = !!editFile && !!board.boards[editFile] && !!etbSel && etbSel.file === editFile && edit.state.paths.length === 1 && !typing && tool === "select" && inlinePlay !== editFile;
+  /** Pane width with Properties open: the card has everything the element toolbar has, so the toolbar steps away meanwhile */
+  const paneProps = pane && !rest && rightTab === "inspect" && !threadOnly;
+  const etbOn = !!editFile && !!board.boards[editFile] && !!etbSel && etbSel.file === editFile && edit.state.paths.length === 1 && !typing && tool === "select" && inlinePlay !== editFile && !paneProps;
   /** A menu from the dock (History, New board, tools, shapes) takes the slot above the dock: the context line is empty meanwhile */
   const dockMenu = histOpen || !!menu?.up;
   /** The first-run hint stays as before; the everyday hint only until it has been learned (hints.ts) */
   const firstHint = firstRunHint && visibleBoards.length > 0;
-  const hintOn = !etbOn && tool === "select" && !typing && !dockMenu && !(one && inlinePlay === one) && (firstHint || !hintRetired(hints));
+  const hintOn = !etbOn && !paneProps && tool === "select" && !typing && !dockMenu && !(one && inlinePlay === one) && (firstHint || (!hintRetired(hints) && !(pane && hintSpent && !hints.on)));
   /** The sheet's top: 8px under the selection's handles, so what you picked stays in view above it */
   const sheetTop = (() => {
     if (!sheet) return 0;
@@ -2273,7 +2342,11 @@ export function App() {
         <div
           className="canvas-wrap"
           // At pane width the open left card lies over the canvas: a press on the canvas puts it away
-          onPointerDownCapture={() => pane && leftOpen && setLeftOpen(false)}
+          onPointerDownCapture={(e) => {
+            if (pane && leftOpen) setLeftOpen(false);
+            paneTurnBack(e);
+          }}
+          onWheelCapture={paneTurnBack}
           onDragOver={(e) => {
             if (Array.from(e.dataTransfer.items).some((i) => i.kind === "file")) e.preventDefault();
           }}
@@ -2522,6 +2595,8 @@ export function App() {
               onAskAi={() => askAi(elementTarget(), () => openChat())}
               onComment={() => {
                 setRightTab("inspect");
+                setOpenCmt(null);
+                setCmtKey((k) => k + 1);
                 setRightOpen(true);
                 setTimeout(() => commentRef.current?.focus(), 0);
               }}
@@ -2541,13 +2616,30 @@ export function App() {
           </nav>
         )}
         <aside
-          className={`oc-card oc-right ${rest ? "is-rest" : ""} ${sheet ? "oc-sheet" : ""}`}
+          className={`oc-card oc-right ${rest ? "is-rest" : ""} ${sheet ? "oc-sheet" : ""} ${fit ? "is-fit" : ""}`}
           aria-label={strings.app.inspectorAside}
-          style={sheet ? { top: sheetTop, height: win.h - sheetTop - 8 } : undefined}
+          style={sheet ? { top: sheetTop, height: win.h - sheetTop - 8 } : fit ? { maxHeight: fitMax } : undefined}
         >
           <div className="oc-rhead" ref={rheadRef}>
             <ShareButton pages={pages} currentPage={currentPage} selected={selected} />
-            <button className={`ask-ai ${rightTab === "chat" && !rest ? "on" : ""}`} aria-label={strings.toolbar.aiChat} aria-pressed={rightTab === "chat" && !rest} title={strings.toolbar.aiChatTitle(mod)} onClick={() => (rightTab === "chat" && !rest ? setRightTab("inspect") : askAi(null, () => openChat()))}>
+            {/* Pane width: the card opens on demand. With something picked, Properties opens it (and closes it again); AI does the same
+                for the AI tab. The two stand in for the tabs, which the open card leaves out at this width */}
+            {pane && !nothingPicked && (
+              <button
+                className={`oc-props ${rightTab === "inspect" && !rest && !threadOnly ? "on" : ""}`}
+                aria-pressed={rightTab === "inspect" && !rest && !threadOnly}
+                title={strings.tabs.propertiesTitle}
+                onClick={() => {
+                  if (rightTab === "inspect" && !rest && !threadOnly) return restRight();
+                  setOpenCmt(null);
+                  setRightTab("inspect");
+                  setRightOpen(true);
+                }}
+              >
+                {strings.tabs.properties}
+              </button>
+            )}
+            <button className={`ask-ai ${rightTab === "chat" && !rest ? "on" : ""}`} aria-label={strings.toolbar.aiChat} aria-pressed={rightTab === "chat" && !rest} title={strings.toolbar.aiChatTitle(mod)} onClick={() => (rightTab === "chat" && !rest ? (pane ? restRight() : setRightTab("inspect")) : askAi(null, () => openChat()))}>
               <Icon name="comment" size={16} /> <span className="ask-ai-label">{strings.toolbar.askAi}</span>
               {req.host && <ReqCount n={waitingOn(comments)} />}
             </button>
@@ -2565,7 +2657,7 @@ export function App() {
               <Icon name="more" />
             </button>
           </div>
-          {!rest && (
+          {!rest && !pane && (
             <div className="oc-tabs" role="tablist" aria-label={strings.tabs.right} ref={rightTabsRef}>
               <button role="tab" aria-selected={rightTab === "inspect"} className={rightTab === "inspect" ? "on" : ""} onClick={() => setRightTab("inspect")}>
                 {strings.tabs.properties}
@@ -2665,6 +2757,12 @@ export function App() {
           multi={edit.state.paths.length}
           error={edit.state.error}
           comments={comments}
+          focusComment={openCmt}
+          compact={pane}
+          threadOnly={threadOnly}
+          openComments={cmtKey}
+          onOpenThread={(c) => setOpenCmt(c.id)}
+          onAllComments={() => setOpenCmt(null)}
           onSelectPath={(p) => {
             const f = editFile ?? one;
             if (f) pickElement(f, [p]);
@@ -2834,7 +2932,7 @@ export function App() {
           phone={phone}
           foldShapes={pane}
           win={win}
-          room={narrow && !rest ? win.w - inset - 288 : win.w}
+          room={narrow && !rest ? win.w - inset - rightW : win.w}
           hist={hist}
           histOpen={histOpen}
           caretRef={caretRef}

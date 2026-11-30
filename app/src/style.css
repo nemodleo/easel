@@ -555,10 +555,29 @@ button.danger { color: var(--warn); }
 .oc-rhead .icon-btn.on { background: var(--pressed); color: var(--text); }
 .oc-right .chat-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .oc-right .chat-wrap[hidden] { display: none; }
+/* Pane width: the open card is as tall as what it shows, up to half the window (App.tsx fitMax), and scrolls inside past that */
+.oc .oc-right.is-fit { height: auto; }
+.oc-right.is-fit > .pp, .oc-right.is-fit .pp-scroll { flex: 0 1 auto; }
+/* Properties in the header at pane width: a quiet pill before AI, pressed while Properties shows (it stands in for the tabs there) */
+.oc-rhead .oc-props { margin-left: auto; height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: transparent; color: var(--text); font-weight: 600; white-space: nowrap; }
+.oc-rhead .oc-props:hover:not(:disabled) { background: var(--hover); border-color: transparent; }
+.oc-rhead .oc-props.on, .oc-rhead .oc-props.on:hover:not(:disabled) { background: var(--pressed); color: var(--text); }
+.oc-rhead .oc-props + .ask-ai { margin-left: 0; }
+/* Pane width: the comments fold to one line until opened; a comment's text opens its thread alone */
+.oc-right .oc-cmt.is-folded { gap: 0; }
+.oc-right .pp-group-h .c-unfold { flex: none; width: auto; margin: 0 0 0 -8px; font-size: 12px; }
+.oc-right .c-unfold .oc-count { margin-left: 0; }
+.oc-right .c-unfold.is-open .chev { transform: rotate(90deg); }
+.oc-cmt .c-open { display: block; width: 100%; height: auto; min-height: 20px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.oc-cmt .c-open:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 2px; }
+.oc-right .is-thread .oc-cmt { box-shadow: none; }
+.oc-right .is-thread .pp-group-h { gap: 8px; }
+.oc-right .is-thread .c-file { min-width: 0; font: 400 12px/16px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-right .is-thread .c-all { flex: none; margin: 0 -8px 0 auto; height: 28px; padding: 0 8px; }
 
 /* Inspector body: what is selected, groups of rows, the action footer pinned to the card's foot */
 .oc-right .pp { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.oc-right .pp-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 8px; display: flex; flex-direction: column; }
+.oc-right .pp-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px var(--card-pad) 8px; display: flex; flex-direction: column; }
 .oc-right .pp-head { flex: none; display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; }
 .oc-right .pp-file { align-self: flex-start; max-width: 100%; height: auto; padding: 0; border: 0; border-radius: 4px; background: none; font: 12px/16px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oc-right button.pp-file:hover:not(:disabled) { background: none; color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
