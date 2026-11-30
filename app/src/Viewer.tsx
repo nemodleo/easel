@@ -305,11 +305,11 @@ export function Viewer({ data }: { data: ExportData }) {
           onCreateNote={() => {}}
           onContext={() => {}}
           onSize={setSize}
-          renderBoardOverlay={(f) => {
+          renderBoardPins={(f) => {
             const pins = comments.filter((c) => c.file === f);
             if (!pins.length) return null;
             return (
-              <div className="overlay">
+              <>
                 {pins.map((c, i) => {
                   const at = pinAt(c, i);
                   return (
@@ -326,7 +326,7 @@ export function Viewer({ data }: { data: ExportData }) {
                     </button>
                   );
                 })}
-              </div>
+              </>
             );
           }}
           worldLayer={() => (

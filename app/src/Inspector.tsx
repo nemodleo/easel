@@ -1,7 +1,7 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
 // Inspector card body: what is selected (file, name, breadcrumb), the groups passed in (Properties, Checks, Layers), comments,
 // and the action footer pinned to the card's foot (Duplicate, Copy, Screenshot, Delete for an element; a board's icons otherwise).
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { api } from "./api";
 import { Icon } from "./icons";
@@ -25,6 +25,8 @@ export function Inspector(props: {
   multi: number;
   error: string | null;
   comments: Comment[];
+  /** The comment opened from its pin: highlighted and scrolled into view */
+  focusComment?: string | null;
   onSelectPath: (path: string) => void;
   onAskAI?: (c: Comment) => void;
   /** The selected element's Duplicate and Delete (the footer's first and last actions) */
@@ -66,6 +68,12 @@ export function Inspector(props: {
   const onBoard = props.comments.filter((c) => !props.file || c.file === props.file);
   const aiCount = onBoard.filter(isReq).length;
   const list = filter === "ai" && aiCount ? onBoard.filter(isReq) : onBoard;
+  const focusRef = useRef<HTMLLIElement | null>(null);
+  useEffect(() => {
+    if (!props.focusComment) return;
+    if (!list.some((c) => c.id === props.focusComment) && onBoard.some((c) => c.id === props.focusComment)) setFilter("all");
+    focusRef.current?.scrollIntoView({ block: "nearest" });
+  }, [props.focusComment, props.file, list.length]);
   const open = onBoard.filter((c) => !c.resolved).length;
 
   const copy = async () => {
@@ -159,7 +167,7 @@ export function Inspector(props: {
             </div>
             <ul className="comments">
               {list.map((c) => (
-                <li key={c.id} className={`oc-cmt-item ${c.resolved ? "resolved" : ""}`}>
+                <li key={c.id} ref={c.id === props.focusComment ? focusRef : undefined} className={`oc-cmt-item ${c.resolved ? "resolved" : ""} ${c.id === props.focusComment ? "on" : ""}`} aria-current={c.id === props.focusComment ? "true" : undefined}>
                   <div className="c-head">
                     <span className="who">{c.author}</span>
                     <ForAiBadge c={c} />

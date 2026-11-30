@@ -792,6 +792,8 @@ const en = {
   },
 
   comments: {
+    /** A pin on the canvas, read out: "Comment 1 by Mara: Bigger tap area" */
+    pinLabel: (n: number, author: string, text: string) => `Comment ${n} by ${author}: ${text}`,
     title: "Comments",
     placeholderElement: (path: string) => `Comment on the selected element (${path})`,
     placeholderBoard: "Comment on the board",
@@ -1113,6 +1115,8 @@ const en = {
     undoGone: "This change is no longer in the undo history (Easel restarted, or the history was cleared).",
     changedTitle: (title: string) => `Go to ${title}, the board it changed`,
     waitingTag: (n: number) => `${n} waiting for your agent`,
+    /** A request's pin, read out */
+    pinLabel: (n: number, waiting: boolean, text: string) => (waiting ? `Request ${n} waiting for your agent: ${text}` : `Request ${n} for AI: ${text}`),
     countAria: (n: number) => (n === 1 ? "1 request waiting for your agent" : `${n} requests waiting for your agent`),
     filterAria: "Which comments",
     filterAll: "All",
@@ -1937,6 +1941,7 @@ const ko: Strings = {
   },
 
   comments: {
+    pinLabel: (n: number, author: string, text: string) => `${author}의 댓글 ${n}: ${text}`,
     title: "댓글",
     placeholderElement: (path: string) => `선택한 요소(${path})에 댓글 달기`,
     placeholderBoard: "보드에 댓글 달기",
@@ -2241,6 +2246,7 @@ const ko: Strings = {
     undoGone: "이 변경은 되돌리기 기록에 없어요(Easel을 다시 시작했거나 기록이 지워졌어요).",
     changedTitle: (title: string) => `바뀐 보드 ${j(title, "으로/로")} 가기`,
     waitingTag: (n: number) => `에이전트 대기 ${n}`,
+    pinLabel: (n: number, waiting: boolean, text: string) => (waiting ? `에이전트를 기다리는 요청 ${n}: ${text}` : `AI용 요청 ${n}: ${text}`),
     countAria: (n: number) => `에이전트를 기다리는 요청 ${n}개`,
     filterAria: "보일 댓글",
     filterAll: "전체",

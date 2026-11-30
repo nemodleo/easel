@@ -77,6 +77,8 @@ type Props = {
   onCreateNote: (kind: Note["kind"], at: { x: number; y: number }) => void;
   onContext: (t: ContextTarget, e: { clientX: number; clientY: number }) => void;
   renderBoardOverlay?: (f: string, zoom: number) => ReactNode;
+  /** Comment pins: drawn above the board (frame, label row, selection), never clipped by the frame, in board coordinates */
+  renderBoardPins?: (f: string, zoom: number) => ReactNode;
   /** What the board's frame says about itself to a host's element picker (data-easel-file, and the selection on it) */
   frameInfo?: (f: string) => { file: string; path?: string; element?: string; label: string } | null;
   /** Tags stacked above a board's title (who changed it); not drawn while the label is too small to show the title, or compact */
@@ -462,8 +464,13 @@ export function Canvas(p: Props) {
   }, []);
   const fileSet = useMemo(() => new Set(p.files), [p.files]);
   // A board's overlay is drawn again only when the app rendered (a new function) or the zoom changed, not on every pan step
-  const overlays = useRef<{ fn?: Props["renderBoardOverlay"]; zoom: number; of: Map<string, ReactNode> }>({ zoom: 0, of: new Map() });
-  if (overlays.current.fn !== p.renderBoardOverlay || overlays.current.zoom !== view.zoom) overlays.current = { fn: p.renderBoardOverlay, zoom: view.zoom, of: new Map() };
+  const overlays = useRef<{ fn?: Props["renderBoardOverlay"]; pf?: Props["renderBoardPins"]; zoom: number; of: Map<string, ReactNode>; pins: Map<string, ReactNode> }>({ zoom: 0, of: new Map(), pins: new Map() });
+  if (overlays.current.fn !== p.renderBoardOverlay || overlays.current.pf !== p.renderBoardPins || overlays.current.zoom !== view.zoom) overlays.current = { fn: p.renderBoardOverlay, pf: p.renderBoardPins, zoom: view.zoom, of: new Map(), pins: new Map() };
+  const pinsOf = (f: string) => {
+    const o = overlays.current.pins;
+    if (!o.has(f)) o.set(f, p.renderBoardPins?.(f, view.zoom));
+    return o.get(f);
+  };
   const overlayOf = (f: string) => {
     const o = overlays.current.of;
     if (!o.has(f)) o.set(f, p.renderBoardOverlay?.(f, view.zoom));
@@ -535,6 +542,7 @@ export function Canvas(p: Props) {
               pickable={picking && live}
               h={h}
               overlay={overlayOf(f)}
+              pins={pinsOf(f)}
               compact={b.w * view.zoom >= 48 && view.zoom < COMPACT_LABEL_ZOOM && forkScene.has(f)}
               forkScene={forkScene.has(f)}
               tags={b.w * view.zoom >= 48 && !(view.zoom < COMPACT_LABEL_ZOOM && forkScene.has(f)) && p.playing !== f ? p.renderBoardTags?.(f) : null}
@@ -609,6 +617,8 @@ const BoardView = memo(function BoardView(props: {
   pickable: boolean;
   h: ItemHandlers;
   overlay?: ReactNode;
+  /** Comment pins, in a layer above everything else of the board (see Props.renderBoardPins) */
+  pins?: ReactNode;
   tags?: ReactNode;
   buttons?: ReactNode;
   ring?: string | null;
@@ -674,7 +684,7 @@ const BoardView = memo(function BoardView(props: {
           {b.is_interactive && <span className="dot" aria-label={strings.canvas.interactive} />}
           {compact && fork ? (
             <span className={`occ-tag fork-who ${props.ring ? "" : "done"}`} onDoubleClick={(e) => e.stopPropagation()}>
-              {props.ring ? <span className="spinner" aria-hidden="true" /> : <Icon name="comment" size={16} />}
+              {props.ring ? <span className="spinner" aria-hidden="true" /> : <Icon name="ai" size={14} />}
               <span className="act-tag-text">{fork.by}</span>
             </span>
           ) : (
@@ -766,6 +776,7 @@ const BoardView = memo(function BoardView(props: {
           onPointerUp={resize.end}
         />
       )}
+      {props.pins && <div className="pin-layer">{props.pins}</div>}
     </div>
   );
 });

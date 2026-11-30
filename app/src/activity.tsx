@@ -19,7 +19,7 @@ const SEEN_FOR = 24 * 60 * 60 * 1000;
 const seenKey = (canvas: string) => `design-canvas:seen:${canvas}`;
 
 /** Who made a change reads from a glyph and the name, never from colour: an agent's speech mark, a person, a file changed on disk */
-export const whoIcon = (w: Who): IconName => (w.by ? "comment" : w.person || !w.outside ? "person" : "file");
+export const whoIcon = (w: Who): IconName => (w.by ? "ai" : w.person || !w.outside ? "person" : "file");
 /** Display name: the agent, the person's name sent by their browser, "Outside Easel", or (API calls without one) this person */
 export const whoName = (w: Who, me: string) => w.by ?? w.person ?? (w.outside ? strings.activity.outside : me);
 
