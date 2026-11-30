@@ -29,7 +29,7 @@ test("an un-flagged board plays via P and the context menu; board.json is untouc
   await page.keyboard.press("p");
   await page.locator(`.board.playing[data-file="${F}"]`).waitFor();
   await page.locator(".playing-badge").waitFor();
-  assert.equal(await page.getByRole("radio", { name: /Pen/ }).getAttribute("aria-checked"), "false", "P did not pick the pen");
+  assert.equal(await page.locator(".canvas.tool-pen").count(), 0, "P did not pick the pen");
   await page.keyboard.press("Escape");
   await page.locator(".board.playing").waitFor({ state: "detached" });
   // P again on the same selected board starts it again, and P stops it
@@ -65,7 +65,7 @@ test("with no board selected P is the pen", async () => {
   await page.keyboard.press("Escape");
   assert.equal(await page.locator(".board.selected").count(), 0);
   await page.keyboard.press("p");
-  assert.equal(await page.getByRole("radio", { name: /Pen/ }).getAttribute("aria-checked"), "true");
+  await page.locator(".canvas.tool-pen").waitFor();
   assert.equal(await page.locator(".board.playing").count(), 0);
   await page.keyboard.press("Escape");
 });

@@ -1,8 +1,7 @@
 // AI-generated with Claude Code, 2026-11-29, reviewed by Hyun Park (2026-11-30: the compact strip at pane width)
 // The minimap never covers another card. At pane width (1200 or less) it is a compact strip at the bottom left (the map over the zoom
 // row), on by default (an explicit "off" is kept), shown only where it fits left of the dock, which stays centred on the window; it
-// steps away while the left card is open over it. In wide windows whose dock reaches the left column the navigation card rises above
-// the context line instead of sitting beside the dock.
+// steps away while the left card is open over it. Wider windows (2026-11-30) have the same card, 192 × 128, under the open left card.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -55,7 +54,7 @@ test("pane width: a compact strip at the bottom left, on by default, clear of th
     const page = await open(w, h, { left: false });
     const b = await boxes(page);
     assertClear(b, `${w}×${h}`);
-    const inset = w <= 1000 ? 8 : 12;
+    const inset = 12;
     assert.deepEqual([b.nav.x, Math.round(h - b.nav.y - b.nav.h), b.nav.w], [inset, inset, 144], `${w}: bottom left, 144 wide`);
     assert.ok(b.nav.h <= 112.5, `${w}: compact (${b.nav.h} tall)`);
     const dock = b.others.find((o) => o.cls.includes("oc-dock"));
@@ -85,7 +84,7 @@ test("pane width: with an element picked, its toolbar and the open inspector sta
   assert.deepEqual(env.errors, []);
 });
 
-test("pane width: where the strip cannot sit left of the dock it is not shown; M and View › Minimap switch it, and an explicit off is kept", async () => {
+test("pane width: where the strip cannot sit left of the dock it is not shown; M and the zoom menu's Minimap switch it, and an explicit off is kept", async () => {
   let page = await open(700, 800, { left: false, map: false });
   await page.waitForTimeout(400);
   assert.equal(await page.locator(".oc-nav").count(), 0, "700: no room beside the dock");
@@ -98,22 +97,23 @@ test("pane width: where the strip cannot sit left of the dock it is not shown; M
   await page.locator(".board iframe").first().waitFor();
   await page.waitForTimeout(800);
   assert.equal(await page.locator(".oc-nav").count(), 0, "off is kept");
-  await page.getByRole("button", { name: "View" }).click();
+  await page.locator(".oc-zoom-btn").click();
   await page.getByRole("menuitemcheckbox", { name: /Minimap/ }).click();
   await page.locator(".oc-nav .oc-map").waitFor();
   assert.deepEqual(env.errors, []);
 });
 
-test("wide windows: beside the dock where it leaves room, above the context line where the dock reaches the left column", async () => {
+test("wide windows: the same card at the bottom left, 192 × 128, clear of the dock; the open left card ends above it", async () => {
   for (const [w, h] of [[1201, 700], [1280, 800], [1440, 900]]) {
     const page = await open(w, h);
     const b = await boxes(page);
     assertClear(b, `${w}×${h}`);
     assert.equal(b.map, true, `${w}×${h}: the map is shown`);
-    // The dock and the hint above it (the first-run hints can be wider than a folded dock) decide whether the column is clear
-    const line = b.others.filter((o) => o.cls.includes("oc-dock") || o.cls.includes("canvas-hint"));
-    const beside = line.every((o) => o.x >= 12 + 240 + 12);
-    assert.equal(h - (b.nav.y + b.nav.h), beside ? 12 : 68 + 36 + 8, `${w}×${h}: ${beside ? "on the bottom band" : "above the context line"}`);
+    assert.deepEqual([b.nav.x, Math.round(h - (b.nav.y + b.nav.h)), b.nav.w, b.nav.h], [12, 12, 192, 128], `${w}×${h}: bottom left`);
+    // its percent opens the zoom menu (the same as the top-right card's)
+    await page.locator(".oc-nav .zoom").click();
+    await page.getByRole("menuitem", { name: /Zoom to selection/ }).waitFor();
+    await page.keyboard.press("Escape");
   }
   assert.deepEqual(env.errors, []);
 });

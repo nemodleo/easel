@@ -57,9 +57,9 @@ test("Easel-chat mode (the default) is as before: Ask AI opens Easel's chat, no 
   assert.match(frame.label, /^Easel board SCR-02 농가 목록, selected: Text "농가"$/);
 });
 
-test("the setting is chosen in the View menu, saved for the project and kept across a reload", async () => {
+test("the setting is chosen in the project menu, saved for the project and kept across a reload", async () => {
   const { page } = env;
-  await page.getByRole("button", { name: "View", exact: true }).click();
+  await page.locator(".oc-appbar .oc-project").click();
   await page.getByRole("menuitemcheckbox", { name: /AI requests: your agent/ }).click();
   await wait(300);
   assert.equal(JSON.parse(await env.read(".easel/requests.json")).mode, "host");
@@ -85,10 +85,10 @@ test("host mode · Ask AI on an element: the composer sits where the element too
   const c = await box(page, ".req-composer");
   const card = await box(page, ".oc-right");
   assert.ok(c.y >= card.y + card.height + 8 || c.x + c.width <= card.x - 8 + 0.5, `composer ${JSON.stringify(c)} clear of the inspector ${JSON.stringify(card)}`);
-  assert.ok(Math.abs(c.y + c.height - (940 - 52)) < 1, "its foot is on the context line (compact at pane width: 8 + the 36 dock + 8)");
+  assert.ok(Math.abs(c.y + c.height - (940 - 60)) < 1, "its foot is on the context line (12 + the 40 dock + 8 above the canvas area's foot)");
   await comp.getByRole("textbox").fill("Make the heading say 농가 목록");
   // Clean view takes the composer away with the rest of the chrome and brings it back, text kept
-  await page.getByRole("button", { name: "View", exact: true }).click();
+  await page.locator(".oc-zoom-btn").click();
   await page.getByRole("menuitemcheckbox", { name: /Clean view/ }).click();
   await comp.waitFor({ state: "hidden" });
   await page.locator(".calm-handle").click();

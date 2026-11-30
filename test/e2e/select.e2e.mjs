@@ -123,13 +123,15 @@ test("double-click a text edits it in place; Esc lets go of the element, the nex
 test("dragging a board still moves it (no element gets selected); a comment from the toolbar is pinned to the element", async () => {
   const { page } = env;
   const x0 = (await env.api("GET", "/api/board")).body.board.boards[F].x;
-  const zoom = Number((await page.locator(".zoom").textContent()).replace("%", "")) / 100;
+  // the zoom as drawn: the board's frame on screen over its width in board.json
+  const zoom = (await page.locator(`.board[data-file="${F}"] .board-frame`).boundingBox()).width / (await env.api("GET", "/api/board")).body.board.boards[F].w;
   const at = await pointOf(page, F, "p");
   await page.mouse.move(at.x, at.y);
   await page.mouse.down();
   await page.mouse.move(at.x + 60, at.y, { steps: 6 });
   await page.mouse.up();
-  assert.ok(await until(async () => Math.abs((await env.api("GET", "/api/board")).body.board.boards[F].x - (x0 + 60 / zoom)) <= 1), "board moved");
+  // it moves with the pointer; the edge snap may pull it a few screen pixels to line up with a neighbour
+  assert.ok(await until(async () => Math.abs((await env.api("GET", "/api/board")).body.board.boards[F].x - (x0 + 60 / zoom)) <= 8 / zoom), "board moved");
   assert.equal(await page.locator(".etb").count(), 0, "a drag selects no element");
   // Comment from the toolbar: the comment box opens on this element, the pin sits on it
   await clickIn(page, F, "a.btn");
@@ -182,7 +184,7 @@ test("Enter on a board caught between two loads (no root element for a moment) d
   await page.evaluate((f) => document.querySelector(`.board[data-file="${f}"] iframe`).contentDocument.documentElement.remove(), F);
   await page.keyboard.press("Enter"); // select inside: nothing to select yet
   await wait(300);
-  assert.equal(await page.locator(".zoom").count(), 1, "the app is still there");
+  assert.equal(await page.locator(".oc-zoom-btn").count(), 1, "the app is still there");
   // Enter did reach the board: the first Esc lets go of the (pending) element, the board stays selected
   await page.keyboard.press("Escape");
   assert.equal(await page.locator(`.board.selected[data-file="${F}"]`).count(), 1);

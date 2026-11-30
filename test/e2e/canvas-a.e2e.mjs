@@ -22,10 +22,12 @@ test("at rest the inspector is its header; picking a board grows it without movi
   await page.keyboard.press("Escape");
   await page.locator(".oc-right.is-rest").waitFor();
   await wait(300);
-  assert.equal((await box(page, ".oc-right")).height, 48, "header only");
-  // Share, Ask AI and View head the card; the canvas reaches every edge
-  assert.equal(await page.locator(".oc-rhead .share-btn, .oc-rhead .ask-ai, .oc-rhead [aria-label=View]").count(), 3);
-  assert.deepEqual(await box(page, ".canvas"), { x: 0, y: 0, width: 1440, height: 900 });
+  assert.equal((await box(page, ".oc-right")).height, 36, "the top-right card only");
+  // Play, the panel toggle and the zoom percent make the card; Comments, AI and Share sit in the app bar above the canvas, which
+  // reaches every other edge
+  assert.equal(await page.locator(".oc-rhead .oc-play, .oc-rhead .oc-ptoggle, .oc-rhead .oc-zoom-btn").count(), 3);
+  assert.equal(await page.locator(".oc-appbar .oc-cmts, .oc-appbar .ask-ai, .oc-appbar .share-btn").count(), 3);
+  assert.deepEqual(await box(page, ".canvas"), { x: 0, y: 40, width: 1440, height: 860 });
   const before = await box(page, `.board[data-file="${F}"] .board-frame`);
   await page.evaluate((file) => {
     const label = document.querySelector(`.board[data-file="${file}"] .board-label`);
@@ -33,7 +35,7 @@ test("at rest the inspector is its header; picking a board grows it without movi
   }, F);
   await page.locator(".oc-right:not(.is-rest)").waitFor();
   await wait(300);
-  assert.equal((await box(page, ".oc-right")).height, 900 - 24, "full height, 12 from top and bottom");
+  assert.equal((await box(page, ".oc-right")).height, 860 - 24, "the canvas area's height, 12 from top and bottom");
   assert.deepEqual(await box(page, `.board[data-file="${F}"] .board-frame`), before, "the board stays where it was");
   // Board properties and the board's footer of icons
   await page.getByRole("heading", { name: "Position and size" }).waitFor();
@@ -42,14 +44,14 @@ test("at rest the inspector is its header; picking a board grows it without movi
   await page.locator(".oc-right.is-rest").waitFor();
 });
 
-test("the context line: the hint, or the element toolbar 8px above the dock on a whole pixel, never both; its popover opens above it", async () => {
+test("the context line: the first-run hint, or the element toolbar 8px above the dock on a whole pixel, never both; its popover opens above it", async () => {
   const { page, url } = env;
   // The first-run hints share this slot; they go on the first key after the page has settled
   await wait(1600);
   await page.keyboard.press("Shift");
   await page.locator(".canvas-hint.oc-first").waitFor({ state: "detached" });
   await openBoard(page, url, F);
-  assert.equal(await page.locator(".canvas-hint").count(), 1, "the hint while a board is selected");
+  assert.equal(await page.locator(".canvas-hint").count(), 0, "no hint at rest once the first run is over");
   const at = await pointOf(page, F, "a.btn");
   await page.mouse.click(at.x, at.y);
   const bar = page.getByRole("toolbar", { name: "Element" });

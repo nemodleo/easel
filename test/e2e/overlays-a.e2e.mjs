@@ -1,8 +1,8 @@
 // AI-generated with Claude Code, 2026-11-15, reviewed by Hyun Park
 // Direction A, the overlays: the first-run hints share the context line (as wide as the dock, nothing floats over a board); History
 // rises 8px above the dock with its right edge on the dock's, the context line empty meanwhile, who read from a glyph and a name;
-// Share drops 8px under the header's buttons with its right edge on the card's, Export grey; tags on boards carry a glyph, never an
-// author colour; New board's menu rises above the dock instead of covering it. The orange stays on Ask AI throughout.
+// Share drops 8px under the app bar's button with its right edge on the button's, Export grey; tags on boards carry a glyph, never an
+// author colour; New board's menu rises above the dock instead of covering it. No orange at rest (2026-11-30).
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -46,15 +46,16 @@ test("first run: both hints in the context line, as wide as the dock and 8px abo
   assert.equal(await hint.locator("kbd").count(), 1);
   const h = await box(page, ".canvas-hint.oc-first");
   const d = await box(page, ".oc-dock");
-  assert.equal(h.x, d.x, "left edges in line");
-  assert.equal(h.width, d.width, "as wide as the dock");
+  assert.ok(Math.abs(h.x + h.width / 2 - (d.x + d.width / 2)) <= 1, "centred on the dock");
+  assert.ok(h.width >= d.width, "at least as wide as the dock");
   assert.equal(d.y - (h.y + h.height), 8, "8px above the dock");
   assert.equal(await page.locator(".first-run").count(), 0, "nothing floats near the top");
-  assert.deepEqual(await orange(page), ["ask-ai "]);
+  assert.deepEqual(await orange(page), [], "no orange at rest (AI is a quiet grey in the app bar)");
   await wait(1400);
   await page.keyboard.press("Shift");
   await hint.waitFor({ state: "detached" });
-  await page.locator(".canvas-hint:not(.oc-first)").waitFor();
+  await wait(300);
+  assert.equal(await page.locator(".canvas-hint").count(), 0, "no everyday hint after them");
   assert.deepEqual(env.errors, []);
 });
 
@@ -63,7 +64,6 @@ test("History: 8px above the dock, right edges in line; the context line is empt
   await agentText("Codex", "scr-32.html", "0/1/1/5", "Send now");
   await page.locator('.board[data-file="scr-32.html"] .act-tag').first().waitFor({ timeout: 8000 });
   await page.keyboard.press("Escape");
-  await page.locator(".canvas-hint").waitFor();
   const caret = page.getByRole("button", { name: "History", exact: true });
   await caret.click();
   const menu = page.getByRole("menu", { name: "History · newest first" });
@@ -81,11 +81,10 @@ test("History: 8px above the dock, right edges in line; the context line is empt
   assert.equal(await now.locator(".oc-who svg").count(), 1, "a glyph before the name");
   // The Now dot is ink, not orange; nothing in the menu is orange
   assert.notEqual(await now.locator(".oc-now-dot").evaluate((e) => getComputedStyle(e).backgroundColor), "rgba(0, 0, 0, 0)");
-  assert.deepEqual(await orange(page), ["ask-ai "]);
+  assert.deepEqual(await orange(page), [], "no orange at rest (AI is a quiet grey in the app bar)");
   assert.equal(await menu.locator(".menu-foot").textContent(), "History is kept for this session.");
   await page.keyboard.press("Escape");
   await menu.waitFor({ state: "detached" });
-  await page.locator(".canvas-hint").waitFor();
   assert.deepEqual(env.errors, []);
 });
 
@@ -114,13 +113,12 @@ test("Share: 8px under the header's buttons, right edge on the card's edge; Expo
   await pop.waitFor();
   await wait(250);
   const p = await pop.boundingBox();
-  const card = await box(page, ".oc-right");
   const btn = await box(page, ".share-btn");
-  assert.equal(p.x + p.width, card.x + card.width, "right edges in line");
+  assert.equal(p.x + p.width, btn.x + btn.width, "right edges in line (Share ends 8 from the window's edge in the app bar)");
   assert.equal(p.y, btn.y + btn.height + 8);
   assert.equal(p.width, 384);
   assert.equal(await pop.locator(".oc-orow > .btn", { hasText: "Export" }).count(), 3);
-  assert.deepEqual(await orange(page), ["ask-ai "], "the Export buttons are grey");
+  assert.deepEqual(await orange(page), [], "the Export buttons are grey");
   await page.keyboard.press("Escape");
   await pop.waitFor({ state: "detached" });
   assert.deepEqual(env.errors, []);

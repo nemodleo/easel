@@ -1,5 +1,6 @@
 // AI-generated with Claude Code, 2026-11-30
-// Resting bars keep their place; opened panels fit around them. At pane width the dock does not move by a pixel when the AI panel
+// Resting bars keep their place; opened panels fit around them. At pane width the dock, the app bar's controls and both canvas cards'
+// controls do not move by a pixel when the AI panel, the panel toggle or the comments list
 // opens, when a pick opens Properties, when a thread opens, when the left card opens and closes, when the minimap is switched, or
 // when clean view comes back.
 import assert from "node:assert/strict";
@@ -13,7 +14,7 @@ after(async () => env?.close());
 
 const F = "scr-02.html";
 
-test("pane width: the dock stays put through AI, Properties, a thread (list and pin), the left card, the minimap and clean view", async () => {
+test("pane width: the dock, the app bar and the two cards stay put through AI, Properties, a thread (list and pin), the left card, the minimap and clean view", async () => {
   await env.api("POST", "/api/comments", { file: F, path: "", text: "A thread", author: "Mara" });
   for (const [w, h] of [[835, 829], [990, 940]]) {
     const { page, url } = env;
@@ -26,15 +27,32 @@ test("pane width: the dock stays put through AI, Properties, a thread (list and 
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await wait(300);
-    const dock = () => page.locator(".oc-dock").evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
+    // The dock, the app bar's controls and both canvas cards' controls, each as drawn
+    const dock = () =>
+      page.evaluate(() =>
+        [".oc-dock", ".oc-appbar .oc-project", ".oc-cmts", ".oc-appbar .ask-ai", ".oc-appbar .share-btn", ".oc-head .oc-ib", ".oc-page", ".oc-views", ".oc-play", ".oc-ptoggle", ".oc-zoom-btn"].map((q) => {
+          const r = document.querySelector(q)?.getBoundingClientRect();
+          return r ? `${q} ${r.x},${r.y},${r.width},${r.height}` : `${q} missing`;
+        }),
+      );
     const home = await dock();
     const seen = [];
     const check = async (label) => seen.push([label, await dock()]);
-    await page.locator(".ask-ai").click();
+    await page.locator(".oc-appbar .ask-ai").click();
     await page.locator(".oc-right:not(.is-rest)").waitFor();
     await check("AI open");
-    await page.locator(".ask-ai").click();
+    await page.locator(".oc-appbar .ask-ai").click();
     await check("AI closed");
+    await page.locator(".oc-ptoggle").click();
+    await page.locator(".oc-right:not(.is-rest)").waitFor();
+    await check("panel toggle on");
+    await page.locator(".oc-ptoggle").click();
+    await check("panel toggle off");
+    await page.locator(".oc-cmts").click();
+    await page.locator(".inspector.is-comments").waitFor();
+    await check("comments list");
+    await page.locator(".oc-cmts").click();
+    await page.locator(".oc-right.is-rest").waitFor();
     await openBoard(page, url, F);
     const at = await pointOf(page, F, "h1");
     await page.mouse.click(at.x, at.y);

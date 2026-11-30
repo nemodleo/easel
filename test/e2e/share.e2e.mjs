@@ -69,8 +69,8 @@ test("Share: open from the toolbar with the keyboard, export a web folder, the r
   assert.match(await page.locator(".share-pop .oc-pfoot code").textContent(), /--single-file$/);
   await page.waitForFunction(() => /\d+ KB/.test(document.querySelector(".share-pop .oc-orow.first .oc-otext")?.textContent ?? ""));
   await page.click(".share-pop .switch");
-  // Ask AI stays the only filled button on the cards and the dock
-  const filled = await page.$$eval(":is(.oc-card, .oc-dock) button:not(.share-pop *)", (bs) => bs.filter((b) => getComputedStyle(b).backgroundColor === getComputedStyle(document.querySelector(".ask-ai")).backgroundColor && b.offsetParent).map((b) => b.className));
+  // AI stays the only filled button in the app bar, on the cards and the dock
+  const filled = await page.$$eval(":is(.oc-appbar, .oc-card, .oc-dock) button:not(.share-pop *)", (bs) => bs.filter((b) => getComputedStyle(b).backgroundColor === getComputedStyle(document.querySelector(".ask-ai")).backgroundColor && b.offsetParent).map((b) => b.className));
   assert.deepEqual(filled, ["ask-ai "]);
 
   await page.click(".share-pop .oc-orow.first > .btn");
