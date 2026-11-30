@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Icon } from "./icons";
 import { parseMarkdown, type Block, type Inline, type List } from "./mdparse";
 import { strings } from "./strings";
+import { SwapLabel } from "./ui";
 
 function Spans({ c }: { c: Inline[] }) {
   return (
@@ -60,7 +61,7 @@ function CodeBlock({ v }: { v: string }) {
           })
         }
       >
-        <Icon name="copy" size={12} /> {copied ? strings.chat.copied : strings.chat.copy}
+        <SwapLabel icon={<Icon name="copy" size={12} />} text={copied ? strings.chat.copied : strings.chat.copy} alt={copied ? strings.chat.copy : strings.chat.copied} />
       </button>
       <pre>
         <code>{v}</code>

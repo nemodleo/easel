@@ -97,6 +97,14 @@ export function createThumbQueue(limit = 2) {
 }
 const thumbQueue = createThumbQueue(2);
 
+/** The newest thumbnail of a board on disk (any version, this size first), for when a new one cannot be made */
+async function previousThumb(dir, base, px) {
+  const names = (await fs.readdir(dir).catch(() => [])).filter((n) => n.startsWith(base + ".") && n.endsWith(".jpg"));
+  const dated = await Promise.all(names.map(async (n) => ({ n, t: (await fs.stat(path.join(dir, n)).catch(() => null))?.mtimeMs ?? 0, same: n.endsWith(`.${px}.jpg`) })));
+  dated.sort((a, b) => b.same - a.same || b.t - a.t);
+  return dated.length ? fs.readFile(path.join(dir, dated[0].n)).catch(() => null) : null;
+}
+
 export async function screenshot(ctx, port, file, elPath) {
   const board = (await ctx.store.readBoard()).boards[file];
   return withPage({ viewport: { width: board?.w ?? 390, height: board?.h ?? 844 }, deviceScaleFactor: 2 }, async (page) => {
@@ -165,7 +173,9 @@ export const extraRoutes = [
   ...activityRoutes(),
   ...chat.routes,
   ...tokenRoutes(),
-  // Zoomed-out thumbnails: small images shown below 25% instead of empty frames. Stored per modification time in docs/design/.thumbs/ (gitignored)
+  // Zoomed-out thumbnails: small images shown below 25% instead of empty frames. Stored per render stamp (server/stamps.mjs: the
+  // board's HTML and every local file it loads) in docs/design/.thumbs/ (gitignored). The app asks with the stamp it was told
+  // (s=), so that URL is cached for good; without it, or with a stamp that is no longer current, the answer is revalidated
   [
     "GET",
     "/api/thumb",
@@ -173,17 +183,19 @@ export const extraRoutes = [
       const f = url.searchParams.get("f") ?? "";
       const src = safeJoin(ctx.store.screensDir, f);
       const st = src && (await fs.stat(src).catch(() => null));
-      if (!st) return sendJson(res, 404, { error: "File not found" });
+      if (!st?.isFile()) return sendJson(res, 404, { error: "File not found" });
       const px = thumbPx(url.searchParams.get("px"));
       const dir = path.join(ctx.dir, ".thumbs");
       const base = f.replace(/[\\/]/g, "_");
-      const stamp = `${base}.${Math.round(st.mtimeMs)}.`;
+      const cur = (await ctx.stamps.stamp(f)) ?? `m${Math.round(st.mtimeMs)}`;
+      const stamp = `${base}.${cur}.`;
       const out = path.join(dir, `${stamp}${px}.jpg`);
       // Read the port now: a job that waits in the queue runs after its request may have closed, and a closed socket has no localPort
       const port = req.socket.localPort;
       let gone = false;
       res.on("close", () => (gone = true));
       let buf = await fs.readFile(out).catch(() => null);
+      let fresh = true;
       if (!buf) {
         buf = await thumbQueue.push(async () => {
           await fs.mkdir(dir, { recursive: true });
@@ -196,18 +208,23 @@ export const extraRoutes = [
             await page.goto(`http://127.0.0.1:${port}/screens/${encodeURI(f)}`, { waitUntil: "load", timeout: 15000 });
             await page.waitForTimeout(150);
             const b = await page.screenshot({ type: "jpeg", quality: 80 });
-            // Remove thumbnails of older versions (other sizes of this version stay)
+            // Remove thumbnails of older versions (other sizes of this version stay); only once the new one is made
             for (const n of await fs.readdir(dir)) if (n.startsWith(base + ".") && !n.startsWith(stamp)) await fs.rm(path.join(dir, n), { force: true });
             await fs.writeFile(out, b);
             return b;
           });
-        }, () => gone).catch((e) => {
+        }, () => gone).catch(async (e) => {
           if (e.dropped) return null;
-          throw e;
+          // The render failed: the last picture of this board, if there is one, beats no picture (and is asked for again next time)
+          const old = await previousThumb(dir, base, px);
+          if (!old) throw e;
+          fresh = false;
+          return old;
         });
         if (!buf) return; // nobody is waiting for it any more
       }
-      res.writeHead(200, { "Content-Type": "image/jpeg", "Content-Length": buf.length, "Cache-Control": "max-age=31536000, immutable" });
+      const cache = fresh && url.searchParams.get("s") === cur ? "max-age=31536000, immutable" : "no-cache";
+      res.writeHead(200, { "Content-Type": "image/jpeg", "Content-Length": buf.length, "Cache-Control": cache });
       res.end(buf);
     },
   ],

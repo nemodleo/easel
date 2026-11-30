@@ -7,12 +7,14 @@ import path from "node:path";
 import chokidar from "chokidar";
 
 import { createDeps } from "./deps.mjs";
+import { createStamps } from "./stamps.mjs";
 import { toPosix } from "./fsutil.mjs";
 import { contentHash } from "./livePatch.mjs";
 
-export function watchDesign({ dir, store, broadcast, history }) {
+export function watchDesign({ dir, store, broadcast, history, stamps = createStamps(dir) }) {
   const screensDir = store.screensDir;
-  const watcher = chokidar.watch([screensDir, store.boardPath], {
+  // The whole design folder: a stylesheet, image or font a board loads may sit anywhere in it (assets/ mostly)
+  const watcher = chokidar.watch([dir, screensDir, store.boardPath], {
     ignoreInitial: true,
     // Ignore iCloud placeholders (.icloud) and hidden files (PLAN.md ch. 9)
     ignored: (p) => {
@@ -31,6 +33,8 @@ export function watchDesign({ dir, store, broadcast, history }) {
     for (const f of files) hashes.set(f, sha(await fs.readFile(path.join(screensDir, f), "utf8").catch(() => "")));
   });
   store.listScreenFiles().then((files) => deps.init(files));
+  // Which files each board loads, so a change to a shared one finds its boards
+  store.listScreenFiles().then((files) => stamps.stampAll(files)).catch(() => {});
   let syncTimer = null;
   const scheduleSync = () => {
     clearTimeout(syncTimer);
@@ -79,7 +83,15 @@ export function watchDesign({ dir, store, broadcast, history }) {
       broadcast({ type: "board-changed", source: "server:external" });
       return;
     }
-    if (!abs.endsWith(".html")) return;
+    const inScreens = abs.startsWith(screensDir + path.sep);
+    if (!abs.endsWith(".html") || !inScreens) {
+      // A file boards load (a stylesheet, an image, a font, a page outside screens/): redraw those boards and their thumbnails
+      for (const host of stamps.users(abs)) {
+        const stamp = await stamps.stamp(host);
+        broadcast({ type: "file-changed", file: host, kind: "change", via: toPosix(path.relative(dir, abs)), ...(stamp ? { stamp } : {}) });
+      }
+      return;
+    }
     const file = toPosix(path.relative(screensDir, abs));
     const kind = event === "add" ? "add" : event === "unlink" ? "unlink" : "change";
     void track(path.join(screensDir, file));
@@ -102,10 +114,16 @@ export function watchDesign({ dir, store, broadcast, history }) {
         }
       }
     }
-    // hash: the content read now. A tab whose board already shows exactly this content (it patched its own edit in place) keeps it
-    broadcast({ type: "file-changed", file, kind, ...(hash ? { hash } : {}) });
-    // Also redraw boards that embed this screen (flow diagrams etc.)
-    for (const host of deps.dependents(file)) broadcast({ type: "file-changed", file: host, kind: "change", via: file });
+    // hash: the content read now. A tab whose board already shows exactly this content (it patched its own edit in place) keeps it.
+    // stamp: the board's render stamp now, the version of its thumbnail
+    const stamp = kind === "unlink" ? (stamps.forget(file), null) : await stamps.stamp(file);
+    broadcast({ type: "file-changed", file, kind, ...(hash ? { hash } : {}), ...(stamp ? { stamp } : {}) });
+    // Also redraw boards that embed this screen (flow diagrams etc.), or load it some other way
+    for (const host of new Set([...deps.dependents(file), ...stamps.users(abs)])) {
+      if (host === file) continue;
+      const s = await stamps.stamp(host);
+      broadcast({ type: "file-changed", file: host, kind: "change", via: file, ...(s ? { stamp: s } : {}) });
+    }
     if (kind !== "change") scheduleSync();
   });
 

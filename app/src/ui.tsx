@@ -72,10 +72,27 @@ export function ToastHost({ children }: { children: ReactNode }) {
   );
 }
 
+/* ---------------- Label that swaps (Copy → Copied) ---------------- */
+/** Icon + text, centred in the width of the wider of text and alt, so a button that hugs it keeps one size and equal sides when the label swaps */
+export function SwapLabel({ icon, text, alt }: { icon: ReactNode; text: string; alt: string }) {
+  return (
+    <span className="swap-label">
+      <span>
+        {icon} {text}
+      </span>
+      <span aria-hidden="true">
+        {icon} {alt}
+      </span>
+    </span>
+  );
+}
+
 /* ---------------- Context menu ---------------- */
 export type MenuItem =
   | {
       label: string;
+      /** Full name of an item whose visible label is short (Korean "AI"): read out and shown as the tooltip, with the shortcut. Ignored when it equals the label */
+      aria?: string;
       icon?: IconName;
       shortcut?: string;
       disabled?: boolean;
@@ -197,9 +214,10 @@ export function ContextMenu({ menu, onClose, head }: { menu: MenuState; onClose:
             key={i}
             role={it.check === undefined ? "menuitem" : "menuitemcheckbox"}
             aria-checked={it.check === undefined ? undefined : it.check}
+            aria-label={it.aria && it.aria !== it.label ? it.aria : undefined}
+            title={it.aria && it.aria !== it.label ? (it.shortcut ? `${it.aria} (${it.shortcut})` : it.aria) : it.tip}
             className={`menu-item ${active === i ? "active" : ""} ${it.danger ? "danger" : ""}`}
             disabled={it.disabled}
-            title={it.tip}
             onMouseEnter={() => setActive(i)}
             onClick={() => {
               onClose();
@@ -223,9 +241,10 @@ function MenuButton({ it, active, onHover, onClose }: { it: Exclude<MenuItem, "s
     <button
       role={it.check === undefined ? "menuitem" : "menuitemcheckbox"}
       aria-checked={it.check === undefined ? undefined : it.check}
+      aria-label={it.aria && it.aria !== it.label ? it.aria : undefined}
       className={`menu-item ${active ? "active" : ""} ${it.danger ? "danger" : ""}`}
       disabled={it.disabled}
-      title={it.tip}
+      title={it.aria && it.aria !== it.label ? it.aria : it.tip}
       onMouseEnter={onHover}
       onClick={() => {
         onClose();

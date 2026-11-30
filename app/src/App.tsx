@@ -159,9 +159,11 @@ export function App() {
   const [menu, setMenu] = useState<MenuState>(null);
   const [hist, setHist] = useState({ canUndo: false, canRedo: false, undo: [] as string[], redo: [] as string[] });
   /** reloadKeys: bumped to reload a board's iframe. versions: bumped whenever a board's file changed, reloaded or patched in place
-   *  (what is derived from its content: thumbnail, layers, lint, tweaks) */
+   *  (what is derived from its content: layers, lint, tweaks; the thumbnail follows the server's stamps below) */
   const [reloadKeys, setReloadKeys] = useState<Record<string, number>>({});
   const [versions, setVersions] = useState<Record<string, number>>({});
+  /** Each board's render stamp from the server (the board list, then file-changed events): its thumbnail's URL carries it */
+  const [stamps, setStamps] = useState<Record<string, string>>({});
   const bump = (f: string) => (k: Record<string, number>) => ({ ...k, [f]: (k[f] ?? 0) + 1 });
   /** The app's own edits shown in place, and the watcher's echoes they make (livePatch.ts) */
   const echo = useRef(createEcho()).current;
@@ -283,6 +285,7 @@ export function App() {
     try {
       const d = await api.board();
       setData(d);
+      setStamps(d.stamps ?? {});
       setBoard((prev) => keepUnchanged(prev, d.board));
       setError(null);
     } catch (e) {
@@ -580,6 +583,7 @@ export function App() {
       connectEvents((e: ServerEvent) => {
         if (e.type === "file-changed") {
           setVersions(bump(e.file));
+          if (e.stamp) setStamps((s) => (s[e.file] === e.stamp ? s : { ...s, [e.file]: e.stamp! }));
           if (e.kind !== "change") {
             echo.reset(e.file);
             setReloadKeys(bump(e.file));
@@ -1148,7 +1152,7 @@ export function App() {
       { label: strings.menu.playFullScreen, icon: "play", disabled: many, run: () => setPlayFile(file) },
       { label: strings.menu.askReview, icon: "comment", run: () => openChat(strings.prompts.review, files) },
       { label: strings.menu.focusView, icon: "focus", shortcut: "F", disabled: many, run: () => setFocusFile(file) },
-      { label: strings.menu.askAI, icon: "comment", shortcut: `${mod}J`, run: () => openChat(undefined, files) },
+      { label: strings.menu.askAI, aria: strings.menu.askAIAria, icon: "comment", shortcut: `${mod}J`, run: () => openChat(undefined, files) },
       ...(errors[file] || data?.missing.includes(file) ? [{ label: strings.menu.askFixErrors, icon: "warn" as IconName, run: () => askFix([file]) }] : []),
       { label: strings.menu.goToBoard, icon: "fit", shortcut: "⇧2", run: () => goTo(files) },
       "sep",
@@ -2154,7 +2158,7 @@ export function App() {
             selectedNotes={selectedNotes}
             editFile={editFile}
             reloadKeys={reloadKeys}
-            versions={versions}
+            stamps={stamps}
             onSelect={select}
             onSelectNote={(id, add) => {
               if (!id) return setSelectedNotes([]);
