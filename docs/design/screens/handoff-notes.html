@@ -6,7 +6,7 @@
 <meta name="board-size" content="1440x940">
 <title>AI requests to your agent · what was built</title>
 <style>
-/* Current version (built 2026-11-29, branch nemodleo/host-agent-requests): captures of the running app, demo project */
+/* Current version (2026-11-30, branch nemodleo/calmer-right-card: the request row by subtraction). Earlier: 2026-11-29, host-agent-requests */
 html,body{width:1440px;height:940px;margin:0;overflow:hidden;background:#ebeae6;font:13px/20px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#111}
 main{padding:40px 48px;box-sizing:border-box;height:940px;background:#fff}
 .k{margin:0;font-size:12px;color:#5c5c58}
@@ -30,10 +30,9 @@ figcaption{font-size:12px;color:#5c5c58}
 <li><b>Per project:</b> AI tab or ⋯ menu, “AI requests go to”: Easel chat (default, as before) or the agent you're talking to. Kept in <code>.easel/requests.json</code>.</li>
 <li><b>A request is a comment marked For AI.</b> Ask AI on an element, Send to AI on a comment, Ask AI to fix (tokens, accessibility, errors) leave one instead of starting Easel's run.</li>
 <li><b>Composer in the toolbar slot</b> (from B): no inspector needed in a 1000 px pane; it moves left of the inspector card, never under it.</li>
-<li><b>On the canvas:</b> the pin's AI flag, “1 waiting for your agent” on the board, the count on Ask AI, the line to say with Copy (or <code>/easel:requests</code>), All / For AI in Comments.</li>
-<li><b>States:</b> Waiting → took it (board says “is editing…”) → Done (reply, changed-board chip from B, Undo the change) or Failed (reason, Send again). Cancel only while waiting; Use Easel chat as the escape.</li>
-<li><b>Nobody took it:</b> with no agent connected, or none has looked in 10 minutes, the request says so. Never falls back silently.</li>
-<li><b>First time:</b> one card, only in Claude desktop with an agent from this project connected: Switch / Keep Easel chat.</li>
+<li><b>On the canvas:</b> the pin's AI flag, “1 waiting” on the board (icon and count on a small board), the count on Ask AI, All / For AI in Comments. The line to say (“handle the Easel requests”, Copy; <code>/easel:requests</code> in its tooltip) shows once, above the list, only while a request waits and no agent has taken one.</li>
+<li><b>A request row is a comment with one mark and one line:</b> For AI, then “Waiting” / “Claude Code working · 15:39” / the reason it failed. Cancel while waiting, Again once failed, Easel chat behind ⋯; Reply and Resolve as for any comment. Done: the agent's reply as a reply, the changed-board chip, Undo.</li>
+<li><b>First time:</b> one card, only in Claude desktop with an agent from this project connected: “Leave requests for the agent in this window?” Switch / Keep Easel chat.</li>
 </ol>
 <h2>MCP</h2>
 <p><code>list_requests</code> (same context block as Easel's chat) · <code>take_request</code> (atomic, claims the board; a second agent gets “Already taken by …”) · <code>finish_request</code> · <code>resolve_pick</code> · <code>list_comments for_agent</code> · hello / bye on connect. Board frames carry <code>data-easel-file</code>, <code>data-easel-path</code>.</p>
