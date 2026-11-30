@@ -225,7 +225,7 @@ export function ElementBar(p: {
     { id: "fill", label: S.fill, pop: "fill", title: `${S.fill} (${fill.css})` },
     { id: "radius", label: S.radius, icon: "radius", pop: "radius", title: `${D.cornerRadius} (border-radius)` },
     { id: "spacing", label: S.spacing, icon: "spacing", pop: "spacing", title: `${D.padding} · ${D.gap}` },
-    { id: "ask", label: S.askAi, aria: S.askAiAria, icon: "comment", cls: "accent", title: S.askAiTitle, run: p.onAskAi },
+    { id: "ask", label: S.askAi, aria: S.askAiAria, icon: "ai", cls: "accent", title: S.askAiTitle, run: p.onAskAi },
     { id: "comment", label: S.comment, icon: "comment", title: S.commentTitle, run: p.onComment },
   ];
   const enabled = ITEMS.map((it, i) => (it.disabled ? -1 : i)).filter((i) => i >= 0);

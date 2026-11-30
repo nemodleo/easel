@@ -674,7 +674,7 @@ const BoardView = memo(function BoardView(props: {
           {b.is_interactive && <span className="dot" aria-label={strings.canvas.interactive} />}
           {compact && fork ? (
             <span className={`occ-tag fork-who ${props.ring ? "" : "done"}`} onDoubleClick={(e) => e.stopPropagation()}>
-              {props.ring ? <span className="spinner" aria-hidden="true" /> : <Icon name="comment" size={16} />}
+              {props.ring ? <span className="spinner" aria-hidden="true" /> : <Icon name="ai" size={14} />}
               <span className="act-tag-text">{fork.by}</span>
             </span>
           ) : (

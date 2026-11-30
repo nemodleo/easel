@@ -2038,7 +2038,7 @@ export function App() {
             >
               {i + 1}
               {/* A request: the AI flag, turning while an agent works on it */}
-              {isReq(c) && <span className="req-flag">{c.request!.state === "taken" ? <span className="spinner" aria-hidden="true" /> : "AI"}</span>}
+              {isReq(c) && <span className="req-flag" role="img" aria-label={strings.requests.forAi} title={strings.requests.forAi}>{c.request!.state === "taken" ? <span className="spinner" aria-hidden="true" /> : <Icon name="ai" size={14} />}</span>}
             </div>
           );
         })}
@@ -2545,7 +2545,7 @@ export function App() {
           <div className="oc-rhead" ref={rheadRef}>
             <ShareButton pages={pages} currentPage={currentPage} selected={selected} />
             <button className={`ask-ai ${rightTab === "chat" && !rest ? "on" : ""}`} aria-label={strings.toolbar.aiChat} aria-pressed={rightTab === "chat" && !rest} title={strings.toolbar.aiChatTitle(mod)} onClick={() => (rightTab === "chat" && !rest ? setRightTab("inspect") : askAi(null, () => openChat()))}>
-              <Icon name="comment" size={16} /> <span className="ask-ai-label">{strings.toolbar.askAi}</span>
+              <Icon name="ai" /> <span className="ask-ai-label">{strings.toolbar.askAi}</span>
               {req.host && <ReqCount n={waitingOn(comments)} />}
             </button>
             <button
@@ -2992,12 +2992,12 @@ function CanvasHint({ win, first, onSize }: { win: { w: number; h: number }; fir
   return (
     <div ref={ref} className={`canvas-hint oc-first ${stacked ? "is-stacked" : ""}`} role="status" style={{ ...place, minWidth: stacked ? undefined : dockW || undefined }}>
       <span className="oc-fr">
-        <Icon name="select" size={16} />
+        <Icon name="select" />
         <span>{strings.app.firstRunEdit}</span>
       </span>
       <span className="oc-fr-sep" aria-hidden="true" />
       <span className="oc-fr">
-        <Icon name="comment" size={16} />
+        <Icon name="ai" />
         <span>
           {before}
           <kbd>{key}</kbd>
