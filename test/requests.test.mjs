@@ -16,7 +16,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 
 import { TOOL_ROOT } from "../server/args.mjs";
 import { createServer } from "../server/index.mjs";
-import { cancelRequest, createAgentList, findInHtml, finishRequest, leftRequest, markRequest, matchSelector, meantFor, nobodyTook, plainComment, retryRequest, takeRequest } from "../server/requests.mjs";
+import { cancelRequest, createAgentList, undoState, findInHtml, finishRequest, leftRequest, markRequest, matchSelector, meantFor, nobodyTook, plainComment, retryRequest, takeRequest } from "../server/requests.mjs";
 import { extraRoutes } from "../server/routes.mjs";
 import { parseHtml, findBody, elementChildren } from "../server/html.mjs";
 
@@ -271,8 +271,13 @@ test("two writes for one request: the request keeps both undo steps and Undo the
   const stored = JSON.parse(await fs.readFile(path.join(dir, "comments.json"), "utf8")).comments.find((c) => c.id === r.id);
   assert.equal(stored.request.steps.length, 2, "both writes, not the earlier one");
   assert.equal(stored.replies.find((x) => x.id === stored.request.replyId).text, "Heading class is two");
+  const undoOf = async () => (await call("GET", "/api/comments")).body.comments.find((c) => c.id === r.id).request.undo;
+  assert.equal(await undoOf(), "ready");
   assert.equal((await call("POST", "/api/history/undo-steps", { ids: stored.request.steps })).status, 200);
   assert.equal(await fs.readFile(file, "utf8"), start, "back to just before the request, the earlier change kept");
+  assert.equal(await undoOf(), "undone", "the comment now says it was undone (no Undo to press again)");
+  assert.equal("undo" in JSON.parse(await fs.readFile(path.join(dir, "comments.json"), "utf8")).comments.find((c) => c.id === r.id).request, false, "never stored");
+  globalThis.__twoWriteId = r.id;
 });
 
 test("hello lists an agent (here: inside this project), bye drops it", { skip }, async () => {
@@ -350,4 +355,15 @@ test("MCP: hello on connect, list_requests → take_request → finish_request, 
     await b.close();
   }
   assert.ok(await until(async () => (await call("GET", "/api/agents/connected")).body.agents.length === 0), "both said bye");
+});
+
+test("after a restart a done request's undo steps are gone: the comments say so instead of offering Undo", { skip }, async () => {
+  const id = globalThis.__twoWriteId;
+  assert.ok(id);
+  await app.close();
+  app = await createServer({ dir, port, dev: false, extraRoutes, register: true });
+  const c = (await call("GET", "/api/comments")).body.comments.find((x) => x.id === id);
+  assert.equal(c.request.undo, "gone");
+  assert.equal(undoState(app.ctx.history, ["s1"]), "gone");
+  assert.equal(undoState(app.ctx.history, []), null);
 });

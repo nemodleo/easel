@@ -16,7 +16,7 @@ import { easelDir, rootOf, toPosix, writeAtomic } from "./fsutil.mjs";
 import { inspect, outline } from "./html.mjs";
 import { contentHash, livePatch } from "./livePatch.mjs";
 import { readBody, safeJoin, sendJson } from "./index.mjs";
-import { requestRoutes } from "./requests.mjs";
+import { requestRoutes, undoState } from "./requests.mjs";
 import { watchDesign } from "./watch.mjs";
 
 const OUTER_LIMIT = 4096;
@@ -355,6 +355,8 @@ export const extraRoutes = [
       if (url.searchParams.get("unresolved") === "1") list = list.filter((c) => !c.resolved);
       // for_agent=1: only comments marked For AI (requests for the agent the person is talking to)
       if (url.searchParams.get("for_agent") === "1") list = list.filter((c) => c.forAgent);
+      // A done request says whether its own undo steps can still be undone (not stored: read from this server's history)
+      list = list.map((c) => (c.request?.state === "done" && c.request.steps?.length ? { ...c, request: { ...c.request, undo: undoState(ctx.history, c.request.steps) } } : c));
       sendJson(res, 200, { comments: list });
     },
   ],

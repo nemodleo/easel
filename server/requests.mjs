@@ -122,6 +122,21 @@ export function nobodyTook(c, { now = Date.now(), connected = 0, nobodyMs = NOBO
   return now - Date.parse(c.request.at ?? 0) > nobodyMs;
 }
 
+/**
+ * Whether a done request's own undo steps can still be undone: ready (all applied), undone (taken back by Undo the change, a tag's
+ * Undo or a plain undo), gone (not in this server's history: it restarted, or the history was cleared). Worked out from the history
+ * each time the comments are read, never stored
+ */
+export function undoState(history, ids) {
+  if (!ids?.length) return null;
+  const { undo, redo } = history.entries();
+  const undid = new Set(undo.flatMap((s) => s.undid ?? []));
+  const redone = new Set(redo.map((s) => s.id));
+  if (ids.every((id) => undid.has(id) || redone.has(id))) return "undone";
+  const applied = new Set(undo.map((s) => s.id));
+  return ids.every((id) => applied.has(id)) ? "ready" : "gone";
+}
+
 /** What a view-only export keeps of a comment: an ordinary comment, without request status or controls */
 export function plainComment(c) {
   if (!c || (!("forAgent" in c) && !("request" in c))) return c;

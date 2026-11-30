@@ -56,6 +56,11 @@
 .req-chip-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .req-chip-file { font: 12px/16px var(--mono); color: var(--muted); white-space: nowrap; }
 .req-done .req-undo { gap: 4px; }
+.req-undone { height: 28px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; font-size: 12px; color: var(--muted); }
+.req-undone svg { color: var(--muted); }
+.req-done .req-undo-gone { flex-basis: 100%; }
+/* Clean view: the composer and the one-time card step away with the rest of the chrome, and come back with it */
+.oc-clean .req-composer { display: none; }
 .req-done .req-undo svg { color: var(--muted); }
 
 /* All / For AI */

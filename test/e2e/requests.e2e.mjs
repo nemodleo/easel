@@ -87,6 +87,13 @@ test("host mode · Ask AI on an element: the composer sits where the element too
   assert.ok(c.x + c.width <= card.x - 8 + 0.5, `composer right ${c.x + c.width} ≤ inspector left ${card.x} − 8`);
   assert.ok(Math.abs(c.y + c.height - (940 - 64)) < 1, "its foot is on the context line");
   await comp.getByRole("textbox").fill("Make the heading say 농가 목록");
+  // Clean view takes the composer away with the rest of the chrome and brings it back, text kept
+  await page.getByRole("button", { name: "View", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: /Clean view/ }).click();
+  await comp.waitFor({ state: "hidden" });
+  await page.locator(".calm-handle").click();
+  await comp.waitFor();
+  assert.equal(await comp.getByRole("textbox").inputValue(), "Make the heading say 농가 목록");
   await comp.getByRole("button", { name: "Add for AI" }).click();
   await comp.waitFor({ state: "detached" });
   const reqs = (await comments()).filter((x) => x.forAgent);
@@ -172,10 +179,20 @@ test("host mode · an agent takes and finishes: took it, is editing…, then the
   // The finished comment says plainly what changed: the done line, the agent's reply, the changed board
   await row.locator(".req-pill", { hasText: /Done by Claude Code · \d\d:\d\d/ }).waitFor();
   assert.match(await row.locator(".req-status").innerText(), /Done by Claude Code[\s\S]*The heading says 농가 목록[\s\S]*SCR-02 농가 목록\s*scr-02\.html[\s\S]*Undo the change/);
-  // Undo the change takes back both writes, and only those
+  // Undo the change takes back both writes, and only those; then it says so and offers nothing to press again
   await row.getByRole("button", { name: "Undo the change" }).click();
   for (let i = 0; i < 40 && (await fs.readFile(p, "utf8")) !== original; i++) await wait(100);
   assert.equal(await fs.readFile(p, "utf8"), original);
+  await row.locator(".req-undone", { hasText: "Change undone" }).waitFor();
+  assert.equal(await row.getByRole("button", { name: "Undo the change" }).count(), 0);
+  // After a restart the undo history is gone: no button, a plain reason instead
+  await env.restart();
+  await page.reload();
+  await page.waitForSelector(".board");
+  await page.locator(".ask-ai").click();
+  const again = page.locator(".req-item", { hasText: "Make the heading say" });
+  await again.locator(".req-undo-gone", { hasText: "no longer in the undo history" }).waitFor();
+  assert.equal(await again.getByRole("button", { name: "Undo the change" }).count(), 0);
 });
 
 test("host mode · failed shows the reason and Send again; Use Easel chat leaves the request for Easel's own chat", async () => {

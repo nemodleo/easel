@@ -35,6 +35,8 @@ export type Req = {
   replyId?: string;
   /** The undo steps the agent made for this request (Undo the change undoes these) */
   steps?: string[];
+  /** From the server when the comments are read: whether those steps can still be undone */
+  undo?: "ready" | "undone" | "gone" | null;
 };
 /** The agent's reply to a finished request (shown with the request, so the replies list leaves it out) */
 export const doneReply = (c: Comment) => (c.request?.state === "done" && c.request.replyId ? (c.replies ?? []).find((r) => r.id === c.request!.replyId) : undefined);
@@ -235,7 +237,7 @@ export function RequestStatus({ c, a, say = true }: { c: Comment; a: StatusActio
         </div>
       )}
       {r.state === "waiting" && !say && nobodyTook(c, a.connected) && <p className="req-note">{S.nobodyShort}</p>}
-      {r.state === "done" && ((r.changed?.length ?? 0) > 0 || undo) && (
+      {r.state === "done" && ((r.changed?.length ?? 0) > 0 || undo || r.undo) && (
         <div className="req-done">
           {(r.changed ?? []).map((f) => (
             <button key={f} className="req-chip" title={S.changedTitle(a.titleOf(f))} onClick={() => a.onBoard(f)}>
@@ -249,6 +251,13 @@ export function RequestStatus({ c, a, say = true }: { c: Comment; a: StatusActio
               <Icon name="undo" size={14} /> {S.undoChange}
             </button>
           )}
+          {/* Once undone it says so; with the steps gone from the history (a restart) it says why there is no Undo */}
+          {!undo && r.undo === "undone" && (
+            <span className="req-undone" role="status">
+              <Icon name="undo" size={14} /> {S.undone}
+            </span>
+          )}
+          {!undo && r.undo === "gone" && <p className="req-note req-undo-gone">{S.undoGone}</p>}
         </div>
       )}
     </div>
@@ -339,9 +348,9 @@ export type ComposerTarget = { file: string; path: string; kind: ReqKind; label:
 
 /**
  * The request composer: a small card where the element toolbar sits (the context line), so the inspector need not open in a narrow
- * pane. Saves a For AI comment. It never reaches under the inspector card: its right edge stays 8px left of `rightEdge`
+ * pane. Saves a For AI comment. Placed like the toolbar (placeContext): centred, or centred left of an open inspector card (`room`)
  */
-export function RequestComposer(p: { target: ComposerTarget; win: { w: number; h: number }; bottom: number; rightEdge: number; forAgent: string; onSubmit: (text: string) => Promise<void>; onCancel: () => void }) {
+export function RequestComposer(p: { target: ComposerTarget; win: { w: number; h: number }; bottom: number; room: number; forAgent: string; onSubmit: (text: string) => Promise<void>; onCancel: () => void }) {
   const [text, setText] = useState(p.target.text ?? "");
   const [busy, setBusy] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -354,8 +363,9 @@ export function RequestComposer(p: { target: ComposerTarget; win: { w: number; h
   }, [p.target.file, p.target.path, p.target.kind, p.target.text]);
   // 360 wide, narrower when the window is; centred like the toolbar, moved left when that would reach under the inspector card
   const width = Math.min(360, p.win.w - 16);
-  const centred = placeContext(p.win.w, { w: width }).x;
-  const x = Math.max(8, Math.min(centred, p.rightEdge - 8 - width));
+  // In the toolbar's slot: with an open inspector beside it (room < window) the toolbar and the dock sit centred left of the card, so
+  // the composer does too; otherwise centred like the toolbar
+  const x = p.room < p.win.w ? Math.max(8, Math.round((p.room - width) / 2)) : placeContext(p.win.w, { w: width }, 8, p.room).x;
   const submit = async () => {
     if (!text.trim() || busy) return;
     setBusy(true);
@@ -401,9 +411,9 @@ export function RequestComposer(p: { target: ComposerTarget; win: { w: number; h
 }
 
 /** One-time offer, shown at the first Ask AI in Claude desktop when an agent from this project has said hello. Never switches by itself */
-export function IntroCard(p: { win: { w: number; h: number }; bottom: number; rightEdge: number; onSwitch: () => void; onKeep: () => void }) {
+export function IntroCard(p: { win: { w: number; h: number }; bottom: number; room: number; onSwitch: () => void; onKeep: () => void }) {
   const width = Math.min(360, p.win.w - 16);
-  const x = Math.max(8, Math.min(placeContext(p.win.w, { w: width }).x, p.rightEdge - 8 - width));
+  const x = p.room < p.win.w ? Math.max(8, Math.round((p.room - width) / 2)) : placeContext(p.win.w, { w: width }, 8, p.room).x;
   return (
     <div className="req-composer req-intro" role="dialog" aria-label={S.introTitle} style={{ left: x, width, bottom: p.bottom }} onPointerDown={(e) => e.stopPropagation()}>
       <strong className="req-intro-title">{S.introTitle}</strong>
