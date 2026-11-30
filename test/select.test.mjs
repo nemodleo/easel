@@ -40,6 +40,10 @@ test("context line: centred on the window on a whole pixel, icons only when it d
   assert.equal(ds.placeContext(495, { w: 480 }).icons, true);
   // A window narrower than the bar: pinned to the padding, never negative
   assert.deepEqual(ds.placeContext(200, { w: 400 }), { x: 8, icons: true });
+  // An open inspector card from x 704 (1000 wide): a centred bar that would reach under it moves left of it; one that clears it stays
+  assert.deepEqual(ds.placeContext(1000, { w: 560 }, 8, 704), { x: 72, icons: false });
+  assert.deepEqual(ds.placeContext(1440, { w: 480 }, 8, 1140), { x: 480, icons: false });
+  assert.equal(ds.placeContext(600, { w: 400, full: 480 }, 8, 304).icons, true);
 });
 
 test("breadcrumb paths: nothing between board and a top-level element, the nearest parents otherwise", () => {

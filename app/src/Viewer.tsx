@@ -16,7 +16,7 @@ import { LeftPanel, MinimapOf } from "./panels";
 import { Play } from "./Play";
 import { strings } from "./strings";
 import type { ExportData, Note, ScreenSource, View } from "./types";
-import { useCentred } from "./ui";
+import { ContextMenu, useCentred, type MenuState } from "./ui";
 import { useViewStore, useViewValue } from "./viewStore";
 
 export const EASEL_URL = "https://github.com/nemodleo/easel";
@@ -53,6 +53,8 @@ export function Viewer({ data }: { data: ExportData }) {
   const [thread, setThread] = useState<string | null>(null);
   const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
   const [leftOpen, setLeftOpen] = useState(!narrow && !emb.embed);
+  /** The page switcher's menu (the card at rest): the same switcher as the app's header, read-only (no ⋯, no New page) */
+  const [menu, setMenu] = useState<MenuState>(null);
   const [rightOpen, setRightOpen] = useState(!narrow);
   const [win, setWin] = useState({ w: window.innerWidth, h: window.innerHeight });
   useEffect(() => {
@@ -231,6 +233,21 @@ export function Viewer({ data }: { data: ExportData }) {
         <strong className="oc-vtitle app-title" title={board.title}>
           {board.title}
         </strong>
+        {!leftOpen && pages.length > 0 && (
+          <button
+            className="oc-page"
+            title={pages.find((p) => p.id === page)?.name}
+            aria-haspopup="menu"
+            aria-label={strings.boardList.pageSwitch(pages.find((p) => p.id === page)?.name ?? "")}
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              setMenu({ x: r.left, y: r.bottom + 8, title: strings.viewer.pages, className: "pages-menu", items: pages.map((pg) => ({ label: pg.name, tip: pg.name, check: pg.id === page, run: () => setPage(pg.id) })) });
+            }}
+          >
+            <span className="oc-page-name">{pages.find((p) => p.id === page)?.name}</span>
+            <Icon name="chevronDown" size={16} />
+          </button>
+        )}
         {narrow && (
           <button className={`icon-btn oc-ib ${leftOpen ? "on" : ""}`} aria-label={strings.viewer.boardsPanel} aria-pressed={leftOpen} title={strings.viewer.boardsPanel} onClick={toggleLeft}>
             <Icon name="panel" />
@@ -446,6 +463,7 @@ export function Viewer({ data }: { data: ExportData }) {
           }}
         />
       )}
+      <ContextMenu menu={menu} onClose={() => setMenu(null)} />
     </div>
   );
 }

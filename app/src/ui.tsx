@@ -88,18 +88,24 @@ export function SwapLabel({ icon, text, alt }: { icon: ReactNode; text: string; 
 }
 
 /* ---------------- Context menu ---------------- */
-export type MenuItem = {
-  label: string;
-  /** Full name of an item whose visible label is short (Korean "AI"): read out and shown as the tooltip, with the shortcut. Ignored when it equals the label */
-  aria?: string;
-  icon?: IconName;
-  shortcut?: string;
-  disabled?: boolean;
-  danger?: boolean;
-  /** Toggle state shown as a check mark */
-  check?: boolean;
-  run: () => void;
-} | "sep";
+export type MenuItem =
+  | {
+      label: string;
+      /** Full name of an item whose visible label is short (Korean "AI"): read out and shown as the tooltip, with the shortcut. Ignored when it equals the label */
+      aria?: string;
+      icon?: IconName;
+      shortcut?: string;
+      disabled?: boolean;
+      danger?: boolean;
+      /** Toggle state shown as a check mark */
+      check?: boolean;
+      /** Full text when the label may be cut short (a page name) */
+      tip?: string;
+      run: () => void;
+      /** A ⋯ at the row's end (→ from the keyboard): that item's own menu, opened in place of this one */
+      more?: { label: string; open: (at: { clientX: number; clientY: number }) => void };
+    }
+  | "sep";
 export type MenuState = {
   x: number;
   y: number;
@@ -159,6 +165,15 @@ export function ContextMenu({ menu, onClose, head }: { menu: MenuState; onClose:
           const k = enabled.indexOf(active);
           const n = e.key === "ArrowDown" ? enabled[(k + 1) % enabled.length] : enabled[(k - 1 + enabled.length) % enabled.length];
           setActive(n);
+        } else if ((e.key === "ArrowRight" || (e.key === "F10" && e.shiftKey)) && active >= 0) {
+          const it = items[active];
+          const more = it !== "sep" && it.more;
+          const b = more && ref.current?.querySelector<HTMLElement>(`[data-more="${active}"]`)?.getBoundingClientRect();
+          if (more && b) {
+            e.preventDefault();
+            onClose();
+            more.open({ clientX: b.left, clientY: b.bottom + 4 });
+          }
         } else if (e.key === "Enter" && active >= 0) {
           const it = items[active];
           if (it !== "sep") {
@@ -173,13 +188,34 @@ export function ContextMenu({ menu, onClose, head }: { menu: MenuState; onClose:
       {items.map((it, i) =>
         it === "sep" ? (
           <div key={i} className="menu-sep" role="separator" />
+        ) : it.more ? (
+          <div key={i} className={`menu-row ${active === i ? "active" : ""}`} role="none">
+            <MenuButton it={it} active={active === i} onHover={() => setActive(i)} onClose={onClose} />
+            <button
+              className="icon-btn menu-more"
+              role="menuitem"
+              tabIndex={-1}
+              data-more={i}
+              aria-haspopup="menu"
+              aria-label={it.more.label}
+              title={it.more.label}
+              onMouseEnter={() => setActive(i)}
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                onClose();
+                it.more!.open({ clientX: r.left, clientY: r.bottom + 4 });
+              }}
+            >
+              <Icon name="more" size={16} />
+            </button>
+          </div>
         ) : (
           <button
             key={i}
             role={it.check === undefined ? "menuitem" : "menuitemcheckbox"}
             aria-checked={it.check === undefined ? undefined : it.check}
             aria-label={it.aria && it.aria !== it.label ? it.aria : undefined}
-            title={it.aria && it.aria !== it.label ? (it.shortcut ? `${it.aria} (${it.shortcut})` : it.aria) : undefined}
+            title={it.aria && it.aria !== it.label ? (it.shortcut ? `${it.aria} (${it.shortcut})` : it.aria) : it.tip}
             className={`menu-item ${active === i ? "active" : ""} ${it.danger ? "danger" : ""}`}
             disabled={it.disabled}
             onMouseEnter={() => setActive(i)}
@@ -196,6 +232,29 @@ export function ContextMenu({ menu, onClose, head }: { menu: MenuState; onClose:
         ),
       )}
     </div>
+  );
+}
+
+/** A menu row's main button where the row also has a ⋯ (the same look as a plain row) */
+function MenuButton({ it, active, onHover, onClose }: { it: Exclude<MenuItem, "sep">; active: boolean; onHover: () => void; onClose: () => void }) {
+  return (
+    <button
+      role={it.check === undefined ? "menuitem" : "menuitemcheckbox"}
+      aria-checked={it.check === undefined ? undefined : it.check}
+      aria-label={it.aria && it.aria !== it.label ? it.aria : undefined}
+      className={`menu-item ${active ? "active" : ""} ${it.danger ? "danger" : ""}`}
+      disabled={it.disabled}
+      title={it.aria && it.aria !== it.label ? it.aria : it.tip}
+      onMouseEnter={onHover}
+      onClick={() => {
+        onClose();
+        it.run();
+      }}
+    >
+      <span className="menu-icon">{it.icon && <Icon name={it.icon} size={16} />}</span>
+      <span className="menu-label">{it.label}</span>
+      {it.check !== undefined && <span className={`menu-check ${it.check ? "on" : ""}`} aria-hidden="true"><Icon name="check" size={14} /></span>}
+    </button>
   );
 }
 
@@ -362,13 +421,15 @@ export function snapWidths(root: HTMLElement | null, sel = "button") {
 const snapped = new WeakMap<HTMLElement, { key: string; els: HTMLElement[] }>();
 
 /** Centred on the window on a whole pixel: measured after layout (a CSS translate of -50% can land on a half pixel) */
-export function useCentred(ref: RefObject<HTMLElement | null>, winW: number) {
+export function useCentred(ref: RefObject<HTMLElement | null>, winW: number, room = winW) {
   const [left, setLeft] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     snapWidths(el);
-    const x = Math.max(8, Math.round((winW - el.offsetWidth) / 2));
+    // Centred on the window, unless that reaches under an open card that starts at `room`: then centred left of it
+    let x = Math.max(8, Math.round((winW - el.offsetWidth) / 2));
+    if (x + el.offsetWidth > room - 8) x = Math.max(8, Math.round((room - el.offsetWidth) / 2));
     if (x !== left) setLeft(x);
   });
   return left;

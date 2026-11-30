@@ -32,6 +32,8 @@ const en = {
     announceBoard: (title: string, i: number, n: number) => `${title} selected, ${i}/${n}. Enter to select inside`,
     firstRunEdit: "Click anything on a board to select it · double-click text to edit it",
     firstRunAi: (mod: string) => `Press ${mod}J to ask the AI for a change`,
+    cleanOn: "Clean view: only the canvas. Press Esc to bring the tools back",
+    cleanOff: "Tools are back",
   },
 
   templates: {
@@ -119,6 +121,10 @@ const en = {
     language: (name: string) => `Language: ${name}`,
     project: "Project",
     history: "History",
+    cleanView: "Clean view",
+    showTools: "Show tools",
+    showToolsTitle: (mod: string) => `Show tools (Esc or ⇧${mod}\\)`,
+    canvasHints: "Canvas hints",
   },
 
   tabs: {
@@ -136,6 +142,9 @@ const en = {
     aria: "Pages and boards",
     pages: "Pages",
     addPage: "Add page",
+    newPage: "New page",
+    pageSwitch: (name: string) => `Page: ${name}. Switch page`,
+    pageMore: (name: string) => `More for ${name}`,
     singlePage: "Viewing everything as one page. Use + to split it into pages.",
     pageTabTitle: "Drag to reorder · right-click to rename or delete",
     boardsHead: "Boards",
@@ -1117,6 +1126,8 @@ const ko: Strings = {
     announceBoard: (title: string, i: number, n: number) => `${title} 선택됨, ${i}/${n}. Enter를 누르면 안쪽을 선택해요`,
     firstRunEdit: "보드에서 무엇이든 클릭해 선택하고, 텍스트는 더블클릭해 고쳐요",
     firstRunAi: (mod: string) => `${mod}J를 눌러 AI에게 수정을 요청해요`,
+    cleanOn: "캔버스만 보여요. Esc를 누르면 도구가 다시 보여요",
+    cleanOff: "도구가 다시 보여요",
   },
 
   templates: {
@@ -1201,6 +1212,10 @@ const ko: Strings = {
     language: (name: string) => `언어: ${name}`,
     project: "프로젝트",
     history: "기록",
+    cleanView: "캔버스만 보기",
+    showTools: "도구 보이기",
+    showToolsTitle: (mod: string) => `도구 보이기 (Esc 또는 ⇧${mod}\\)`,
+    canvasHints: "캔버스 도움말",
   },
 
   tabs: {
@@ -1218,6 +1233,9 @@ const ko: Strings = {
     aria: "페이지와 보드",
     pages: "페이지",
     addPage: "페이지 추가",
+    newPage: "새 페이지",
+    pageSwitch: (name: string) => `페이지: ${name}. 페이지 바꾸기`,
+    pageMore: (name: string) => `${name} 메뉴`,
     singlePage: "모든 보드를 한 페이지로 보고 있어요. +를 눌러 페이지를 나눠요.",
     pageTabTitle: "끌어서 순서 바꾸기 · 오른쪽 클릭으로 이름 바꾸기나 삭제",
     boardsHead: "보드",

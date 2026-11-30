@@ -153,6 +153,8 @@ export function ElementBar(p: {
   /** The window: the bar sits in the context line, centred, `bottom` px from the foot (8px above the dock) */
   win: { w: number; h: number };
   bottom: number;
+  /** Where an open inspector card begins: the bar keeps left of it */
+  room?: number;
   selection: Selection;
   inline: Record<string, string>;
   tokens: Tokens | null;
@@ -179,7 +181,7 @@ export function ElementBar(p: {
     setLocal((l) => ({ ...l, [prop]: value }));
     p.onStyle(prop, value);
   };
-  const at = placeContext(p.win.w, { w: size.w, full: full.current || size.w });
+  const at = placeContext(p.win.w, { w: size.w, full: full.current || size.w }, 8, p.room ?? p.win.w);
   useLayoutEffect(() => {
     const el = barRef.current;
     if (!el) return;

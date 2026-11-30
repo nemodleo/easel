@@ -1,7 +1,8 @@
 // AI-generated with Claude Code, 2026-11-29, reviewed by Hyun Park
 // The minimap never covers another card: in narrow windows (1000 or less) it floats 8px under the left card, whether the card is
 // its header or the open list, and above the context line; in wide windows whose dock reaches the left column (1001 to about 1240)
-// the navigation card rises above the context line instead of sitting beside the dock. An open inspector that reaches its column
+// the navigation card rises above the context line instead of sitting beside the dock (or where the first-run hints, wider than
+// the dock with its shapes folded at pane width, reach it). An open inspector that reaches its column
 // takes the place of the narrow map.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
@@ -89,8 +90,9 @@ test("wide windows: beside the dock where it leaves room, above the context line
     const b = await boxes(page);
     assertClear(b, `${w}×${h}`);
     assert.equal(b.map, true, `${w}×${h}: the map is shown`);
-    const dock = b.others.find((o) => o.cls.includes("oc-dock"));
-    const beside = dock.x >= 12 + 240 + 12;
+    // The dock and the hint above it (the first-run hints can be wider than a folded dock) decide whether the column is clear
+    const line = b.others.filter((o) => o.cls.includes("oc-dock") || o.cls.includes("canvas-hint"));
+    const beside = line.every((o) => o.x >= 12 + 240 + 12);
     assert.equal(h - (b.nav.y + b.nav.h), beside ? 12 : 68 + 36 + 8, `${w}×${h}: ${beside ? "on the bottom band" : "above the context line"}`);
   }
   assert.deepEqual(env.errors, []);
