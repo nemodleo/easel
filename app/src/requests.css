@@ -88,10 +88,11 @@
 
 /* ---------- On the canvas ---------- */
 /* The pin of a request: ink with an orange ring and an AI flag; while an agent works on it, the flag turns */
-.overlay .pin.req-pin { background: var(--pin-ink); color: #fff; box-shadow: 0 0 0 2px var(--accent), 0 1px 4px rgba(0, 0, 0, 0.3); }
-.req-flag { position: absolute; top: -9px; right: -14px; height: 16px; min-width: 20px; padding: 0 3px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--accent); color: var(--accent-text); font-size: 10px; line-height: 16px; font-weight: 700; }
+.pin-layer .pin.req-pin { background: var(--pin-ink); color: #fff; box-shadow: 0 0 0 2px var(--accent), 0 1px 4px rgba(0, 0, 0, 0.3); }
+/* The For AI flag hangs off the pin's lower right: a pin at a board's top edge keeps it off the label row and the play button */
+.req-flag { position: absolute; bottom: -7px; right: -16px; height: 16px; min-width: 20px; padding: 0 3px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--accent); color: var(--accent-text); font-size: 10px; line-height: 16px; font-weight: 700; }
 .req-flag .spinner { width: 10px; height: 10px; border-width: 1.5px; color: var(--accent-text); }
-.overlay .pin.req-pin.is-taken { box-shadow: 0 0 0 2px var(--line-strong), 0 1px 4px rgba(0, 0, 0, 0.3); }
+.pin-layer .pin.req-pin.is-taken { box-shadow: 0 0 0 2px var(--line-strong), 0 1px 4px rgba(0, 0, 0, 0.3); }
 .occ-tag.req-tag { box-shadow: inset 0 0 0 1px var(--line-strong); }
 /* The count on the AI button */
 .req-count { flex: none; min-width: 18px; height: 18px; margin-left: 2px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--panel); color: var(--text); font-size: 11px; line-height: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }

@@ -1984,9 +1984,40 @@ export function App() {
     return v;
   };
 
-  /* ---------- Overlays on boards: hover and selection outlines, comment pins ---------- */
-  const renderOverlay = (f: string, zoom: number) => {
+  /** Comment pins, above the board so the frame's clip never cuts a pin, its ring or the For AI flag. A pin keeps its size on screen */
+  const renderPins = (f: string, zoom: number) => {
     const pins = comments.filter((c) => c.file === f && !c.resolved);
+    if (!pins.length) return null;
+    const doc = frames.current.get(f)?.contentDocument;
+    return (
+      <>
+        {pins.map((c, i) => {
+          const el = doc && c.path ? elementAt(doc, c.path) : null;
+          const r = el ? rectOf(el) : null;
+          // pins on the board itself: a column 8 px in from the top right on screen, 30 px apart, whatever the zoom
+          const k = 1 / Math.max(zoom, 0.25);
+          return (
+            <div
+              key={c.id}
+              className={`pin ${isReq(c) ? `req-pin is-${c.request!.state}` : ""}`}
+              title={c.text}
+              data-comment={c.id}
+              // A pin grows from its tail (bottom left) to keep its size on screen; its top never rises above the board, so the
+              // label row and its play button stay clear (a pin on an element at the board's top edge sits just inside it)
+              style={r ? { left: r.x + r.w - 12, top: Math.max(r.y - 12, 24 / Math.max(zoom, 0.25) - 24), transform: `scale(${1 / Math.max(zoom, 0.25)})` } : { right: 32 * k - 24, top: (8 + i * 30) * k + 24 * k - 24, transform: `scale(${k})` }}
+            >
+              {i + 1}
+              {/* A request: the AI flag, turning while an agent works on it */}
+              {isReq(c) && <span className="req-flag" role="img" aria-label={strings.requests.forAi} title={strings.requests.forAi}>{c.request!.state === "taken" ? <span className="spinner" aria-hidden="true" /> : <Icon name="ai" size={14} />}</span>}
+            </div>
+          );
+        })}
+      </>
+    );
+  };
+
+  /* ---------- Overlays on boards: hover and selection outlines (the pins have their own layer, renderPins) ---------- */
+  const renderOverlay = (f: string, zoom: number) => {
     const doc = frames.current.get(f)?.contentDocument;
     const editing = editFile === f;
     const lg = guidesOn ? (board?.guides?.[f] ?? []).filter((g) => !g.hidden) : [];
@@ -1995,7 +2026,7 @@ export function App() {
     const hov = hover?.file === f && inlinePlay !== f && !(editing && edit.state.paths.includes(hover.path)) ? hover : null;
     const mq = elMarquee?.file === f ? elMarquee.rect : null;
     const png = exportingPng.includes(f);
-    if (!editing && !pins.length && !lg.length && !changed && !hov && !mq && !png) return null;
+    if (!editing && !lg.length && !changed && !hov && !mq && !png) return null;
     // Outlines stay the same width on screen whatever the zoom
     const px = 1 / Math.max(zoom, 0.05);
     return (
@@ -2025,23 +2056,6 @@ export function App() {
             }}
           />
         )}
-        {pins.map((c, i) => {
-          const el = doc && c.path ? elementAt(doc, c.path) : null;
-          const r = el ? rectOf(el) : null;
-          return (
-            <div
-              key={c.id}
-              className={`pin ${isReq(c) ? `req-pin is-${c.request!.state}` : ""}`}
-              title={c.text}
-              data-comment={c.id}
-              style={r ? { left: r.x + r.w - 12, top: r.y - 12, transform: `scale(${1 / Math.max(zoom, 0.25)})` } : { right: 8, top: 8 + i * 30, transform: `scale(${1 / Math.max(zoom, 0.25)})` }}
-            >
-              {i + 1}
-              {/* A request: the AI flag, turning while an agent works on it */}
-              {isReq(c) && <span className="req-flag" role="img" aria-label={strings.requests.forAi} title={strings.requests.forAi}>{c.request!.state === "taken" ? <span className="spinner" aria-hidden="true" /> : <Icon name="ai" size={14} />}</span>}
-            </div>
-          );
-        })}
       </div>
     );
   };
@@ -2382,6 +2396,7 @@ export function App() {
             onContext={onContext}
             onSize={setCanvasSize}
             renderBoardOverlay={renderOverlay}
+            renderBoardPins={renderPins}
             frameInfo={frameInfo}
             renderBoardTags={(f) => {
               const tags = act.tagsOf(f);
