@@ -131,6 +131,8 @@ export function App() {
   const wideLeft = useRef(true);
   /** Clean view (⇧⌘\ or View): every card, the dock and the context line step away; Esc, the same key or the handle bring them back */
   const [clean, setClean] = useState(false);
+  /** The comment opened from its pin: highlighted in the inspector's list */
+  const [openCmt, setOpenCmt] = useState<string | null>(null);
   const hints = useHintState();
   const [minimapOpen, setMinimapOpen] = useState(true);
   /** Narrow windows: the minimap is off unless switched on in View (it then floats under the left card) */
@@ -1984,35 +1986,65 @@ export function App() {
     return v;
   };
 
-  /** Comment pins, above the board so the frame's clip never cuts a pin, its ring or the For AI flag. A pin keeps its size on screen */
+  /** A pin opens its comment where it can be read and acted on: the inspector's comment list, that thread highlighted, with the
+   * element (or the board) selected. The view does not move, except at pane width where the card would cover the pin */
+  const openPin = (c: Comment) => {
+    setOpenCmt(c.id);
+    setRightOpen(true);
+    setRightTab("inspect");
+    if (c.path) pickElement(c.file, [c.path]);
+    else {
+      setEditFile(null);
+      setSelected([c.file]);
+      setSelectedNotes([]);
+      setSelectedShapes([]);
+    }
+    window.setTimeout(() => {
+      const pin = document.querySelector(`.pin-layer [data-comment="${c.id}"]`)?.getBoundingClientRect();
+      const card = document.querySelector(".oc-right")?.getBoundingClientRect();
+      if (!pin || !card || pin.right + 12 <= card.left || pin.left >= card.right) return;
+      const dx = pin.right + 24 - card.left;
+      setView((v) => ({ ...v, x: v.x - dx }));
+    }, 260);
+  };
+
+  /** Comment pins, above the board so the frame's clip never cuts a pin, its ring or the For AI flag. A pin keeps its size on screen.
+   * A pin is a button with the select tool; with a drawing tool or the hand, during Play and in clean view it lets the gesture through */
   const renderPins = (f: string, zoom: number) => {
     const pins = comments.filter((c) => c.file === f && !c.resolved);
     if (!pins.length) return null;
     const doc = frames.current.get(f)?.contentDocument;
+    const live = tool === "select" && !clean && inlinePlay !== f && !playFile;
     return (
-      <>
+      <div className={`pins ${live ? "live" : ""}`}>
         {pins.map((c, i) => {
           const el = doc && c.path ? elementAt(doc, c.path) : null;
           const r = el ? rectOf(el) : null;
           // pins on the board itself: a column 8 px in from the top right on screen, 30 px apart, whatever the zoom
           const k = 1 / Math.max(zoom, 0.25);
           return (
-            <div
+            <button
               key={c.id}
-              className={`pin ${isReq(c) ? `req-pin is-${c.request!.state}` : ""}`}
+              className={`pin ${isReq(c) ? `req-pin is-${c.request!.state}` : ""} ${openCmt === c.id ? "on" : ""}`}
               title={c.text}
+              aria-label={isReq(c) ? strings.requests.pinLabel(i + 1, c.request!.state === "waiting", c.text.split("\n")[0].slice(0, 80)) : strings.comments.pinLabel(i + 1, c.author, c.text.split("\n")[0].slice(0, 80))}
+              aria-pressed={openCmt === c.id}
+              tabIndex={live ? 0 : -1}
               data-comment={c.id}
+              onPointerDown={(e) => e.stopPropagation()}
+              onDoubleClick={(e) => e.stopPropagation()}
+              onClick={() => openPin(c)}
               // A pin grows from its tail (bottom left) to keep its size on screen; its top never rises above the board, so the
               // label row and its play button stay clear (a pin on an element at the board's top edge sits just inside it)
               style={r ? { left: r.x + r.w - 12, top: Math.max(r.y - 12, 24 / Math.max(zoom, 0.25) - 24), transform: `scale(${1 / Math.max(zoom, 0.25)})` } : { right: 32 * k - 24, top: (8 + i * 30) * k + 24 * k - 24, transform: `scale(${k})` }}
             >
               {i + 1}
               {/* A request: the AI flag, turning while an agent works on it */}
-              {isReq(c) && <span className="req-flag" role="img" aria-label={strings.requests.forAi} title={strings.requests.forAi}>{c.request!.state === "taken" ? <span className="spinner" aria-hidden="true" /> : <Icon name="ai" size={14} />}</span>}
-            </div>
+              {isReq(c) && <span className="req-flag" aria-hidden="true" title={strings.requests.forAi}>{c.request!.state === "taken" ? <span className="spinner" aria-hidden="true" /> : <Icon name="ai" size={14} />}</span>}
+            </button>
           );
         })}
-      </>
+      </div>
     );
   };
 
@@ -2677,6 +2709,7 @@ export function App() {
           multi={edit.state.paths.length}
           error={edit.state.error}
           comments={comments}
+          focusComment={openCmt}
           onSelectPath={(p) => {
             const f = editFile ?? one;
             if (f) pickElement(f, [p]);

@@ -38,14 +38,14 @@ test("a For AI pin at a board's top-right corner, its ring and flag are drawn wh
   await page.goto(url);
   await page.waitForSelector(".board");
   const frame = await openBoard(page, url, "scr-02.html");
-  // the element whose box reaches furthest right in the board's top 30 px
+  // the leaf element reaching furthest right in the board's top 80 px
   const p = await frame.locator("body").evaluate((body) => {
     const pathOf = (el) => { const ps = []; while (el && el !== body) { ps.unshift([...el.parentElement.children].indexOf(el)); el = el.parentElement; } return ps.join("/"); };
-    const W = document.documentElement.clientWidth;
-    const top = [...body.querySelectorAll("*")].filter((e) => { const r = e.getBoundingClientRect(); return r.top < 30 && r.width > 4 && r.width < W * 0.6; });
+    const top = [...body.querySelectorAll("*")].filter((e) => { const r = e.getBoundingClientRect(); return !e.children.length && e.tagName !== "STYLE" && r.top < 80 && r.width > 4; });
     top.sort((a, c) => c.getBoundingClientRect().right - a.getBoundingClientRect().right);
     return pathOf(top[0]);
   });
+  assert.ok(p, "an element near the top-right corner");
   await env.api("POST", "/api/requests/settings", { mode: "host" });
   await env.api("POST", "/api/requests", { action: "create", file: "scr-02.html", path: p, text: "Top right", attach: { kind: "element" } });
   await env.api("POST", "/api/comments", { file: "scr-02.html", text: "On the board", author: "Sam" });
@@ -80,4 +80,57 @@ test("pins on the board itself stay inside its edge and apart when zoomed out", 
   const tops = rs.map((r) => r).sort((a, c) => a.top - c.top);
   for (let i = 1; i < tops.length; i++) assert.ok(tops[i].top >= tops[i - 1].bottom - 0.5, "pins do not overlap");
   assert.deepEqual(await clipped(page, "scr-02.html"), []);
+});
+
+test("a click on a pin opens its comment: the thread is highlighted in the inspector, its element (or board) selected", async () => {
+  const { page, url } = env;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openBoard(page, url, "scr-02.html");
+  await page.keyboard.press("Escape");
+  const board = page.locator('.board[data-file="scr-02.html"]');
+  // the request on the top-right element
+  await board.locator(".pin-layer .pin.req-pin").click();
+  const on = page.locator(".oc-cmt-item.on");
+  await on.waitFor();
+  assert.match(await on.innerText(), /Top right/);
+  assert.equal(await on.getAttribute("aria-current"), "true");
+  await on.locator(".req-status").waitFor();
+  await page.locator(".etb").waitFor(); // the element is selected: its toolbar is up
+  assert.equal(await board.locator(".pin.req-pin").getAttribute("aria-pressed"), "true");
+  // a pin on the board itself: the board is selected, not an element
+  await page.keyboard.press("Escape");
+  await board.locator(".pin-layer .pin:not(.req-pin)", { hasText: "2" }).click();
+  await page.locator(".oc-cmt-item.on", { hasText: "On the board" }).waitFor();
+  await page.locator('.board.selected[data-file="scr-02.html"]').waitFor();
+  await page.locator(".etb").waitFor({ state: "detached" });
+});
+
+test("pins answer the keyboard: named for what they are, Enter opens", async () => {
+  const { page } = env;
+  const board = page.locator('.board[data-file="scr-02.html"]');
+  const req = board.locator(".pin-layer .pin.req-pin");
+  assert.match(await req.getAttribute("aria-label"), /^Request 1 waiting for your agent: Top right$/);
+  assert.match(await board.locator(".pin-layer .pin", { hasText: "2" }).getAttribute("aria-label"), /^Comment 2 by Sam: On the board$/);
+  await page.keyboard.press("Escape");
+  await req.focus();
+  await page.keyboard.press("Enter");
+  await page.locator(".oc-cmt-item.on", { hasText: "Top right" }).waitFor();
+});
+
+test("with the hand tool a drag that starts on a pin pans the canvas; the pin does not take it", async () => {
+  const { page } = env;
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("h");
+  const pin = page.locator('.board[data-file="scr-02.html"] .pin-layer .pin.req-pin');
+  const a = await pin.boundingBox();
+  assert.equal(await pin.evaluate((e) => getComputedStyle(e).pointerEvents), "none");
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 - 120, a.y + a.height / 2 + 40, { steps: 6 });
+  await page.mouse.up();
+  await wait(300);
+  const b = await pin.boundingBox();
+  assert.ok(Math.abs(b.x - (a.x - 120)) < 2 && Math.abs(b.y - (a.y + 40)) < 2, `the canvas moved with the drag (${a.x},${a.y} → ${b.x},${b.y})`);
+  await page.keyboard.press("v");
 });
