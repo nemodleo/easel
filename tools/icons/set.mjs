@@ -34,6 +34,10 @@ def("compare", () => p(SHEET(2, 4, 8, 14), SHEET(10, 4, 16, 14)));
 def("fit", () => p(BRACKETS()));
 def("focus", () => p(BRACKETS(), RECT(5, 6, 13, 12)));
 def("panel", () => p(RECT(2, 3, 16, 15), V(6, 3.5, 14.5)));
+/** the right-hand panel: the same window with its divider on the right (the properties panel toggle) */
+def("panelRight", () => p(RECT(2, 3, 16, 15), V(11, 3.5, 14.5)));
+/** the canvas view: four boards in a grid (the view toggle's Canvas; Prototype is "focus", one board in view brackets) */
+def("canvas", () => p(RECT(2, 2, 8, 8), RECT(10, 2, 16, 8), RECT(2, 10, 8, 16), RECT(10, 10, 16, 16)));
 // stacks: copy = two equal squares; front/back = the moved square is the filled one
 def("copy", () => (use("stack"), p(RECT(2, 2, 10, 10), RECT(8, 8, 16, 16))));
 def("front", () => (use("stack"), p(BEHIND([...run(5, 10, 2, 10), ...run(2, 9, 2, 2), ...run(3, 2, 10, 2), ...run(10, 3, 10, 5)]), RECT(7, 7, 16, 16))));
