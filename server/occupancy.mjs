@@ -101,7 +101,7 @@ export function createOccupancy({ quietMs = QUIET_MS, doneMs = DONE_MS, onChange
   function clientGone(client) {
     for (const [file, r] of [...files])
       for (const h of [...r.holders.values()])
-        if (h.clients.delete(client) && !h.clients.size && !h.runs.size && !h.doneAt) {
+        if (h.kind === "agent" && h.clients.delete(client) && !h.clients.size && !h.runs.size && !h.doneAt) {
           h.quietUntil = 0;
           settle(file, h);
         }

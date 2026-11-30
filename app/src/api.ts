@@ -59,6 +59,9 @@ export type ServerEvent =
   | { type: "app-changed" }
   | { type: "chat"; id: string; ev: import("./chat").ChatEvent }
   | { type: "hello"; boot: string }
+  /** Where AI requests go changed (server/requests.mjs), or an agent connected or left */
+  | { type: "requests-settings"; settings: import("./requests").Settings }
+  | { type: "agents-changed" }
   | { type: "occupancy"; boards: import("./occupancy").Occupancy };
 
 let socket: WebSocket | null = null;

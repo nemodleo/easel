@@ -16,6 +16,7 @@ import { easelDir, rootOf, toPosix, writeAtomic } from "./fsutil.mjs";
 import { inspect, outline } from "./html.mjs";
 import { contentHash, livePatch } from "./livePatch.mjs";
 import { readBody, safeJoin, sendJson } from "./index.mjs";
+import { requestRoutes, undoState } from "./requests.mjs";
 import { watchDesign } from "./watch.mjs";
 
 const OUTER_LIMIT = 4096;
@@ -172,6 +173,7 @@ export const extraRoutes = [
   ...forkRoutes(),
   ...activityRoutes(),
   ...chat.routes,
+  ...requestRoutes({ chatState: chat.state, getSelection: () => selection }),
   ...tokenRoutes(),
   // Zoomed-out thumbnails: small images shown below 25% instead of empty frames. Stored per render stamp (server/stamps.mjs: the
   // board's HTML and every local file it loads) in docs/design/.thumbs/ (gitignored). The app asks with the stamp it was told
@@ -351,6 +353,10 @@ export const extraRoutes = [
       const f = url.searchParams.get("file");
       if (f) list = list.filter((c) => c.file === f);
       if (url.searchParams.get("unresolved") === "1") list = list.filter((c) => !c.resolved);
+      // for_agent=1: only comments marked For AI (requests for the agent the person is talking to)
+      if (url.searchParams.get("for_agent") === "1") list = list.filter((c) => c.forAgent);
+      // A done request says whether its own undo steps can still be undone (not stored: read from this server's history)
+      list = list.map((c) => (c.request?.state === "done" && c.request.steps?.length ? { ...c, request: { ...c.request, undo: undoState(ctx.history, c.request.steps) } } : c));
       sendJson(res, 200, { comments: list });
     },
   ],

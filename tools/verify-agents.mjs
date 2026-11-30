@@ -94,7 +94,7 @@ const AGENTS = {
     if (bad) return;
     const d = run("claude", ["plugin", "details", "easel"], { env }).out;
     const skills = /Skills \(\d+\)\s+(.+)/.exec(d)?.[1].trim() ?? "";
-    row("claude", "skill + commands", ["easel", "open", "variants"].every((s) => skills.split(/,\s*/).includes(s)) ? "pass" : "fail", skills || last(d));
+    row("claude", "skill + commands", ["easel", "open", "variants", "requests"].every((s) => skills.split(/,\s*/).includes(s)) ? "pass" : "fail", skills || last(d));
     row("claude", "MCP server listed", /MCP servers \(1\)\s+easel/.test(d) ? "pass" : "fail");
     let conn = "";
     for (let i = 0; i < 2 && !/Connected/.test(conn); i++) conn = run("claude", ["mcp", "get", "plugin:easel:easel"], { env, cwd: project, timeout: 120000 }).out; // the first npx start can pass the 30 s limit

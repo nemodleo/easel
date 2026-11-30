@@ -150,6 +150,18 @@ Then try:
 
 New files with `<meta name="board-size" content="390x844">` are placed on the canvas automatically at that size.
 
+### Send AI requests to the agent you're already talking to
+
+When you already work with an agent next to the canvas (Claude desktop's Browser pane beside a Claude Code session, say), Easel does not need to start a second agent of its own. In the AI tab (or the **⋯** menu) set **AI requests go to** to **The agent you're talking to**; it is remembered for the project (`.easel/requests.json`, not committed).
+
+From then on **Ask AI** on an element, **Send to AI** on a comment and **Ask AI to fix** (token check, accessibility, errors) leave a request on the canvas instead: a comment marked **For AI**, written in a small composer where the element toolbar sits. The pin gets an AI flag, the board says "1 waiting for your agent", and the AI button shows the count. Easel cannot type into your agent's chat, so then say there:
+
+> handle the Easel requests
+
+(or `Easel 요청 처리해 줘`, or run `/easel:requests` with the plugin; **Copy** puts the line on your clipboard). The agent calls `list_requests`, `take_request` (one agent per request; the canvas shows "Claude Code took it" and "is editing…") and `finish_request`: its one-line reply lands under the comment, the comment is resolved, the changed board is one click away, and the board's activity tag has **Undo**. A waiting request can be cancelled (it stays as a normal comment) or sent to **Easel chat** instead; a taken one cannot be cancelled, only undone afterwards. With nobody connected the request just waits and says so. With two or more agents connected you can address one of them. View-only exports show For AI comments as ordinary comments.
+
+Each board frame also carries `data-easel-file` (and `data-easel-path` while you have something selected on it), so when your host's own element picker grabs part of the canvas, the agent can turn it into a file and element with `resolve_pick`.
+
 ## Share a view-only copy
 
 **Share** (at the top of the right card) writes a static, read-only copy of the whole canvas, the current page or the selected boards to `<project>/easel-export/`: boards with their pages, notes and comments, Play, and a stamp with the export time and `repo@commit`. Nothing in it calls back to Easel, so any static host works (Vercel, GitHub Pages, a PR preview, under any sub-path), and `index.html` also opens straight from disk (comment pins then stack in their board's corner, because browsers keep `file://` frames apart). **Copy deploy command** gives you `npx vercel deploy easel-export`. Turn on **One .html file** for a single self-contained file to attach to Slack, email or a PR; its size shows before you save. **PDF** (one board per page) and **PNG** (one 2× image per board) need Playwright's Chromium.

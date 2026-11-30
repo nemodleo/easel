@@ -17,7 +17,7 @@ import { agentCommand, buildPrompt, easelToolName, parseLine, runMcpConfig } fro
 import { createServer } from "../server/index.mjs";
 import { attach, extraRoutes } from "../server/routes.mjs";
 
-const CANVAS_TOOLS = 22;
+const CANVAS_TOOLS = 26; // 22 + list_requests, take_request, finish_request, resolve_pick (server/requests.mjs)
 const claudeArgs = (opts) => {
   const fake = process.env.DESIGN_CANVAS_AGENT_CMD;
   delete process.env.DESIGN_CANVAS_AGENT_CMD;

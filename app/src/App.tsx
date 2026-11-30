@@ -26,6 +26,7 @@ import { Play } from "./Play";
 import { pKey } from "./playKey";
 import { pngFailure, pngName, shortReason } from "./exportPng";
 import { Properties } from "./Properties";
+import { inClaudeDesktop, IntroCard, isReq, ReqCount, RequestComposer, RequestsPanel, useRequests, waitingOn, WaitingTag, type ComposerTarget, type StatusActions } from "./requests";
 import { ShareButton } from "./share";
 import { useView, useViewStore, useViewValue, useViewWhen, type ViewStore } from "./viewStore";
 import { ContextMenu, Dialog, snapWidths, useCentred, useDialog, useToast, type MenuItem, type MenuState, Collapsible } from "./ui";
@@ -54,6 +55,8 @@ function loadSaved(title: string): Saved {
 }
 
 type BoardError = { kind: string; message: string; line?: number };
+/** What an Ask AI asks about in host mode: a target for the composer, an action (a comment's Send to AI), or nothing (the AI tab) */
+type AskTarget = ComposerTarget | (() => void) | null;
 /** The New board menu (server/boards.mjs TEMPLATES), in groups split by a line: blank, screens from small to large, page-shaped */
 const TEMPLATES = [
   { id: "blank", label: strings.templates.blank, size: "390×844", w: 390, h: 844, group: 0 },
@@ -184,6 +187,14 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [canvasSize, setCanvasSize] = useState<{ w: number; h: number } | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
+  /* ---------- AI requests for the agent you're talking to (host mode, requests.tsx) ---------- */
+  const req = useRequests();
+  /** The request composer in the context line (where the element toolbar sits) */
+  const [composer, setComposer] = useState<ComposerTarget | null>(null);
+  /** The one-time Switch / Keep Easel chat card, holding the Ask AI that opened it */
+  const [intro, setIntro] = useState<{ target: AskTarget; chat: () => void } | null>(null);
+  /** Host mode, after Use Easel chat: the AI tab shows Easel's chat until Back to requests */
+  const [chatOnce, setChatOnce] = useState(false);
   const [rightTab, setRightTab] = useState<"inspect" | "chat">("inspect");
   const [chatDraft, setChatDraft] = useState("");
   const [chatAttach, setChatAttach] = useState<Attach>({ comments: [], refs: [] });
@@ -594,6 +605,7 @@ export function App() {
           act.reload();
         } else if (e.type === "comments-changed") void loadComments();
         else if (e.type === "history-changed") {
+          void loadComments(); // a done request's Undo the change follows the history (undone, or gone)
           void loadHistory();
           act.reload();
         }
@@ -605,8 +617,9 @@ export function App() {
         // Sent on every (re)connect: the chat notices when the server restarted and its undo history is gone
         else if (e.type === "hello") for (const fn of chatListeners.current) fn("", { kind: "boot", boot: e.boot });
         else if (e.type === "occupancy") setOcc(e.boards);
+        else if (e.type === "requests-settings" || e.type === "agents-changed") req.reload();
       }),
-    [load, loadComments, loadHistory, loadErrors, act.reload],
+    [load, loadComments, loadHistory, loadErrors, act.reload, req.reload],
   );
 
   /* ---------- Pages and visibility ---------- */
@@ -897,11 +910,111 @@ export function App() {
     if (draft != null) setChatDraft(draft);
     setTimeout(() => chatInputRef.current?.focus(), 0);
   };
-  const askFix = (files: string[]) =>
-    openChat(
-      strings.prompts.fixErrors(files.map((f) => `- ${f}: ${(errors[f] ?? [{ message: data?.missing.includes(f) ? strings.menu.fileMissing : strings.prompts.error }])[0].message}`).join("\n")),
-      files.filter((f) => board?.boards[f]),
-    );
+  /** The selected element as a request target */
+  const elementTarget = (): ComposerTarget | null => {
+    const sel = edit.state.selection;
+    if (!editFile || !sel || sel.file !== editFile) return null;
+    const kind = strings.inspector.kindName(sel.kind ?? sel.tag);
+    return { file: editFile, path: sel.path, kind: "element", label: sel.label ? `${kind} “${sel.label.slice(0, 40)}”` : kind };
+  };
+  const boardTarget = (file: string, kind: ComposerTarget["kind"] = "board", text?: string, boards?: string[]): ComposerTarget => ({
+    file,
+    path: "",
+    kind,
+    label: kind === "board" ? (board?.boards[file]?.title ?? file) : `${board?.boards[file]?.title ?? file} · ${strings.requests.kind[kind]}`,
+    ...(text ? { text } : {}),
+    ...(boards && boards.length > 1 ? { boards } : {}),
+  });
+  /**
+   * Every Ask AI goes through here. Host mode: a request for the agent you're talking to (the composer; with no target, the AI tab's
+   * list). Easel-chat mode: chat() as before, except once in Claude desktop with an agent from this project connected, where the
+   * Switch / Keep Easel chat card asks first. It never switches by itself
+   */
+  const askAi = (target: AskTarget, chat: () => void) => {
+    if (req.host) return hostAsk(target);
+    if (req.ready && !req.settings.intro && inClaudeDesktop() && req.agents.some((a) => a.here)) return void setIntro({ target, chat });
+    chat();
+  };
+  /** Host mode: a target opens the composer, an action runs (Send to AI on a comment), nothing opens the AI tab's list */
+  const hostAsk = (target: AskTarget) => {
+    setIntro(null);
+    if (typeof target === "function") target();
+    else if (target) setComposer(target);
+    else openChat();
+  };
+  const requestError = (e: unknown) => toast({ tone: "error", text: (e as Error).message });
+  /** Easel chat with a comment attached (the comment's Send to AI in Easel-chat mode, and Use Easel chat on a request) */
+  const sendCommentToChat = (c: Comment) => {
+    setChatAttach((a) => ({ ...a, comments: a.comments.some((x) => x.id === c.id) ? a.comments : [...a.comments, { id: c.id, text: c.text, file: c.file }] }));
+    openChat(chatDraft || strings.prompts.fixComment, [c.file]);
+  };
+  /** Send to AI on a comment, in host mode: the comment itself is marked For AI */
+  const markComment = (c: Comment) =>
+    void api
+      .post("/api/requests", { action: "mark", id: c.id, attach: { kind: c.path ? "element" : "comment" } })
+      .then(() => toast({ tone: "ok", text: strings.requests.added }))
+      .catch(requestError);
+  const submitRequest = async (t: ComposerTarget, text: string) => {
+    try {
+      await api.post("/api/requests", { action: "create", file: t.file, path: t.path, text, author: me, attach: { kind: t.kind, label: t.label, ...(t.boards ? { boards: t.boards } : {}) } });
+      setComposer(null);
+      toast({ tone: "ok", text: strings.requests.added });
+    } catch (e) {
+      requestError(e);
+    }
+  };
+  const reqActions: StatusActions = {
+    onCancel: (c) =>
+      void api
+        .post("/api/requests", { action: "cancel", id: c.id })
+        .then(() => toast({ text: strings.requests.cancelled }))
+        .catch(requestError),
+    onChat: (c) =>
+      void api
+        .post("/api/requests", { action: "chat", id: c.id })
+        .then(() => {
+          setChatOnce(true);
+          sendCommentToChat(c);
+        })
+        .catch(requestError),
+    onRetry: (c) => void api.post("/api/requests", { action: "retry", id: c.id }).catch(requestError),
+    // Undo the change: exactly the undo steps the agent made for this request (two writes are two steps, both undone; nothing it did
+    // before), through the same route as a board tag's Undo. Without recorded steps, the agent's own tag on the board
+    undoFor: (c) => {
+      const r = c.request;
+      const f = r?.changed?.[0];
+      if (!r || !f) return null;
+      if (r.steps?.length && r.undo !== "ready") return null;
+      if (r.steps?.length)
+        return () =>
+          void api
+            .post("/api/history/undo-steps", { ids: r.steps })
+            .then(async () => {
+              toast({ text: strings.toast.undoRedoDone("undo", r.steps!.length === 1 ? (board?.boards[f]?.title ?? f) : strings.activity.changes(r.steps!.length)), action: { label: strings.toolbar.redo, run: () => void undoRedo("redo") } });
+              await load();
+              void loadHistory();
+              act.reload();
+            })
+            .catch(requestError);
+      const t = act.tagsOf(f).find((x) => (r.by ? x.by === r.by : x.outside));
+      if (!t) return null;
+      return () => {
+        setLocate([f]);
+        window.setTimeout(() => openTagStable(f, t.key), 450);
+      };
+    },
+    onBoard: (f) => {
+      setSelected([f]);
+      setLocate([f]);
+    },
+    titleOf: (f) => board?.boards[f]?.title ?? f,
+    connected: req.agents.length,
+  };
+  const askFix = (files: string[]) => {
+    const text = strings.prompts.fixErrors(files.map((f) => `- ${f}: ${(errors[f] ?? [{ message: data?.missing.includes(f) ? strings.menu.fileMissing : strings.prompts.error }])[0].message}`).join("\n"));
+    const on = files.filter((f) => board?.boards[f]);
+    askAi(on.length ? boardTarget(on[0], "errors", text, on) : null, () => openChat(text, on));
+  };
 
   /** Bring to front (end of order) or send to back (start of order) */
   const reorder = (files: string[], to: "front" | "back") =>
@@ -1150,9 +1263,9 @@ export function App() {
       // Any board plays: trying a board is viewing it, so it needs no flag in board.json (is_interactive only shows the ▶ on its label)
       { label: inlinePlay === file ? strings.menu.stopPlay : strings.menu.playInPlace, icon: "play", shortcut: "P", disabled: many, run: () => (inlinePlay === file ? stopInline() : setInlinePlay(file)) },
       { label: strings.menu.playFullScreen, icon: "play", disabled: many, run: () => setPlayFile(file) },
-      { label: strings.menu.askReview, icon: "comment", run: () => openChat(strings.prompts.review, files) },
+      { label: strings.menu.askReview, icon: "comment", run: () => askAi(boardTarget(file, "review", strings.prompts.review, files), () => openChat(strings.prompts.review, files)) },
       { label: strings.menu.focusView, icon: "focus", shortcut: "F", disabled: many, run: () => setFocusFile(file) },
-      { label: strings.menu.askAI, aria: strings.menu.askAIAria, icon: "comment", shortcut: `${mod}J`, run: () => openChat(undefined, files) },
+      { label: strings.menu.askAI, aria: strings.menu.askAIAria, icon: "comment", shortcut: `${mod}J`, run: () => askAi(boardTarget(file, "board", undefined, files), () => openChat(undefined, files)) },
       ...(errors[file] || data?.missing.includes(file) ? [{ label: strings.menu.askFixErrors, icon: "warn" as IconName, run: () => askFix([file]) }] : []),
       { label: strings.menu.goToBoard, icon: "fit", shortcut: "⇧2", run: () => goTo(files) },
       "sep",
@@ -1217,7 +1330,7 @@ export function App() {
       items: [
         { label: strings.menu.editText, icon: "edit", disabled: !el || el.children.length > 0, run: () => el && onTextEdit(editFile, el as HTMLElement, path) },
         { label: strings.menu.selectParent, icon: "layers", shortcut: "↑", disabled: up == null, run: () => up != null && void edit.select([up]) },
-        { label: strings.menu.elementToAI, icon: "comment", run: () => openChat() },
+        { label: strings.menu.elementToAI, icon: "comment", run: () => askAi(elementTarget(), () => openChat()) },
         { label: strings.menu.copy, icon: "copy", shortcut: `${mod}C`, run: () => void copyElement() },
         { label: strings.menu.pasteAfter, icon: "copy", shortcut: `${mod}V`, run: () => void pasteElement() },
         ...(el?.tagName === "IMG" ? [{ label: strings.menu.replaceImage, icon: "page" as IconName, run: () => replaceImage(path, true) }] : []),
@@ -1484,6 +1597,10 @@ export function App() {
         { label: strings.toolbar.language(LANGUAGES.find((l) => l.id === lang)!.name), icon: "globe", run: () => setLang(LANGUAGES[(LANGUAGES.findIndex((l) => l.id === lang) + 1) % LANGUAGES.length].id) },
         "sep",
         { label: strings.toolbar.snapshot, icon: "layers", run: () => void snapshotMenu(at, true) },
+        "sep",
+        // Where AI requests go, for this project (the AI tab says more in host mode)
+        { label: strings.requests.menuChat, icon: "comment", check: !req.host, run: () => void req.save({ mode: "chat", intro: true }) },
+        { label: strings.requests.menuHost, icon: "comment", check: req.host, run: () => void req.save({ mode: "host", intro: true }) },
       ],
     });
   };
@@ -1726,7 +1843,7 @@ export function App() {
     };
     if (cmd && k === "z") return run(() => void undoRedo(e.shiftKey ? "redo" : "undo"));
     if (cmd && k === "y") return run(() => void undoRedo("redo"));
-    if (cmd && k === "j") return run(() => (rightTab === "chat" ? setRightTab("inspect") : openChat()));
+    if (cmd && k === "j") return run(() => (rightTab === "chat" ? setRightTab("inspect") : askAi(elementTarget() ?? (one ? boardTarget(one) : null), () => openChat())));
     if (cmd && k === "k") return run(() => { setLeftOpen(true); setTimeout(() => searchRef.current?.focus(), 0); });
     if (cmd && k === "a" && !editFile) return run(() => select(visibleBoards));
     // ⌘A while editing: all siblings of the selected element (or the board's top-level elements)
@@ -1853,6 +1970,21 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  /* ---------- What a board frame tells a host's element picker (data-easel-*; resolve_pick reads it) ---------- */
+  const frameCache = useRef(new Map<string, { sig: string; v: { file: string; path?: string; element?: string; label: string } }>());
+  const frameInfo = (f: string) => {
+    if (!data || !board) return null;
+    const title = board.boards[f]?.title ?? f;
+    const sel = editFile === f && edit.state.selection?.file === f ? edit.state.selection : null;
+    const element = sel ? `${strings.inspector.kindName(sel.kind ?? sel.tag)}${sel.label ? ` "${sel.label.slice(0, 40)}"` : ""}` : undefined;
+    const v = { file: `${data.screens ?? "screens"}/${f}`, ...(sel ? { path: sel.path, element } : {}), label: element ? strings.requests.frameElement(title, element) : strings.requests.frameBoard(title) };
+    const sig = JSON.stringify(v);
+    const hit = frameCache.current.get(f);
+    if (hit?.sig === sig) return hit.v;
+    frameCache.current.set(f, { sig, v });
+    return v;
+  };
+
   /* ---------- Overlays on boards: hover and selection outlines, comment pins ---------- */
   const renderOverlay = (f: string, zoom: number) => {
     const pins = comments.filter((c) => c.file === f && !c.resolved);
@@ -1900,11 +2032,14 @@ export function App() {
           return (
             <div
               key={c.id}
-              className="pin"
+              className={`pin ${isReq(c) ? `req-pin is-${c.request!.state}` : ""}`}
               title={c.text}
+              data-comment={c.id}
               style={r ? { left: r.x + r.w - 12, top: r.y - 12, transform: `scale(${1 / Math.max(zoom, 0.25)})` } : { right: 8, top: 8 + i * 30, transform: `scale(${1 / Math.max(zoom, 0.25)})` }}
             >
               {i + 1}
+              {/* A request: the AI flag, turning while an agent works on it */}
+              {isReq(c) && <span className="req-flag">{c.request!.state === "taken" ? <span className="spinner" aria-hidden="true" /> : "AI"}</span>}
             </div>
           );
         })}
@@ -2045,11 +2180,17 @@ export function App() {
         </Collapsible>
       ) : (
         <Collapsible variant="row" id="token-check" title={strings.sections.tokenCheck} count={lint?.length ?? 0}>
-          <CheckList title={strings.checks.tokenCheck(tokens?.active ?? "")} items={lint} empty={strings.checks.noOffToken} onPick={(p) => pickPath(lintTarget, p)} onAskAI={() => openChat(strings.prompts.fixTokens((lint ?? []).slice(0, 12).map((x) => `- ${x.path ?? strings.prompts.line + x.line}: ${x.message}`).join("\n")), [lintTarget])} />
+          <CheckList title={strings.checks.tokenCheck(tokens?.active ?? "")} items={lint} empty={strings.checks.noOffToken} onPick={(p) => pickPath(lintTarget, p)} onAskAI={() => {
+            const text = strings.prompts.fixTokens((lint ?? []).slice(0, 12).map((x) => `- ${x.path ?? strings.prompts.line + x.line}: ${x.message}`).join("\n"));
+            askAi(boardTarget(lintTarget, "tokens", text), () => openChat(text, [lintTarget]));
+          }} />
         </Collapsible>
       )}
       <Collapsible variant="row" id="a11y" title={strings.sections.a11y} count={a11y?.length ?? 0}>
-        <CheckList title={strings.checks.a11y} items={a11y} empty={strings.checks.a11yOk} onPick={(p) => pickPath(lintTarget, p)} onAskAI={() => openChat(strings.prompts.fixA11y((a11y ?? []).slice(0, 12).map((x) => `- ${x.path}: ${x.message}`).join("\n")), [lintTarget])} />
+        <CheckList title={strings.checks.a11y} items={a11y} empty={strings.checks.a11yOk} onPick={(p) => pickPath(lintTarget, p)} onAskAI={() => {
+          const text = strings.prompts.fixA11y((a11y ?? []).slice(0, 12).map((x) => `- ${x.path}: ${x.message}`).join("\n"));
+          askAi(boardTarget(lintTarget, "a11y", text), () => openChat(text, [lintTarget]));
+        }} />
       </Collapsible>
     </section>
   );
@@ -2244,13 +2385,22 @@ export function App() {
             onContext={onContext}
             onSize={setCanvasSize}
             renderBoardOverlay={renderOverlay}
+            frameInfo={frameInfo}
             renderBoardTags={(f) => {
               const tags = act.tagsOf(f);
-              if (!tags.length && !occ[f]?.length) return null;
+              // Host mode: "N waiting for your agent" leads the row
+              const waiting = req.host ? waitingOn(comments, f) : 0;
+              if (!tags.length && !occ[f]?.length && !waiting) return null;
               // The same tags as last time give the same element, so the board does not render again
               const open = tagPop?.file === f ? tagPop.key : null;
-              const sig = JSON.stringify([occ[f], me, open, tags.map((t) => [t.key, t.by, t.person, t.outside, t.count, t.newBoard, strings.activity.ago(act.now - t.at), act.stateOf(t)])]);
-              return boardNodes(`tags:${f}`, sig, () => <BoardTags file={f} act={act} me={me} onOpen={openTagStable} open={open} lead={occ[f]?.length ? <OccTags list={occ[f]} /> : null} />);
+              const sig = JSON.stringify([occ[f], me, open, waiting, tags.map((t) => [t.key, t.by, t.person, t.outside, t.count, t.newBoard, strings.activity.ago(act.now - t.at), act.stateOf(t)])]);
+              const lead = waiting || occ[f]?.length ? (
+                <>
+                  <WaitingTag n={waiting} />
+                  {occ[f]?.length ? <OccTags list={occ[f]} /> : null}
+                </>
+              ) : null;
+              return boardNodes(`tags:${f}`, sig, () => <BoardTags file={f} act={act} me={me} onOpen={openTagStable} open={open} lead={lead} />);
             }}
             renderBoardButtons={(f, compact) => {
               const g = choiceGroup(board, f);
@@ -2326,7 +2476,35 @@ export function App() {
           )}
         </div>
         {/* Decision a · the context line: the element toolbar when one element is selected, otherwise the hint. Never both */}
-        {!sheet &&
+        {!sheet && (composer || intro) ? (
+          composer ? (
+            <RequestComposer
+              target={composer}
+              win={win}
+              bottom={narrow ? 64 : 68}
+              room={narrow && !rest ? win.w - inset - 288 : win.w}
+              forAgent={req.settings.to}
+              onSubmit={(text) => submitRequest(composer, text)}
+              onCancel={() => setComposer(null)}
+            />
+          ) : (
+            <IntroCard
+              win={win}
+              bottom={narrow ? 64 : 68}
+              room={narrow && !rest ? win.w - inset - 288 : win.w}
+              onSwitch={() => {
+                const t = intro!.target;
+                void req.save({ mode: "host", intro: true }).then(() => hostAsk(t));
+              }}
+              onKeep={() => {
+                const chat = intro!.chat;
+                setIntro(null);
+                void req.save({ intro: true });
+                chat();
+              }}
+            />
+          )
+        ) : !sheet &&
           (etbOn && etbSel && !dockMenu ? (
             <ElementBar
               win={win}
@@ -2341,7 +2519,7 @@ export function App() {
               tokens={tokens}
               vars={vars}
               onStyle={setElementStyle}
-              onAskAi={() => openChat()}
+              onAskAi={() => askAi(elementTarget(), () => openChat())}
               onComment={() => {
                 setRightTab("inspect");
                 setRightOpen(true);
@@ -2369,8 +2547,9 @@ export function App() {
         >
           <div className="oc-rhead" ref={rheadRef}>
             <ShareButton pages={pages} currentPage={currentPage} selected={selected} />
-            <button className={`ask-ai ${rightTab === "chat" && !rest ? "on" : ""}`} aria-label={strings.toolbar.aiChat} aria-pressed={rightTab === "chat" && !rest} title={strings.toolbar.aiChatTitle(mod)} onClick={() => (rightTab === "chat" && !rest ? setRightTab("inspect") : openChat())}>
+            <button className={`ask-ai ${rightTab === "chat" && !rest ? "on" : ""}`} aria-label={strings.toolbar.aiChat} aria-pressed={rightTab === "chat" && !rest} title={strings.toolbar.aiChatTitle(mod)} onClick={() => (rightTab === "chat" && !rest ? setRightTab("inspect") : askAi(null, () => openChat()))}>
               <Icon name="comment" size={16} /> <span className="ask-ai-label">{strings.toolbar.askAi}</span>
+              {req.host && <ReqCount n={waitingOn(comments)} />}
             </button>
             <button
               className={`icon-btn ${menu?.className?.startsWith("view") ? "on" : ""}`}
@@ -2392,7 +2571,7 @@ export function App() {
                 {strings.tabs.properties}
               </button>
               <button role="tab" aria-selected={rightTab === "chat"} className={rightTab === "chat" ? "on" : ""} onClick={() => openChat()}>
-                {strings.tabs.ai} <kbd>{mod}J</kbd>
+                {strings.tabs.ai} {req.host && waitingOn(comments) > 0 ? <ReqCount n={waitingOn(comments)} /> : <kbd>{mod}J</kbd>}
               </button>
               {narrow && (
                 <button className="icon-btn oc-close" aria-label={strings.tabs.closePanel} title={`${strings.tabs.closePanel} (${mod}\\)`} onClick={() => setRightOpen(false)}>
@@ -2401,7 +2580,23 @@ export function App() {
               )}
             </div>
           )}
-          <div className="chat-wrap" hidden={rest || rightTab !== "chat"}>
+          {rightTab === "chat" && !rest && req.host && !chatOnce && (
+            <RequestsPanel
+              req={req}
+              comments={comments}
+              actions={reqActions}
+              onOpen={(c) => {
+                setSelected([c.file]);
+                setLocate([c.file]);
+              }}
+            />
+          )}
+          <div className="chat-wrap" hidden={rest || rightTab !== "chat" || (req.host && !chatOnce)}>
+            {req.host && chatOnce && (
+              <button className="req-back" onClick={() => setChatOnce(false)}>
+                <Icon name="parent" size={14} /> {strings.requests.backToRequests}
+              </button>
+            )}
             <ChatPanel
               selection={editFile && edit.state.selection?.file === editFile ? edit.state.selection : null}
               boards={editFile ? [editFile] : selected}
@@ -2433,10 +2628,13 @@ export function App() {
               /* ignore */
             }
           }}
-          onAskAI={(c) => {
-            setChatAttach((a) => ({ ...a, comments: a.comments.some((x) => x.id === c.id) ? a.comments : [...a.comments, { id: c.id, text: c.text, file: c.file }] }));
-            openChat(chatDraft || strings.prompts.fixComment, [c.file]);
+          onAskAI={(c) => askAi(() => markComment(c), () => sendCommentToChat(c))}
+          host={req.host}
+          onAddForAi={async (text, path) => {
+            await api.post("/api/requests", { action: "create", file: editFile ?? one, path, text, author: me, attach: { kind: path ? "element" : "board", ...(path && elementTarget()?.path === path ? { label: elementTarget()!.label } : {}) } });
+            toast({ tone: "ok", text: strings.requests.added });
           }}
+          reqActions={reqActions}
           file={editFile ?? one}
           selection={edit.state.selection}
           crumbs={(() => {

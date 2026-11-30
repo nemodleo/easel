@@ -29,10 +29,21 @@ Boards you claimed or wrote are released when your MCP session ends.
 
 | Tool | Arguments | Returns / does |
 | --- | --- | --- |
-| `list_comments` | `file?`, `unresolved?` | Comments (`docs/design/comments.json`) for one board or all, optionally only unresolved ones |
+| `list_comments` | `file?`, `unresolved?`, `for_agent?` | Comments (`docs/design/comments.json`) for one board or all, optionally only unresolved ones, or only the ones marked For AI (requests) |
 | `add_comment` | `file`, `text`, `path?`, `author?` | Comment on a board or an element; the author defaults to your agent's name |
 | `reply_comment` | `id`, `text`, `resolve?`, `author?` | Reply, and with `resolve: true` also resolve |
 | `resolve_comment` | `id`, `resolved?` | Resolve (or reopen with `resolved: false`) |
+
+## Requests from the canvas
+
+When the person sends AI requests to "the agent you're talking to", each request is a comment marked For AI that waits on the canvas until an agent takes it.
+
+| Tool | Arguments | Returns / does |
+| --- | --- | --- |
+| `list_requests` | none | Waiting and taken requests. Each waiting one meant for you comes with the context block Easel's own chat would send (target file, element path and source excerpt, issues, token rules). Requests taken by another agent, or addressed to one, are marked to skip |
+| `take_request` | `id` | Takes one request, atomically: a second agent gets `Already taken by …`, a request for another agent is refused. Also claims its board and returns it with the context. Change the board only through `write_board`; no file-editing tools |
+| `finish_request` | `id`, `status` (`done` or `failed`), `reply` | Done: the reply is added to the comment and it is resolved; the canvas shows the changed board and its Undo. Failed: the reply says why; the person can send it again or use Easel's chat |
+| `resolve_pick` | `html?`, `selector?`, `text?` | An element the person picked on the Easel page with your host's picker (or a pasted snippet, a selector, visible text) → board `file`, element `path`, `outerHTML`. Easel's board frame carries `data-easel-file` and, while something is selected, `data-easel-path`. With no arguments: what is selected in Easel now |
 
 ## Arrange
 

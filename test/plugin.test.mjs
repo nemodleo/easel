@@ -49,7 +49,7 @@ test("the easel skill follows the Agent Skills rules and its references exist", 
   assert.ok(fm.description.length > 0 && fm.description.length <= 1024, `description is ${fm.description.length} characters`);
   assert.ok(text.split("\n").length < 500);
   for (const [, ref] of text.matchAll(/\]\(([^)#]+\.md)\)/g)) assert.ok(existsSync(path.join(TOOL_ROOT, "plugin/skills/easel", ref)), ref);
-  for (const f of ["open.md", "variants.md"]) assert.match(read(`plugin/commands/${f}`), /^---\ndescription: .+\n/);
+  for (const f of ["open.md", "variants.md", "requests.md"]) assert.match(read(`plugin/commands/${f}`), /^---\ndescription: .+\n/);
 });
 
 test("references/tools.md lists exactly the tools easel-mcp registers", () => {

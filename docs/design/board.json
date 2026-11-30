@@ -66,7 +66,11 @@
 
     "site-phone.html": {"x":1520,"y":15320,"w":390,"h":844,"title":"Site · phone, first screen"},
 
-    "site-decisions.html": {"x":1990,"y":15320,"w":1440,"h":940,"title":"Site · decisions"}
+    "site-decisions.html": {"x":1990,"y":15320,"w":1440,"h":940,"title":"Site · decisions"},
+
+    "handoff-notes.html": {"x":0,"y":21200,"w":1440,"h":940,"title":"AI requests to your agent · what was built"},
+
+    "handoff-states.html": {"x":1520,"y":21200,"w":1440,"h":940,"title":"AI requests to your agent · states"}
   },
   "order": [
     "canvas-light.html",
@@ -100,7 +104,9 @@
     "view-menu-korean.html",
     "site-page.html",
     "site-phone.html",
-    "site-decisions.html"
+    "site-decisions.html",
+    "handoff-notes.html",
+    "handoff-states.html"
   ],
   "notes": {
     "a0": {"kind":"sticky","x":4240,"y":0,"w":760,"text":"Built 2026-11-15 · direction A, Open canvas\nRule: the work reaches all four edges of the window. Tools sit on top of it: two cards, one dock.\nThree decisions came with it:\na. The context line. One slot 8px above the dock holds the hint or the element toolbar, never both; nothing floats next to a selection.\nb. A card is as tall as what it has to say. At rest the inspector is its 48px header; a card grows in height only and the boards never move.\nc. Boards run under the cards. Fit all and zoom to selection keep to the clear area between them.\nEvery board on this canvas except the live link proposal is drawn from the running app.","color":"blue"},
@@ -155,7 +161,23 @@
 
     "s0": {"kind":"title","x":0,"y":14920,"maxW":3800,"text":"Built 2026-11-29 · easel.d-t-it.com (site/) · the team on one canvas"},
 
-    "s0s": {"kind":"sticky","x":3510,"y":15320,"w":760,"color":"blue","text":"Built from the approved third direction, the team on one canvas (the animated prototype, approved 2026-11-29).\nChanged from the prototype: the first five seconds show the agents at work and you pointing (loop 16.5 s), Codex's fork shows a cancelled state, phone names read in full, section 2 is drawn from run.json by the build.\nThe two pictures are captures of the built site (npm run site, then node site/boards.mjs), the hero held at 5.2 s. The decisions board is written by hand.\nStaged: the hero. Recorded: section 2 (19 Nov 2026)."}
+    "s0s": {"kind":"sticky","x":3510,"y":15320,"w":760,"color":"blue","text":"Built from the approved third direction, the team on one canvas (the animated prototype, approved 2026-11-29).\nChanged from the prototype: the first five seconds show the agents at work and you pointing (loop 16.5 s), Codex's fork shows a cancelled state, phone names read in full, section 2 is drawn from run.json by the build.\nThe two pictures are captures of the built site (npm run site, then node site/boards.mjs), the hero held at 5.2 s. The decisions board is written by hand.\nStaged: the hero. Recorded: section 2 (19 Nov 2026)."},
+
+    "h0": {"kind":"title","x":0,"y":20800,"maxW":3800,"text":"Built 2026-11-29 · AI requests go to the agent you're talking to"},
+
+    "h0s": {"kind":"sticky","x":4560,"y":21200,"w":760,"color":"yellow","text":"제안 · 개발 전 (2026-11-29)\nClaude desktop Browser pane의 Easel에서 AI를 누르면, Easel이 따로 Claude Code를 띄우지 않고 요청을 캔버스에 남겨 두고, 왼쪽에서 대화 중인 에이전트가 MCP로 가져가는 안.\n읽는 순서: 흐름 → 비교·추천 → 명세(③ 피커) → A 두 줄 + 결정 → B 두 줄 + 결정.\n1000 줄 = 왼쪽 440px 회색은 에이전트 채팅 자리(그림 아님), 오른쪽이 실제 pane 1000×940.\n화면의 앱 부분은 실행 중인 앱(데모 프로젝트)에서 떠 온 마크업, hx- 부분이 제안."},
+
+    "ha": {"kind":"title","x":0,"y":22700,"maxW":6000,"text":"A · Comments for AI"},
+
+    "ha1000": {"kind":"sticky","x":9120,"y":22880,"w":560,"color":"blue","text":"A · Comments for AI · in the Claude desktop pane, 1000×940 (agent chat placeholder on the left)\n1 Button and setting · 2 Write · 3 Waiting · 4 Picked up · 5 Done · 6 Three in the queue"},
+
+    "ha1440": {"kind":"sticky","x":9120,"y":23940,"w":560,"color":"blue","text":"A · Comments for AI · in a 1440 browser window\n1 Button and setting · 2 Write · 3 Waiting · 4 Picked up · 5 Done · 6 Three in the queue"},
+
+    "hb": {"kind":"title","x":0,"y":26100,"maxW":6000,"text":"B · Request tray"},
+
+    "hb1000": {"kind":"sticky","x":9120,"y":26280,"w":560,"color":"blue","text":"B · Request tray · in the Claude desktop pane, 1000×940 (agent chat placeholder on the left)\n1 Button and setting · 2 Write · 3 Waiting · 4 Picked up · 5 Done · 6 Three in the queue"},
+
+    "hb1440": {"kind":"sticky","x":9120,"y":27340,"w":560,"color":"blue","text":"B · Request tray · in a 1440 browser window\n1 Button and setting · 2 Write · 3 Waiting · 4 Picked up · 5 Done · 6 Three in the queue"}
   },
   "shapes": {}
 }
