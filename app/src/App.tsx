@@ -1115,7 +1115,7 @@ export function App() {
       { label: strings.menu.playFullScreen, icon: "play", disabled: many, run: () => setPlayFile(file) },
       { label: strings.menu.askReview, icon: "comment", run: () => openChat(strings.prompts.review, files) },
       { label: strings.menu.focusView, icon: "focus", shortcut: "F", disabled: many, run: () => setFocusFile(file) },
-      { label: strings.menu.askAI, icon: "comment", shortcut: `${mod}J`, run: () => openChat(undefined, files) },
+      { label: strings.menu.askAI, aria: strings.menu.askAIAria, icon: "comment", shortcut: `${mod}J`, run: () => openChat(undefined, files) },
       ...(errors[file] || data?.missing.includes(file) ? [{ label: strings.menu.askFixErrors, icon: "warn" as IconName, run: () => askFix([file]) }] : []),
       { label: strings.menu.goToBoard, icon: "fit", shortcut: "⇧2", run: () => goTo(files) },
       "sep",
