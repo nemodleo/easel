@@ -5,7 +5,17 @@
 /* ---------- The setting card at the top of the AI tab ---------- */
 .req-panel .pp-scroll { gap: 0; }
 .req-mode, .req-list { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 8px 0 12px; }
-.req-list { margin: 0 -16px; padding: 8px 16px 12px; box-shadow: inset 0 1px 0 var(--line); }
+.req-list { margin: 0 calc(-1 * var(--card-pad, 16px)); padding: 8px var(--card-pad, 16px) 12px; box-shadow: inset 0 1px 0 var(--line); }
+/* Pane width: the requests first (no rule above them), the setting as one line at the foot that opens the setting card */
+.req-panel.is-compact .req-list { box-shadow: none; padding-top: 0; padding-bottom: 8px; }
+.req-mode-line { flex: none; display: flex; flex-direction: column; margin: 0 calc(-1 * var(--card-pad, 16px)); padding: 4px calc(var(--card-pad, 16px) - 8px); box-shadow: inset 0 1px 0 var(--line); }
+.req-line { height: 32px; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; font-weight: 400; text-align: left; }
+.req-line-k { flex: none; color: var(--muted); }
+.req-line-v { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.req-line .chev { flex: none; margin-left: auto; color: var(--muted); transition: transform var(--t-state); }
+.req-mode-line.is-open .req-line .chev { transform: rotate(180deg); }
+.req-dot.is-off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.req-mode.in-line { padding: 4px 8px 8px; }
 .req-h { margin: 0; min-height: 28px; display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text); }
 .req-h-side { margin-left: auto; font-weight: 400; color: var(--muted); }
 .req-note { margin: 0; font-size: 12px; line-height: 16px; color: var(--muted); overflow-wrap: anywhere; }
@@ -81,6 +91,19 @@
 .req-flag .spinner { width: 10px; height: 10px; border-width: 1.5px; color: var(--accent-text); }
 .overlay .pin.req-pin.is-taken { box-shadow: 0 0 0 2px var(--line-strong), 0 1px 4px rgba(0, 0, 0, 0.3); }
 .occ-tag.req-tag { box-shadow: inset 0 0 0 1px var(--line-strong); }
+/* On a narrow board label the tag keeps its icon and count and leaves out the words (still read by assistive tech); hover and selection
+   bring the words back, past the label's width if need be. The width is where the words would start to cut: 84 in Korean, 100 in English */
+.oc .board-label:has(.req-tag) { container: blabel / inline-size; }
+.req-tag-n { display: none; font-variant-numeric: tabular-nums; }
+.oc .board:is(:hover, .selected, .editing) .board-label .req-tag, .oc .board:is(:hover, .selected, .editing) .board-label .act-tags:has(.req-tag) { max-width: none; }
+@container blabel (max-width: 100px) {
+  :root:not([lang="ko"]) .oc .board:not(:hover, .selected, .editing) .req-tag .act-tag-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :root:not([lang="ko"]) .oc .board:not(:hover, .selected, .editing) .req-tag .req-tag-n { display: inline; }
+}
+@container blabel (max-width: 84px) {
+  :root[lang="ko"] .oc .board:not(:hover, .selected, .editing) .req-tag .act-tag-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :root[lang="ko"] .oc .board:not(:hover, .selected, .editing) .req-tag .req-tag-n { display: inline; }
+}
 /* The count on the AI button */
 .req-count { flex: none; min-width: 18px; height: 18px; margin-left: 2px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--panel); color: var(--text); font-size: 11px; line-height: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ask-ai.on .req-count { background: var(--text); color: var(--panel); }

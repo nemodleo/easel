@@ -2677,6 +2677,7 @@ export function App() {
               req={req}
               comments={comments}
               actions={reqActions}
+              compact={pane}
               onOpen={(c) => {
                 setSelected([c.file]);
                 setLocate([c.file]);

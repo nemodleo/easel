@@ -166,6 +166,26 @@ export function ModeCard({ req, inLine = false }: { req: RequestsApi; inLine?: b
   );
 }
 
+/** Pane width: the setting as one line ("Requests go to: your agent ⌄") that opens the setting card, the connected agents and the line
+ * to say. The AI tab is a list of requests first, not a settings page */
+function ModeLine({ req }: { req: RequestsApi }) {
+  const [open, setOpen] = useState(false);
+  const where = req.settings.mode === "host" ? S.hostShort : S.easelChatShort;
+  const n = req.agents.length;
+  return (
+    <section className={`req-mode-line ${open ? "is-open" : ""}`}>
+      <button className="req-line" aria-expanded={open} aria-controls="req-mode-more" title={S.connectedN(n)} onClick={() => setOpen((v) => !v)}>
+        <span className="req-line-k">{S.goesTo}</span>
+        <span className="req-line-v">{where}</span>
+        {req.host && <span className={`req-dot ${n ? "" : "is-off"}`} aria-hidden="true" />}
+        {req.host && <span className="sr-only">{S.connectedN(n)}</span>}
+        <Icon name="chevronDown" size={16} className="chev" />
+      </button>
+      {open && <ModeCard req={req} inLine />}
+    </section>
+  );
+}
+
 /** "For AI" (or "For Codex") next to the author */
 export const ForAiBadge = ({ c }: { c: Comment }) => (isReq(c) ? <span className="req-badge">{c.forAgent === true ? S.forAi : S.forAgent(String(c.forAgent))}</span> : null);
 
@@ -261,11 +281,16 @@ export function CommentFilter({ all, forAi, value, onChange }: { all: number; fo
 }
 
 /** "2 waiting for your agent" above a board (drawn first in its tag row) */
+/** On a narrow board label (a small board, zoomed out) it keeps its icon and count and leaves out the words, which come back on hover
+ * and selection; the words stay readable to assistive tech (requests.css) */
 export const WaitingTag = ({ n }: { n: number }) =>
   n > 0 ? (
     <span className="occ-tag req-tag" title={S.waitingTag(n)}>
       <Icon name="clock" size={16} />
       <span className="act-tag-text">{S.waitingTag(n)}</span>
+      <span className="req-tag-n" aria-hidden="true">
+        {n}
+      </span>
     </span>
   ) : null;
 
@@ -285,16 +310,17 @@ const whereOf = (c: Comment, title: string) => {
 };
 
 /** The AI tab in host mode: the setting card, then every For AI comment on all boards (open first, then today's finished) */
-export function RequestsPanel({ req, comments, actions, onOpen, chatBack }: { req: RequestsApi; comments: Comment[]; actions: StatusActions; onOpen: (c: Comment) => void; chatBack?: ReactNode }) {
+/** compact (pane width): the requests first, the line to say under the first waiting one only, the setting as one line at the foot */
+export function RequestsPanel({ req, comments, actions, onOpen, chatBack, compact = false }: { req: RequestsApi; comments: Comment[]; actions: StatusActions; onOpen: (c: Comment) => void; chatBack?: ReactNode; compact?: boolean }) {
   const today = new Date().toDateString();
   const list = comments
     .filter((c) => isReq(c) && (c.request!.state !== "done" || new Date(c.request!.doneAt ?? 0).toDateString() === today))
     .sort((x, y) => Number(y.request!.state !== "done") - Number(x.request!.state !== "done") || Date.parse(y.createdAt) - Date.parse(x.createdAt));
   return (
-    <div className="pp req-panel">
+    <div className={`pp req-panel ${compact ? "is-compact" : ""}`}>
       <div className="pp-scroll">
         {chatBack}
-        <ModeCard req={req} />
+        {!compact && <ModeCard req={req} />}
         {req.host && (
           <section className="req-list" aria-label={S.listTitle}>
             <h3 className="req-h">
@@ -333,6 +359,7 @@ export function RequestsPanel({ req, comments, actions, onOpen, chatBack }: { re
             )}
           </section>
         )}
+        {compact && <ModeLine req={req} />}
       </div>
     </div>
   );
