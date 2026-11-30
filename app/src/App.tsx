@@ -648,8 +648,8 @@ export function App() {
     if (clean) return { x: 0, y: 0, w: size.w, h: size.h };
     const x = !pane && leftOpen ? inset + 240 + inset : 0;
     const right = narrow ? size.w : size.w - inset - 288;
-    const y = narrow ? inset + 48 : 0;
-    const bottom = size.h - (narrow ? 64 : 68) - 36;
+    const y = narrow ? inset + barH : 0;
+    const bottom = size.h - ctxBottom - ctxH;
     return { x, y, w: right - x, h: bottom - y };
   };
   /** Centre a board point in the clear area (minimap jumps) */
@@ -2237,7 +2237,7 @@ export function App() {
     const view = sheetView ?? viewStore.get();
     const bottom = b ? view.y + (b.y + (r ? r.y + r.h : b.h)) * view.zoom + 4 : 0;
     // The chat needs its head, a few lines of thread and the composer: it keeps 480px when the window allows
-    return Math.round(clamp(bottom + 8, inset + 48 + inset, win.h - (rightTab === "chat" ? 480 : 280)));
+    return Math.round(clamp(bottom + 8, inset + barH + inset, win.h - (rightTab === "chat" ? 480 : 280)));
   })();
   const elSel = editFile && edit.state.selection?.file === editFile ? edit.state.selection : null;
   const checks = lintTarget && board.boards[lintTarget] && (
@@ -2554,8 +2554,8 @@ export function App() {
             <RequestComposer
               target={composer}
               win={win}
-              bottom={narrow ? 64 : 68}
-              room={narrow && !rest ? win.w - inset - 288 : win.w}
+              bottom={ctxBottom}
+              room={narrow && !rest ? win.w - inset - rightW : win.w}
               forAgent={req.settings.to}
               onSubmit={(text) => submitRequest(composer, text)}
               onCancel={() => setComposer(null)}
@@ -2563,8 +2563,8 @@ export function App() {
           ) : (
             <IntroCard
               win={win}
-              bottom={narrow ? 64 : 68}
-              room={narrow && !rest ? win.w - inset - 288 : win.w}
+              bottom={ctxBottom}
+              room={narrow && !rest ? win.w - inset - rightW : win.w}
               onSwitch={() => {
                 const t = intro!.target;
                 void req.save({ mode: "host", intro: true }).then(() => hostAsk(t));
@@ -2581,8 +2581,8 @@ export function App() {
           (etbOn && etbSel && !dockMenu ? (
             <ElementBar
               win={win}
-              bottom={narrow ? 64 : 68}
-              room={narrow && !rest ? win.w - inset - 288 : win.w}
+              bottom={ctxBottom}
+              room={narrow && !rest ? win.w - inset - rightW : win.w}
               selection={etbSel}
               inline={(() => {
                 const doc = frames.current.get(editFile!)?.contentDocument;

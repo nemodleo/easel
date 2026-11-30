@@ -70,7 +70,8 @@ test("narrow windows, left card collapsed: the map stays 8px under its header, a
   const page = await open(990, 940, { left: false });
   const b = await boxes(page);
   assertClear(b, "990×940 collapsed");
-  assert.deepEqual([b.nav.x, b.nav.y], [8, 64]);
+  // 8px under the resting header, which is 40 tall at pane width (the compact chrome)
+  assert.deepEqual([b.nav.x, b.nav.y], [8, 56]);
   assert.deepEqual(env.errors, []);
 });
 
@@ -93,7 +94,8 @@ test("wide windows: beside the dock where it leaves room, above the context line
     // The dock and the hint above it (the first-run hints can be wider than a folded dock) decide whether the column is clear
     const line = b.others.filter((o) => o.cls.includes("oc-dock") || o.cls.includes("canvas-hint"));
     const beside = line.every((o) => o.x >= 12 + 240 + 12);
-    assert.equal(h - (b.nav.y + b.nav.h), beside ? 12 : 68 + 36 + 8, `${w}×${h}: ${beside ? "on the bottom band" : "above the context line"}`);
+    // Above the context line: its foot 60 up at pane width (12 + the 40 dock + 8) and 32 tall, 68 and 36 wider
+    assert.equal(h - (b.nav.y + b.nav.h), beside ? 12 : w <= 1200 ? 60 + 32 + 8 : 68 + 36 + 8, `${w}×${h}: ${beside ? "on the bottom band" : "above the context line"}`);
   }
   assert.deepEqual(env.errors, []);
 });
