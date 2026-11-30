@@ -86,7 +86,8 @@ export function useActivity(canvas: string | null) {
 export type ActivityApi = ReturnType<typeof useActivity>;
 
 /** The tags above one board's title: who · when · how many changes; a faded one has been seen. lead: drawn first in the same row (who is on the board now) */
-export function BoardTags({ file, act, me, onOpen, lead }: { file: string; act: ActivityApi; me: string; onOpen: (file: string, key: string) => void; lead?: ReactNode }) {
+/** open: the key of this board's tag whose popover is open (the tag stays in full meanwhile) */
+export function BoardTags({ file, act, me, onOpen, lead, open }: { file: string; act: ActivityApi; me: string; onOpen: (file: string, key: string) => void; lead?: ReactNode; open?: string | null }) {
   const tags = act.tagsOf(file);
   if (!tags.length && !lead) return null;
   return (
@@ -101,6 +102,7 @@ export function BoardTags({ file, act, me, onOpen, lead }: { file: string; act: 
             data-tag={`${file}|${t.key}`}
             title={strings.activity.tagTitle(text)}
             aria-haspopup="dialog"
+            aria-expanded={open === t.key}
             onPointerDown={(e) => e.stopPropagation()}
             onDoubleClick={(e) => e.stopPropagation()}
             onClick={(e) => {

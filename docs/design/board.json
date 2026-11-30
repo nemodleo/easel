@@ -40,6 +40,10 @@
 
     "narrow-440.html": {"x":3720,"y":0,"w":440,"h":700,"title":"Phone width · 440"},
 
+    "pane-1000-korean.html": {"x":5080,"y":0,"w":1000,"h":900,"title":"Pane width · 1000 · Korean"},
+
+    "page-switcher-korean.html": {"x":6160,"y":0,"w":1000,"h":900,"title":"Page switcher · Korean"},
+
     "narrow-600.html": {"x":3040,"y":0,"w":600,"h":700,"title":"Narrow window · 600"},
 
     "new-board-menu.html": {"x":0,"y":11280,"w":1440,"h":900,"title":"New board · templates"},
@@ -77,6 +81,8 @@
     "board-groups.html",
     "narrow-600.html",
     "narrow-440.html",
+    "pane-1000-korean.html",
+    "page-switcher-korean.html",
     "ai-not-ready.html",
     "ai-run-failed.html",
     "share-export.html",

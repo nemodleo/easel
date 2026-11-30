@@ -33,11 +33,16 @@ import { ContextMenu, Dialog, snapWidths, useCentred, useDialog, useToast, type 
 import { elementsInside, elementUnder, kindLabel, useElementSelect } from "./useElementSelect";
 import type { Board, BoardItem, BoardResponse, LayoutGuide, Note, Shape, ShapeKind, Tool, View } from "./types";
 import { lang, LANGUAGES, setLang, strings } from "./strings";
+import { bumpHint, HINT_SESSION_MS, hintRetired, setHintsShown, useHintState } from "./hints";
 
 const DRAFT_SAVE_DELAY = 400;
 const mod = navigator.platform.includes("Mac") ? "⌘" : "Ctrl+";
 
-type Saved = { view?: View; page?: string | null; left?: boolean; minimap?: boolean };
+/** left: the left card at wide windows (localStorage and this tab); leftPane: at pane widths, this tab only (sessionStorage) */
+type Saved = { view?: View; page?: string | null; left?: boolean; leftPane?: boolean; minimap?: boolean };
+/** Pane width (1200 or less): Easel in the browser pane beside an agent's chat (about 990 next to a 1440 laptop's chat, up to 1200
+ * on a larger screen). The left card rests as its header and opens over the canvas, the shapes fold into one button */
+export const PANE_MAX = 1200;
 const stateKey = (title: string) => `design-canvas:${title}`;
 /** This tab's own copy comes first: localStorage is shared by every tab, so a reload would otherwise land on the view another tab
  * (another window size) saved last, often an empty area */
@@ -120,6 +125,13 @@ export function App() {
   const narrow = win.w <= 1000;
   /** Phone width (480 or less): the canvas tools fold into one button and the inspector opens as a sheet from the foot */
   const phone = win.w <= 480;
+  /** Pane width (PANE_MAX): the left card rests as its header and, opened, lies over the canvas until a pick, Esc or a canvas click */
+  const pane = win.w <= PANE_MAX;
+  /** The left card as last set at a wide window: what localStorage keeps, and what comes back when the window widens again */
+  const wideLeft = useRef(true);
+  /** Clean view (⇧⌘\ or View): every card, the dock and the context line step away; Esc, the same key or the handle bring them back */
+  const [clean, setClean] = useState(false);
+  const hints = useHintState();
   const [minimapOpen, setMinimapOpen] = useState(true);
   /** Narrow windows: the minimap is off unless switched on in View (it then floats under the left card) */
   const [mapNarrow, setMapNarrow] = useState(false);
@@ -136,6 +148,12 @@ export function App() {
   }, [leftEl, win.w, win.h]);
   /** The hint's height in the context line: 36 like the element toolbar, taller where the first-run hints stack */
   const [hintH, setHintH] = useState(0);
+  /** The hint's width: the first-run hints can reach past the folded dock into the left column (the navigation card then rises) */
+  const [hintW, setHintW] = useState(0);
+  const onHintSize = useCallback((h: number, w: number) => {
+    setHintH(h);
+    setHintW(w);
+  }, []);
   const [dockW, setDockW] = useState(0);
   useLayoutEffect(() => {
     const w = document.querySelector<HTMLElement>(".oc .oc-dock")?.offsetWidth ?? 0;
@@ -144,9 +162,11 @@ export function App() {
   const [menu, setMenu] = useState<MenuState>(null);
   const [hist, setHist] = useState({ canUndo: false, canRedo: false, undo: [] as string[], redo: [] as string[] });
   /** reloadKeys: bumped to reload a board's iframe. versions: bumped whenever a board's file changed, reloaded or patched in place
-   *  (what is derived from its content: thumbnail, layers, lint, tweaks) */
+   *  (what is derived from its content: layers, lint, tweaks; the thumbnail follows the server's stamps below) */
   const [reloadKeys, setReloadKeys] = useState<Record<string, number>>({});
   const [versions, setVersions] = useState<Record<string, number>>({});
+  /** Each board's render stamp from the server (the board list, then file-changed events): its thumbnail's URL carries it */
+  const [stamps, setStamps] = useState<Record<string, string>>({});
   const bump = (f: string) => (k: Record<string, number>) => ({ ...k, [f]: (k[f] ?? 0) + 1 });
   /** The app's own edits shown in place, and the watcher's echoes they make (livePatch.ts) */
   const echo = useRef(createEcho()).current;
@@ -276,6 +296,7 @@ export function App() {
     try {
       const d = await api.board();
       setData(d);
+      setStamps(d.stamps ?? {});
       setBoard((prev) => keepUnchanged(prev, d.board));
       setError(null);
     } catch (e) {
@@ -304,7 +325,11 @@ export function App() {
     snapWidths(leftTabsRef.current);
     snapWidths(rightTabsRef.current);
     snapWidths(rheadRef.current);
+    // The resting inspector's width: in a narrow window the resting left card stops 8px short of it (see leftRoom)
+    const w = rheadRef.current?.closest<HTMLElement>(".oc-right.is-rest")?.offsetWidth ?? 0;
+    if (w !== restRightW) setRestRightW(w);
   });
+  const [restRightW, setRestRightW] = useState(0);
 
   useEffect(() => {
     void load();
@@ -418,6 +443,7 @@ export function App() {
         return;
       }
       const before = el.innerText ?? "";
+      bumpHint("edits");
       setTyping(file);
       const ownEditable = el.getAttribute("contenteditable");
       el.contentEditable = "true";
@@ -568,6 +594,7 @@ export function App() {
       connectEvents((e: ServerEvent) => {
         if (e.type === "file-changed") {
           setVersions(bump(e.file));
+          if (e.stamp) setStamps((s) => (s[e.file] === e.stamp ? s : { ...s, [e.file]: e.stamp! }));
           if (e.kind !== "change") {
             echo.reset(e.file);
             setReloadKeys(bump(e.file));
@@ -578,6 +605,7 @@ export function App() {
           act.reload();
         } else if (e.type === "comments-changed") void loadComments();
         else if (e.type === "history-changed") {
+          void loadComments(); // a done request's Undo the change follows the history (undone, or gone)
           void loadHistory();
           act.reload();
         }
@@ -610,7 +638,8 @@ export function App() {
    * context line (x 264 to 1140 at 1440 wide with both cards). The inspector's column counts even at rest: its header stands at the top */
   const clearArea = (): Rect => {
     const inset = narrow ? 8 : 12;
-    const x = !narrow && leftOpen ? inset + 240 + inset : 0;
+    if (clean) return { x: 0, y: 0, w: size.w, h: size.h };
+    const x = !pane && leftOpen ? inset + 240 + inset : 0;
     const right = narrow ? size.w : size.w - inset - 288;
     const y = narrow ? inset + 48 : 0;
     const bottom = size.h - (narrow ? 64 : 68) - 36;
@@ -627,7 +656,9 @@ export function App() {
     if (restored.current || !board || !canvasSize) return;
     restored.current = true;
     const s = loadSaved(board.title);
-    if (window.innerWidth < 1000) setLeftOpen(false);
+    if (s.left != null) wideLeft.current = s.left;
+    // Pane widths start with the card at rest, whatever a wide window saved; a choice made at pane width lasts for this tab only
+    if (window.innerWidth <= PANE_MAX) setLeftOpen(s.leftPane ?? false);
     else if (s.left != null) setLeftOpen(s.left);
     if (s.minimap != null) setMinimapOpen(s.minimap);
     const launch = board.launch;
@@ -657,9 +688,9 @@ export function App() {
       if (!restored.current) return;
       t = window.setTimeout(() => {
         try {
-          const saved = JSON.stringify({ view: viewStore.get(), page: currentPage, left: narrow ? undefined : leftOpen, minimap: minimapOpen } satisfies Saved);
-          localStorage.setItem(stateKey(board.title), saved);
-          sessionStorage.setItem(stateKey(board.title), saved);
+          const saved = { view: viewStore.get(), page: currentPage, left: pane ? wideLeft.current : leftOpen, minimap: minimapOpen } satisfies Saved;
+          localStorage.setItem(stateKey(board.title), JSON.stringify(saved));
+          sessionStorage.setItem(stateKey(board.title), JSON.stringify({ ...saved, leftPane: pane ? leftOpen : undefined } satisfies Saved));
         } catch {
           /* Failing to save does not affect behavior */
         }
@@ -671,7 +702,18 @@ export function App() {
       off();
       window.clearTimeout(t);
     };
-  }, [currentPage, leftOpen, minimapOpen, board?.title]);
+  }, [currentPage, leftOpen, minimapOpen, board?.title, pane]);
+  // Crossing PANE_MAX (the pane beside the chat dragged wider or narrower): the card rests at pane width and comes back as it was
+  // at wide widths; at wide widths every change of it is the one remembered
+  const prevPane = useRef(pane);
+  useEffect(() => {
+    if (prevPane.current !== pane) {
+      prevPane.current = pane;
+      if (restored.current) setLeftOpen(pane ? false : wideLeft.current);
+      return;
+    }
+    if (!pane && restored.current) wideLeft.current = leftOpen;
+  }, [pane, leftOpen]);
 
   // Report canvas state to the server (mode, page, visibleArtboards, selectedArtboards, dirty for MCP get_selection)
   useEffect(() => {
@@ -942,6 +984,7 @@ export function App() {
       const r = c.request;
       const f = r?.changed?.[0];
       if (!r || !f) return null;
+      if (r.steps?.length && r.undo !== "ready") return null;
       if (r.steps?.length)
         return () =>
           void api
@@ -1222,7 +1265,7 @@ export function App() {
       { label: strings.menu.playFullScreen, icon: "play", disabled: many, run: () => setPlayFile(file) },
       { label: strings.menu.askReview, icon: "comment", run: () => askAi(boardTarget(file, "review", strings.prompts.review, files), () => openChat(strings.prompts.review, files)) },
       { label: strings.menu.focusView, icon: "focus", shortcut: "F", disabled: many, run: () => setFocusFile(file) },
-      { label: strings.menu.askAI, icon: "comment", shortcut: `${mod}J`, run: () => askAi(boardTarget(file, "board", undefined, files), () => openChat(undefined, files)) },
+      { label: strings.menu.askAI, aria: strings.menu.askAIAria, icon: "comment", shortcut: `${mod}J`, run: () => askAi(boardTarget(file, "board", undefined, files), () => openChat(undefined, files)) },
       ...(errors[file] || data?.missing.includes(file) ? [{ label: strings.menu.askFixErrors, icon: "warn" as IconName, run: () => askFix([file]) }] : []),
       { label: strings.menu.goToBoard, icon: "fit", shortcut: "⇧2", run: () => goTo(files) },
       "sep",
@@ -1369,6 +1412,21 @@ export function App() {
   useEffect(() => {
     if (narrow && rightOpen) setLeftOpen(false);
   }, [narrow, rightOpen]);
+  const toggleClean = () => {
+    setAnnounce(clean ? strings.app.cleanOff : strings.app.cleanOn);
+    setClean(!clean);
+  };
+  // A session in which the everyday hint was on screen for a while counts toward putting it away (hints.ts)
+  const hintSessionDone = useRef(false);
+  const everydayHint = !hintRetired(hints) && !firstRunHint && tool === "select" && !editFile && !clean;
+  useEffect(() => {
+    if (!everydayHint || hintSessionDone.current) return;
+    const t = window.setTimeout(() => {
+      hintSessionDone.current = true;
+      bumpHint("sessions");
+    }, HINT_SESSION_MS);
+    return () => window.clearTimeout(t);
+  }, [everydayHint]);
   const toggleUi = () => {
     const hide = leftOpen || rightOpen;
     setLeftOpen(!hide);
@@ -1426,6 +1484,7 @@ export function App() {
       return void edit.select(cur.includes(hit.path) ? cur.filter((x) => x !== hit.path) : [...cur, hit.path]);
     }
     pickElement(f, [hit.path]);
+    if (!how.double) bumpHint("picks");
     if (how.double) onTextEdit(f, hit.el as HTMLElement, hit.path);
   };
   pickAtRef.current = pickAt;
@@ -1492,7 +1551,7 @@ export function App() {
       title: strings.toolbar.canvasTools,
       items: TOOLS.slice(0, 5).map((t) => ({ label: t.label, icon: t.icon, shortcut: t.key, check: tool === t.id, run: () => setTool(t.id) })),
     });
-  /** Under 900px the shapes fold into one button; Insert image stays in its menu */
+  /** At pane width the shapes fold into one button; Insert image stays in its menu */
   const shapesMenu = (at: { clientX: number; clientY: number }) =>
     setMenu({
       x: at.clientX,
@@ -1527,6 +1586,8 @@ export function App() {
         { label: strings.toolbar.guides, icon: "grid", shortcut: "⌃G", check: guidesOn, run: () => setGuidesOn((v) => !v) },
         { label: strings.toolbar.minimap, icon: "map", shortcut: "M", check: narrow ? mapNarrow : minimapOpen, run: toggleMinimap },
         { label: strings.toolbar.leftPanel, icon: "panel", shortcut: `${mod}\\`, check: leftOpen, run: () => setLeftOpen((v) => !v) },
+        { label: strings.toolbar.cleanView, icon: "eye", shortcut: `⇧${mod}\\`, check: clean, run: toggleClean },
+        { label: strings.toolbar.canvasHints, icon: "info", check: !hintRetired(hints), run: () => setHintsShown(hintRetired(hints)) },
         "sep",
         { label: strings.toolbar.appearance(theme), icon: theme === "system" ? "system" : theme === "light" ? "sun" : "moon", run: () => setTheme((t) => (t === "system" ? "light" : t === "light" ? "dark" : "system")) },
         ...(themeNames.length > 1
@@ -1553,6 +1614,28 @@ export function App() {
       items: [
         { label: strings.boardList.search, icon: "search", shortcut: "⌘K", run: () => { setLeftTab("boards"); setLeftOpen(true); setTimeout(() => searchRef.current?.focus(), 0); } },
         { label: strings.toolbar.snapshot, icon: "layers", run: () => void snapshotMenu(at) },
+        // A canvas still on one page: the switcher is not there yet, so New page starts here
+        ...(pages.length ? [] : ["sep" as const, { label: strings.boardList.newPage, icon: "plus" as IconName, run: () => void addPage() }]),
+      ],
+    });
+  /** The page switcher in the left card's header: every page in order (the current one checked, each with its ⋯ for the page menu),
+   *  then New page. The list in the open card is the same pages, with drag-reorder */
+  const pagesMenu = (at: { clientX: number; clientY: number }) =>
+    setMenu({
+      x: at.clientX,
+      y: at.clientY,
+      title: strings.boardList.pages,
+      className: "pages-menu",
+      items: [
+        ...pages.map((pg) => ({
+          label: pg.name,
+          tip: pg.name,
+          check: pg.id === currentPage,
+          run: () => setPage(pg.id),
+          more: { label: strings.boardList.pageMore(pg.name), open: (a: { clientX: number; clientY: number }) => pageMenu(pg.id, a) },
+        })),
+        "sep" as const,
+        { label: strings.boardList.newPage, icon: "plus" as IconName, disabled: pages.length >= 40, run: () => void addPage() },
       ],
     });
   /** Boards that cannot be read: jump to one, ask the AI to fix them, or clean up missing files */
@@ -1784,6 +1867,7 @@ export function App() {
     if (cmd && e.key === "1") return run(fitAll);
     if (cmd && (e.key === "=" || e.key === "+")) return run(() => zoomBy(2));
     if (cmd && e.key === "-") return run(() => zoomBy(1 / 2));
+    if (cmd && e.shiftKey && e.code === "Backslash") return run(() => toggleClean());
     if (cmd && e.key === "\\") return run(() => toggleUi());
     if (e.ctrlKey && !e.metaKey && k === "g") return run(() => setGuidesOn((v) => !v));
     if (cmd && k === "g" && editFile && edit.state.paths.length >= 2) return run(() => void wrapSelected("flex"));
@@ -1791,7 +1875,10 @@ export function App() {
     if (e.shiftKey && e.code === "Digit1") return run(fitAll);
     if (e.shiftKey && e.code === "Digit2") return run(() => goTo(selected));
     if (e.key === "Escape") {
+      if (clean) return run(() => toggleClean());
       if (inlinePlay) return run(() => stopInline());
+      // At pane width the open left card lies over the canvas: Esc puts it away first
+      if (pane && leftOpen) return run(() => setLeftOpen(false));
       // Esc lets go of the element (the board stays selected), the next Esc of the board
       if (editFile) return run(() => setEditFile(null));
       if (tool !== "select") return run(() => setTool("select"));
@@ -2004,7 +2091,7 @@ export function App() {
   const overBand = (narrow ? 64 : 68) + Math.max(36, hintH) + 8;
   /** Wide: on the bottom band beside the dock; where the dock reaches into the column (1001 to about 1240 wide) it rises above the
    * context line instead. Its map stays only while that leaves room under the left card's header */
-  const navLift = !narrow && dockW > 0 && Math.max(8, (win.w - dockW) / 2) < column;
+  const navLift = !narrow && dockW > 0 && Math.max(8, (win.w - Math.max(dockW, hintW)) / 2) < column;
   const navBottom = navLift ? overBand : 12;
   const navMap = minimapOpen && rects.length > 0 && win.h - navBottom - 160 >= inset + 48 + inset;
   /** Narrow: the map alone, 8px under the left card (its header, or the open list), above the context line. It gives way to an open
@@ -2016,6 +2103,8 @@ export function App() {
    * windows with the map on, above the map and the context line) */
   const leftMax = Math.max(48, win.h - inset - (narrow ? (narrowMap ? 8 + 112 + overBand : 8 + 48 + 8) : 12 + 160 + navBottom));
   const leftCls = `oc-card oc-left ${leftOpen ? "" : "is-collapsed"} ${leftOpen && leftTab !== "boards" ? "is-tall" : ""}`;
+  /** Room for the resting left card beside the resting inspector (both are headers along the top): under about 420 the two would meet */
+  const leftRoom = !leftOpen && restRightW > 0 ? Math.min(240, win.w - inset * 2 - 8 - restRightW) : 240;
   const leftHeader = (
     <>
       <div className="oc-head">
@@ -2031,6 +2120,21 @@ export function App() {
           <strong className="app-title">{board.title}</strong>
           <Icon name="chevronDown" size={16} />
         </button>
+        {pages.length > 0 && (
+          <button
+            className="oc-page"
+            title={pages.find((p) => p.id === currentPage)?.name}
+            aria-haspopup="menu"
+            aria-label={strings.boardList.pageSwitch(pages.find((p) => p.id === currentPage)?.name ?? "")}
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              pagesMenu({ clientX: r.left, clientY: r.bottom + 8 });
+            }}
+          >
+            <span className="oc-page-name">{pages.find((p) => p.id === currentPage)?.name}</span>
+            <Icon name="chevronDown" size={16} />
+          </button>
+        )}
         <button className={`icon-btn oc-ib ${leftOpen ? "on" : ""}`} aria-label={strings.toolbar.leftPanel} aria-pressed={leftOpen} title={strings.toolbar.leftPanelTitle(mod)} onClick={() => setLeftOpen((v) => !v)}>
           <Icon name="panel" />
         </button>
@@ -2053,7 +2157,9 @@ export function App() {
   const etbOn = !!editFile && !!board.boards[editFile] && !!etbSel && etbSel.file === editFile && edit.state.paths.length === 1 && !typing && tool === "select" && inlinePlay !== editFile;
   /** A menu from the dock (History, New board, tools, shapes) takes the slot above the dock: the context line is empty meanwhile */
   const dockMenu = histOpen || !!menu?.up;
-  const hintOn = !etbOn && tool === "select" && !typing && !dockMenu && !(one && inlinePlay === one);
+  /** The first-run hint stays as before; the everyday hint only until it has been learned (hints.ts) */
+  const firstHint = firstRunHint && visibleBoards.length > 0;
+  const hintOn = !etbOn && tool === "select" && !typing && !dockMenu && !(one && inlinePlay === one) && (firstHint || !hintRetired(hints));
   /** The sheet's top: 8px under the selection's handles, so what you picked stays in view above it */
   const sheetTop = (() => {
     if (!sheet) return 0;
@@ -2090,7 +2196,7 @@ export function App() {
   );
 
   return (
-    <div className={`app oc ${narrow ? "oc-n" : ""} ${win.w <= 760 ? "narrow" : ""} ${phone ? "oc-phone" : ""}`}>
+    <div className={`app oc ${narrow ? "oc-n" : ""} ${pane ? "oc-pane" : ""} ${win.w <= 760 ? "narrow" : ""} ${phone ? "oc-phone" : ""} ${clean ? "oc-clean" : ""}`}>
       {leftOpen && leftTab === "tokens" ? (
         <aside ref={setLeftEl} className={leftCls} style={{ maxHeight: leftMax }} aria-label={strings.app.tokensAside}>
           {leftHeader}
@@ -2102,7 +2208,7 @@ export function App() {
           <AssetGrid version={assetsVersion} onError={(m) => toast({ tone: "error", text: m })} onUploaded={(a) => toast({ tone: "ok", text: strings.toast.uploaded(a.map((x) => x.name).join(", ")) })} />
         </aside>
       ) : !leftOpen ? (
-        <aside ref={setLeftEl} className={leftCls} aria-label={strings.boardList.aria}>
+        <aside ref={setLeftEl} className={leftCls} style={leftRoom < 240 ? { width: leftRoom } : undefined} aria-label={strings.boardList.aria}>
           {leftHeader}
         </aside>
       ) : (
@@ -2126,7 +2232,7 @@ export function App() {
               if (pages.length && b && (b.page ?? pages[0].id) !== currentPage) setPage(b.page ?? pages[0].id);
               select([f], add ? "toggle" : "replace");
               if (!add) goTo([f]);
-              if (narrow && !add) setLeftOpen(false);
+              if (pane && !add) setLeftOpen(false);
             }}
             onGroupRename={(key) => void renameGroup(key)}
             onGroupMenu={(key, files, at) =>
@@ -2166,6 +2272,8 @@ export function App() {
       )}
         <div
           className="canvas-wrap"
+          // At pane width the open left card lies over the canvas: a press on the canvas puts it away
+          onPointerDownCapture={() => pane && leftOpen && setLeftOpen(false)}
           onDragOver={(e) => {
             if (Array.from(e.dataTransfer.items).some((i) => i.kind === "file")) e.preventDefault();
           }}
@@ -2191,7 +2299,7 @@ export function App() {
             selectedNotes={selectedNotes}
             editFile={editFile}
             reloadKeys={reloadKeys}
-            versions={versions}
+            stamps={stamps}
             onSelect={select}
             onSelectNote={(id, add) => {
               if (!id) return setSelectedNotes([]);
@@ -2284,14 +2392,15 @@ export function App() {
               const waiting = req.host ? waitingOn(comments, f) : 0;
               if (!tags.length && !occ[f]?.length && !waiting) return null;
               // The same tags as last time give the same element, so the board does not render again
-              const sig = JSON.stringify([occ[f], me, waiting, tags.map((t) => [t.key, t.by, t.person, t.outside, t.count, t.newBoard, strings.activity.ago(act.now - t.at), act.stateOf(t)])]);
+              const open = tagPop?.file === f ? tagPop.key : null;
+              const sig = JSON.stringify([occ[f], me, open, waiting, tags.map((t) => [t.key, t.by, t.person, t.outside, t.count, t.newBoard, strings.activity.ago(act.now - t.at), act.stateOf(t)])]);
               const lead = waiting || occ[f]?.length ? (
                 <>
                   <WaitingTag n={waiting} />
                   {occ[f]?.length ? <OccTags list={occ[f]} /> : null}
                 </>
               ) : null;
-              return boardNodes(`tags:${f}`, sig, () => <BoardTags file={f} act={act} me={me} onOpen={openTagStable} lead={lead} />);
+              return boardNodes(`tags:${f}`, sig, () => <BoardTags file={f} act={act} me={me} onOpen={openTagStable} open={open} lead={lead} />);
             }}
             renderBoardButtons={(f, compact) => {
               const g = choiceGroup(board, f);
@@ -2373,7 +2482,7 @@ export function App() {
               target={composer}
               win={win}
               bottom={narrow ? 64 : 68}
-              rightEdge={rest ? win.w : win.w - (narrow ? 8 : 12) - (document.querySelector<HTMLElement>(".oc-right")?.offsetWidth ?? 288)}
+              room={narrow && !rest ? win.w - inset - 288 : win.w}
               forAgent={req.settings.to}
               onSubmit={(text) => submitRequest(composer, text)}
               onCancel={() => setComposer(null)}
@@ -2382,7 +2491,7 @@ export function App() {
             <IntroCard
               win={win}
               bottom={narrow ? 64 : 68}
-              rightEdge={rest ? win.w : win.w - (narrow ? 8 : 12) - (document.querySelector<HTMLElement>(".oc-right")?.offsetWidth ?? 288)}
+              room={narrow && !rest ? win.w - inset - 288 : win.w}
               onSwitch={() => {
                 const t = intro!.target;
                 void req.save({ mode: "host", intro: true }).then(() => hostAsk(t));
@@ -2400,6 +2509,7 @@ export function App() {
             <ElementBar
               win={win}
               bottom={narrow ? 64 : 68}
+              room={narrow && !rest ? win.w - inset - 288 : win.w}
               selection={etbSel}
               inline={(() => {
                 const doc = frames.current.get(editFile!)?.contentDocument;
@@ -2417,7 +2527,7 @@ export function App() {
               }}
             />
           ) : (
-            hintOn && <CanvasHint win={win} first={firstRunHint && visibleBoards.length > 0} onHeight={setHintH} />
+            hintOn && <CanvasHint win={win} first={firstHint} onSize={onHintSize} />
           ))}
         {!narrow && (
           <nav className={`oc-card oc-nav ${navMap ? "" : "is-collapsed"}`} style={navLift ? { bottom: navBottom } : undefined} aria-label={strings.app.navigation}>
@@ -2722,8 +2832,9 @@ export function App() {
           tool={tool}
           setTool={setTool}
           phone={phone}
-          foldShapes={win.w <= 900}
+          foldShapes={pane}
           win={win}
+          room={narrow && !rest ? win.w - inset - 288 : win.w}
           hist={hist}
           histOpen={histOpen}
           caretRef={caretRef}
@@ -2759,6 +2870,11 @@ export function App() {
         />
       )}
       <AssetPicker open={!!picker} version={assetsVersion} onClose={() => setPicker(null)} onPick={(a) => picker?.(a)} onError={(m) => toast({ tone: "error", text: m })} />
+      {clean && (
+        <button className="icon-btn calm-handle" aria-label={strings.toolbar.showTools} title={strings.toolbar.showToolsTitle(mod)} onClick={toggleClean}>
+          <Icon name="eye" size={16} />
+        </button>
+      )}
       <div className="sr-only" role="status" aria-live="polite">
         {announce}
       </div>
@@ -2849,16 +2965,16 @@ function ZoomRow(p: { zoom: number; onZoom: (k: number) => void; onZoom100: () =
 
 /** The hint in the context line when no element toolbar is there (decision a). On the first run it carries both first-run hints,
  * split by a hairline, as wide as the dock under it; where one line does not fit the window they stack (the slot grows upward) */
-function CanvasHint({ win, first, onHeight }: { win: { w: number; h: number }; first: boolean; onHeight?: (h: number) => void }) {
+function CanvasHint({ win, first, onSize }: { win: { w: number; h: number }; first: boolean; onSize?: (h: number, w: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [stacked, setStacked] = useState(false);
   const [dockW, setDockW] = useState(0);
   useLayoutEffect(() => setStacked(false), [win.w, first]);
   // Its height, for the cards that keep above the context line (0 once it is gone)
   useLayoutEffect(() => {
-    if (ref.current) onHeight?.(ref.current.offsetHeight);
+    if (ref.current) onSize?.(ref.current.offsetHeight, ref.current.offsetWidth);
   });
-  useEffect(() => () => onHeight?.(0), []);
+  useEffect(() => () => onSize?.(0, 0), []);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!first || !el) return;
@@ -2896,13 +3012,16 @@ function CanvasHint({ win, first, onHeight }: { win: { w: number; h: number }; f
 }
 
 /** The dock at the bottom centre: New board, the canvas tools, the shapes, Undo · History · Redo. Folds as the window narrows:
- * shapes into one button below 900, the canvas tools into one below 480 (Shapes stays), New board's label away below 480 */
+ * shapes (and Insert image) into one button at pane width (PANE_MAX, 1200 or less), the canvas tools into one below 480 (Shapes
+ * stays), New board's label away below 480 */
 function Dock(p: {
   tool: Tool;
   setTool: (t: Tool) => void;
   phone: boolean;
   foldShapes: boolean;
   win: { w: number; h: number };
+  /** Narrow windows: where the open inspector begins (the dock keeps left of it) */
+  room: number;
   hist: { canUndo: boolean; canRedo: boolean; undo: string[]; redo: string[] };
   histOpen: boolean;
   caretRef: React.RefObject<HTMLButtonElement | null>;
@@ -2915,7 +3034,7 @@ function Dock(p: {
   onHistory: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const left = useCentred(ref, p.win.w);
+  const left = useCentred(ref, p.win.w, p.room);
   const tool = (t: (typeof TOOLS)[number], title: string) => (
     <button key={t.id} role="radio" aria-checked={p.tool === t.id} aria-label={strings.toolbar.tool(t.label, t.key)} title={title} className={`icon-btn tool ${p.tool === t.id ? "on" : ""}`} onClick={() => p.setTool(t.id)}>
       <Icon name={t.icon} />

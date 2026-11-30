@@ -222,7 +222,7 @@ Screenshots, thumbnails and PDF/PNG export share one headless Chromium, started 
 | To do this | How |
 | --- | --- |
 | Pan and zoom | Drag empty space, Space, or Hand (H); trackpad scroll; ⌘+wheel or pinch (4–400%). ⇧1 Fit all, ⇧2 selection, ⌘0 Zoom to 100%, Minimap (M) |
-| Find | Left "Boards" tab: ⌘K search and list; pages (drag to reorder; right-click to rename, delete, or set the launch page) |
+| Find | Left "Boards" tab: ⌘K search and list; pages (drag to reorder; right-click to rename, delete, or set the launch page). The current page also shows after the project name at the top of the left card, even with the card folded: click it for every page (⋯ or → on a row for that page's menu) and New page; a canvas still on one page has New page in the project menu |
 | Boards | Draw with the board tool (B), use a "New board" template (Blank · Watch, Mobile, Tablet and Desktop screens · Document · Email), or drop an HTML file on the canvas. Duplicate ⌘D, rename F2 (renaming the file offers to update references), Delete (confirm, trash, undo), Bring to front / Send to back ⌘] ⌘[, Export PNG (right-click: downloads `<file>.png` at 2×, needs Playwright's Chromium) |
 | Multiple items | Drag on empty space to marquee-select or use Shift; move together (snap guides, Alt to disable); arrow keys 1, Shift 10, Option 100 |
 | Board options | Right "Properties": position, size, Radius, No frame, Show Play button (a dot, and the label's ▶ stays visible at rest; not needed to play), Stretch to window, Open as launch screen, Layout guides (Columns · Rows · Grid, up to 6, ⌃G), Adjustable values |
@@ -242,7 +242,9 @@ Screenshots, thumbnails and PDF/PNG export share one headless Chromium, started 
 | AI permissions | When Claude Code wants to run a command or edit outside what it may, the chat shows the exact request: Allow once, Always allow (that tool, or a command's first two words, until Easel restarts; never for file edits, for commands with `;` `&&` `\|` `>` and the like, or for `sh -c`-style wrappers), or Deny |
 | Undo an AI run | Each run that changed files ends with the boards it changed and added: Undo this run (one step, ⌘Z brings it back; asks first if you changed one of them since), Redo, Compare before and after. After a restart: Restore the copy from before this run (the newest 10 are kept) |
 | Custom agent | Agent menu › Custom command…: a name and a command with `{prompt}`, e.g. `aider --message {prompt} --yes`. Saved in `~/.easel/agents.json` (not in the project), run without a shell, output shown as plain text |
-| Screen | F6 to move between regions, Tab to move between boards, ⌘\\ to fold both cards away and back, Appearance (System · Light · Dark) |
+| Screen | F6 to move between regions, Tab to move between boards, ⌘\\ to fold both cards away and back, ⇧⌘\\ or View › Clean view for the canvas alone (Esc, the same key or the small handle at the bottom right bring the tools back), Appearance (System · Light · Dark) |
+| Pane width | At 1200 wide or less (the browser pane beside an agent's chat) the left card rests as its header; opened, it lies over the canvas and steps away when you pick a board from it, press Esc or press on the canvas. Opening it there lasts for that tab; the choice made in a wide window is the one remembered. The shapes and Insert image sit behind one Shapes button that shows the tool in use (R, O, L, A, P still pick them) |
+| Labels and hints | At rest a board's label is its title in grey; a change by someone else is a dot after it. Point at the board, select it or tab into its label for the file name and the full tag ("Outside Easel · 11m · 2 changes"); who is editing right now, forks and Use this one always show in full. The hint above the dock goes once you have clicked an element and edited text twice each (or after three sessions); View › Canvas hints brings it back |
 
 </details>
 
