@@ -7,247 +7,978 @@
 <title>Phone width · 440</title>
 <link rel="stylesheet" href="../assets/easel.css">
 <style>
-/* Drawn from the running app (direction A) on 2026-11-15: its own markup and classes, still. Board contents are the demo project's screens. */
+/* Drawn from the running app on 2026-12-01 (Claude Design parity, batch 1): the app bar outside the canvas (project title menu; Comments, AI, Share), the top-left card (left panel, page count and page, Canvas / Prototype), the top-right card (play, panel toggle, zoom percent), the dock 40 tall with 32 px buttons, the minimap at the bottom left. Board contents: the Intercut demo. */
 html,body,#root{width:440px;height:700px}
 .app *{transition:none!important}
 </style>
 </head>
-<body class="">
-<div id="root"><div class="app oc oc-n narrow oc-phone"><aside class="oc-card oc-left is-collapsed " aria-label="Pages and boards"><div class="oc-head"><button class="oc-project" title="/var/folders/rk/9bfqd3tj0fx1b4bl91k0n15c0000gn/T/demo" aria-haspopup="menu"><strong class="app-title">Tidy — habit tracker</strong><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button><button class="icon-btn oc-ib " aria-label="Left panel" aria-pressed="false" title="Left panel (⌘\)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 3.5H15A0.5 0.5 0 0 1 15.5 4V14A0.5 0.5 0 0 1 15 14.5H3A0.5 0.5 0 0 1 2.5 14V4A0.5 0.5 0 0 1 3 3.5ZM6.5 3.5V14.5"></path></svg></button></div></aside><div class="canvas-wrap"><div class="canvas tool-select" role="application" aria-label="Design canvas"><div class="world" style="transform: translate(40px, 140px) scale(0.5);"><div class="note note-title  " data-note="n1" style="left: 0px; top: -260px; max-width: 2400px;"><div class="note-text" contenteditable="false" style="font-size: 72px; font-weight: 700;">Tidy — habit tracker</div></div><div class="note note-sticky  " data-note="n2" style="left: 2350px; top: 0px; width: 360px; background: rgb(255, 241, 168);"><div class="note-text" contenteditable="false" style="font-size: 22px; font-weight: 400;">Check-in should be one tap from Today.
-Keep the streak visible.</div></div><div class="note note-sticky  " data-note="n3" style="left: 2350px; top: 300px; width: 360px; background: rgb(210, 228, 255);"><div class="note-text" contenteditable="false" style="font-size: 22px; font-weight: 400;">Stats: compare with last week, not with other people.</div></div><div class="note note-title  " data-note="n4" style="left: 0px; top: 880px; max-width: 2400px;"><div class="note-text" contenteditable="false" style="font-size: 48px; font-weight: 700;">Onboarding &amp; marketing</div></div><div class="board     interactive " data-file="home.html" role="group" aria-label="Board Today" style="left: 0px; top: 0px; width: 390px; height: 844px;"><div class="board-label  " title="Today · home.html" style="transform: scale(2); width: 195px;"><span class="lab-row"><span class="dot" aria-label="Marked as playable"></span><span class="board-title">Today</span><span class="board-file">home.html</span><span class="board-btns "><button class="icon-btn sm board-play always " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" style="border-radius: 36px;"><iframe title="Today" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
+<body class="light">
+<div id="root"><header class="oc-appbar is-narrow is-tight" aria-label="Project"><button class="oc-project" title="/var/folders/rk/9bfqd3tj0fx1b4bl91k0n15c0000gn/T/parity-db-yNqBcZ" aria-haspopup="menu" aria-label="인터컷 앱 리디자인: project menu" aria-expanded="false"><strong class="app-title">인터컷 앱 리디자인</strong><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button><div class="oc-appbar-r"><button class="oc-abtn oc-cmts " aria-label="Comments, 1 open" aria-pressed="false" title="Comments, 1 open"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M2.5 3.5H15.5V12.5H7.5L4.5 15.5V12.5H2.5Z"></path></svg><span class="oc-acount">1</span></button><button class="ask-ai " aria-label="AI chat" aria-pressed="false" title="AI chat (⌘J)"><span class="ask-ai-label">Ask AI</span></button><div class="share-wrap"><button class="share-btn " aria-haspopup="dialog" aria-expanded="false" aria-label="Share" title="Share a view-only copy (web folder, single file, PDF or PNG)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M8.5 3V12M5.5 5.5L8.5 2.5L11.5 5.5M3.5 9.5V15.5H13.5V9.5"></path></svg> <span class="share-label">Share</span></button></div></div></header><div class="app oc oc-cd oc-n oc-pane narrow oc-phone  "><aside class="oc-card oc-left is-collapsed " aria-label="Pages and boards"><div class="oc-head"><button class="icon-btn oc-ib " aria-label="Boards, assets, tokens" aria-pressed="false" title="Boards, assets, tokens"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 3.5H15A0.5 0.5 0 0 1 15.5 4V14A0.5 0.5 0 0 1 15 14.5H3A0.5 0.5 0 0 1 2.5 14V4A0.5 0.5 0 0 1 3 3.5ZM6.5 3.5V14.5"></path></svg></button><button class="oc-page" title="00 화면" aria-haspopup="menu" aria-label="Page: 00 화면. Switch page"><span class="oc-pcount" aria-label="8 pages">8</span><span class="oc-page-name">00 화면</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button><div class="oc-views" role="radiogroup" aria-label="View"><button role="radio" aria-checked="true" class="icon-btn oc-vb on" aria-label="Canvas" title="Canvas"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 2.5H7A0.5 0.5 0 0 1 7.5 3V7A0.5 0.5 0 0 1 7 7.5H3A0.5 0.5 0 0 1 2.5 7V3A0.5 0.5 0 0 1 3 2.5ZM11 2.5H15A0.5 0.5 0 0 1 15.5 3V7A0.5 0.5 0 0 1 15 7.5H11A0.5 0.5 0 0 1 10.5 7V3A0.5 0.5 0 0 1 11 2.5ZM3 10.5H7A0.5 0.5 0 0 1 7.5 11V15A0.5 0.5 0 0 1 7 15.5H3A0.5 0.5 0 0 1 2.5 15V11A0.5 0.5 0 0 1 3 10.5ZM11 10.5H15A0.5 0.5 0 0 1 15.5 11V15A0.5 0.5 0 0 1 15 15.5H11A0.5 0.5 0 0 1 10.5 15V11A0.5 0.5 0 0 1 11 10.5Z"></path></svg></button><button role="radio" aria-checked="false" class="icon-btn oc-vb " aria-label="Prototype" title="Prototype (F)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M2.5 6V2.5H6M12 2.5H15.5V6M15.5 12V15.5H12M6 15.5H2.5V12M6 6.5H12A0.5 0.5 0 0 1 12.5 7V11A0.5 0.5 0 0 1 12 11.5H6A0.5 0.5 0 0 1 5.5 11V7A0.5 0.5 0 0 1 6 6.5Z"></path></svg></button></div></div></aside><div class="canvas-wrap"><div class="canvas tool-select" role="application" aria-label="Design canvas"><div class="world" style="transform: translate(40px, 80px) scale(0.3);"><div class="board      " data-file="scr-01-home.html" role="group" aria-label="Board 01 내 컷" style="left: 0px; top: 0px; width: 390px; height: 844px;"><div class="board-label    " title="01 내 컷 · scr-01-home.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">01 내 컷</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-01-home.html" aria-label="Easel board 01 내 컷" style="border-radius: 0px;"><iframe title="01 내 컷" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;&lt;head&gt;
-&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;&lt;script data-dc-probe=&quot;&quot; data-dc-src=&quot;46af713260657722e1664baed7e9f2dce90acf8a&quot;&gt;(function(){var f=decodeURIComponent(location.pathname.replace(/^\/screens\//,&quot;&quot;));function send(m){try{if(parent!==window)parent.postMessage(Object.assign({type:&quot;dc-error&quot;,file:f},m),&quot;*&quot;)}catch(e){}}send({start:true});addEventListener(&quot;error&quot;,function(e){var t=e.target;if(t&amp;&amp;t!==window&amp;&amp;(t.src||t.href)){send({kind:&quot;resource&quot;,message:&quot;Failed to load: &quot;+(t.getAttribute(&quot;src&quot;)||t.getAttribute(&quot;href&quot;))})}else{send({kind:&quot;script&quot;,message:String(e.message||e),line:e.lineno,col:e.colno})}},true);addEventListener(&quot;unhandledrejection&quot;,function(e){send({kind:&quot;script&quot;,message:&quot;Promise: &quot;+String(e.reason&amp;&amp;e.reason.message||e.reason)})});addEventListener(&quot;load&quot;,function(){send({loaded:true})});function tw(){var el=document.getElementById(&quot;board-tweaks&quot;);if(!el)return;try{var d=JSON.parse(el.textContent);for(var k in d){var t=d[k];if(!t||typeof t!==&quot;object&quot;)continue;var v=t.type===&quot;boolean&quot;?(t.value?&quot;1&quot;:&quot;0&quot;):String(t.value)+(t.type===&quot;number&quot;&amp;&amp;t.unit?t.unit:&quot;&quot;);if(t.var)document.documentElement.style.setProperty(t.var,v);document.documentElement.setAttribute(&quot;data-tweak-&quot;+k,t.type===&quot;boolean&quot;?(t.value?&quot;on&quot;:&quot;off&quot;):String(t.value))}}catch(e){send({kind:&quot;script&quot;,message:&quot;board-tweaks JSON error: &quot;+e.message})}}if(document.readyState===&quot;loading&quot;)document.addEventListener(&quot;DOMContentLoaded&quot;,tw);else tw()})()&lt;/script&gt;
 &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
 &lt;meta name=&quot;board-size&quot; content=&quot;390x844&quot;&gt;
-&lt;title&gt;Today&lt;/title&gt;
+&lt;title&gt;My cut&lt;/title&gt;
 &lt;style&gt;
-*{box-sizing:border-box}body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,Roboto,sans-serif;color:#14161a;background:#fff;-webkit-font-smoothing:antialiased}
-.s{width:390px;height:844px;position:relative;overflow:hidden;background:#F7F6F2;display:flex;flex-direction:column}
-.bar{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:15px;font-weight:600}
-.h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:4px 20px 4px}
-.sub{color:#6b6f76;font-size:15px;margin:0 20px 16px}
-.card{background:#fff;border-radius:20px;margin:0 16px 12px;padding:16px;box-shadow:0 1px 2px rgba(20,22,26,.04),0 4px 16px rgba(20,22,26,.05)}
-.row{display:flex;align-items:center;gap:12px}
-.ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
-.t{font-size:16px;font-weight:600}.m{font-size:13px;color:#6b6f76;margin-top:4px}
-.chk{margin-left:auto;width:28px;height:28px;border-radius:50%;border:2px solid #d9dbe0;flex:none}
-.chk.on{background:#3E7BFA;border-color:#3E7BFA;box-shadow:inset 0 0 0 4px #fff}
-.btn{display:flex;align-items:center;justify-content:center;height:54px;border-radius:16px;background:#14161a;color:#fff;font-size:16px;font-weight:600;text-decoration:none;margin:0 16px}
-.btn.blue{background:#3E7BFA}
-.tabs{position:absolute;left:16px;right:16px;bottom:20px;height:64px;border-radius:20px;background:#fff;display:flex;align-items:center;justify-content:space-around;box-shadow:0 8px 24px rgba(20,22,26,.10)}
-.tab{font-size:12px;font-weight:600;color:#9aa0a8;display:flex;flex-direction:column;align-items:center;gap:4px}.tab.on{color:#14161a}
-.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
-.pill{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:#fff;font-size:13px;font-weight:600;margin-right:8px}
-.pill.on{background:#14161a;color:#fff}
-.ring{width:132px;height:132px;border-radius:50%;background:conic-gradient(#3E7BFA 0 72%,#E8EAF0 72% 100%);display:flex;align-items:center;justify-content:center}
-.ring&gt;div{width:104px;height:104px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.bars{display:flex;align-items:flex-end;gap:8px;height:120px;padding:0 4px}
-.bars div{flex:1;border-radius:8px;background:#E3EAFE}.bars div.on{background:#3E7BFA}
-.field{height:52px;border-radius:14px;background:#fff;border:1.5px solid #e6e7eb;display:flex;align-items:center;padding:0 16px;font-size:16px;margin:0 16px 12px;color:#14161a}
-.lab{font-size:13px;font-weight:600;color:#6b6f76;margin:8px 20px 8px}
+/* ===== Intercut base: the same block opens every board ===== */
+@font-face{font-family:&quot;Anton&quot;;src:url(&quot;../assets/fonts/anton-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+@font-face{font-family:&quot;JetBrains Mono&quot;;src:url(&quot;../assets/fonts/jetbrains-mono-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+:root{
+  /* colour tokens: tokens.json, theme Night */
+  --field:#0A0A0A; --ink:#FFFFFF; --muted:#9C9C9C; --rule:#333333; --safelight:#FF3D14; --on-safelight:#0A0A0A; --signal:#FF3D14;
+  /* faces: swap them here, then retune the two numbers below */
+  --display:&quot;Anton&quot;,&quot;HelveticaNeue-CondensedBlack&quot;,Impact,sans-serif;
+  --mono:&quot;JetBrains Mono&quot;,Menlo,monospace;
+  --cap:.86;           /* cap height ÷ font size: a display line box is exactly its caps */
+  --cap-nudge:.0065em; /* moves the caps down onto the box, so cap top = box top */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--field);color:var(--ink)}
+body{font-family:var(--mono);font-size:16px;line-height:24px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+/* display: Anton caps in a box exactly cap-high, so stacked lines butt and the waist sits at 50% */
+.display{display:block;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:var(--cap);translate:0 var(--cap-nudge);white-space:nowrap}
+/* small print: JetBrains Mono caps */
+.mono{font-family:var(--mono);font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+/* the splice: one live text node cut at the cap waist by an SVG filter (the filters sit in .defs at the end of body) */
+.splice{filter:url(#splice)}
+.cut-red{color:var(--safelight)} /* the wordmark under 56px: the cut becomes colour */
+.slit{flood-color:var(--safelight)}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+/* ===== end of base ===== */
+/* ===== Home: My cut ===== */
+.screen{width:390px;height:844px;position:relative;overflow:clip}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 24px}
+.status .time{font-family:var(--display);font-size:20px;line-height:20px}
+.topbar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 0 0 16px;border-bottom:1px solid var(--rule)}
+.wordmark{display:flex;align-items:center;height:55px}
+.wordmark .display{font-size:28px}
+.topbar .when{margin-left:auto;padding-right:12px;text-align:right;color:var(--muted)}
+.light-switch{width:56px;height:55px;display:flex;align-items:center;justify-content:center;border-left:1px solid var(--rule)}
+.light-switch::before{content:&quot;&quot;;width:20px;height:20px;border:2px solid var(--ink);background:linear-gradient(90deg,var(--ink) 50%,var(--field) 50%)}
+/* day strip: one 48px cell per festival day, runs off the right edge */
+.days{display:flex;height:48px;border-bottom:1px solid var(--rule);width:max-content}
+.day-cell{width:48px;height:47px;border-right:1px solid var(--rule);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.day-cell .display{font-size:20px}
+.day-cell .mono{color:var(--muted)}
+.day-cell.past{color:var(--muted)}
+.day-cell.today{background:var(--safelight);color:var(--on-safelight)}
+.day-cell.today .mono{color:var(--on-safelight)}
+/* next screening: the only spliced title on the screen */
+.next{display:block;padding:16px 0 16px}
+.next .label{padding:0 16px;color:var(--signal)}
+.next .label span{color:var(--muted)}
+.next-title{font-size:120px;padding-left:12px;margin-top:16px}
+.next-title + .next-title{margin-top:8px}
+.facts{display:grid;grid-template-columns:88px 1fr 64px 72px;border-top:1px solid var(--rule)}
+.fact{height:64px;padding:12px 0 0 16px;border-right:1px solid var(--rule)}
+.fact:last-child{border-right:0}
+.fact .mono{display:block;color:var(--muted)}
+.fact .display{font-size:28px;margin-top:8px}
+.ticket-bar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--safelight);color:var(--on-safelight)}
+.ticket-bar .display{font-size:28px}
+/* today's cut */
+.today-head{display:flex;justify-content:space-between;padding:12px 16px 8px;color:var(--muted);border-bottom:1px solid var(--rule)}
+.film-row{height:48px;display:grid;grid-template-columns:64px 1fr 32px;align-items:center;padding:0 16px;border-bottom:1px solid var(--rule)}
+.film-row .display{font-size:28px}
+.film-row .cinema{text-align:right}
+.film-row.seen{color:var(--muted)}
+.film-row.seen .display{text-decoration:line-through;text-decoration-thickness:4px}
+.film-row.now{color:var(--signal)}
+.film-row.now .display{color:var(--safelight)}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:56px;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule);background:var(--field)}
+.tab{display:flex;align-items:center;justify-content:center;color:var(--muted);position:relative}
+.tab.on{color:var(--ink)}
+.tab.on::before{content:&quot;&quot;;position:absolute;left:0;right:0;top:-1px;height:4px;background:var(--safelight)}
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
-&lt;div class=&quot;s&quot;&gt;
-  &lt;div class=&quot;bar&quot;&gt;&lt;span&gt;9:41&lt;/span&gt;&lt;span&gt;●●●&lt;/span&gt;&lt;/div&gt;
-  &lt;div class=&quot;h1&quot;&gt;Good morning, Sam&lt;/div&gt;
-  &lt;p class=&quot;sub&quot;&gt;3 of 5 habits done · 12-day streak 🔥&lt;/p&gt;
-  &lt;div style=&quot;margin:0 20px 16px&quot;&gt;&lt;span class=&quot;pill on&quot;&gt;All&lt;/span&gt;&lt;span class=&quot;pill&quot;&gt;Morning&lt;/span&gt;&lt;span class=&quot;pill&quot;&gt;Evening&lt;/span&gt;&lt;/div&gt;
-  &lt;a class=&quot;card row&quot; href=&quot;habit.html&quot; style=&quot;text-decoration:none;color:inherit&quot;&gt;&lt;div class=&quot;ic&quot; style=&quot;background:#EEF3FF&quot;&gt;🧘&lt;/div&gt;&lt;div&gt;&lt;div class=&quot;t&quot;&gt;Meditate&lt;/div&gt;&lt;div class=&quot;m&quot;&gt;10 min · morning&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;chk on&quot;&gt;&lt;/div&gt;&lt;/a&gt;
-  &lt;a class=&quot;card row&quot; href=&quot;habit.html&quot; style=&quot;text-decoration:none;color:inherit&quot;&gt;&lt;div class=&quot;ic&quot; style=&quot;background:#E8F7F1&quot;&gt;💧&lt;/div&gt;&lt;div&gt;&lt;div class=&quot;t&quot;&gt;Drink water&lt;/div&gt;&lt;div class=&quot;m&quot;&gt;6 of 8 glasses&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;chk on&quot;&gt;&lt;/div&gt;&lt;/a&gt;
-  &lt;a class=&quot;card row&quot; href=&quot;habit.html&quot; style=&quot;text-decoration:none;color:inherit&quot;&gt;&lt;div class=&quot;ic&quot; style=&quot;background:#FFF4E5&quot;&gt;📚&lt;/div&gt;&lt;div&gt;&lt;div class=&quot;t&quot;&gt;Read&lt;/div&gt;&lt;div class=&quot;m&quot;&gt;20 pages&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;chk on&quot;&gt;&lt;/div&gt;&lt;/a&gt;
-  &lt;a class=&quot;card row&quot; href=&quot;habit.html&quot; style=&quot;text-decoration:none;color:inherit&quot;&gt;&lt;div class=&quot;ic&quot; style=&quot;background:#FDECEC&quot;&gt;🏃&lt;/div&gt;&lt;div&gt;&lt;div class=&quot;t&quot;&gt;Run&lt;/div&gt;&lt;div class=&quot;m&quot;&gt;3 km · evening&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;chk&quot;&gt;&lt;/div&gt;&lt;/a&gt;
-  &lt;a class=&quot;card row&quot; href=&quot;habit.html&quot; style=&quot;text-decoration:none;color:inherit&quot;&gt;&lt;div class=&quot;ic&quot; style=&quot;background:#F3EEFF&quot;&gt;✍️&lt;/div&gt;&lt;div&gt;&lt;div class=&quot;t&quot;&gt;Journal&lt;/div&gt;&lt;div class=&quot;m&quot;&gt;5 min · evening&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;chk&quot;&gt;&lt;/div&gt;&lt;/a&gt;
-  &lt;a class=&quot;btn blue&quot; href=&quot;new-habit.html&quot; style=&quot;position:absolute;right:20px;bottom:100px;width:56px;height:56px;border-radius:20px;margin:0;font-size:26px&quot;&gt;+&lt;/a&gt;
-  &lt;nav class=&quot;tabs&quot;&gt;&lt;a class=&quot;tab on&quot; href=&quot;home.html&quot; style=&quot;text-decoration:none&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Today&lt;/a&gt;&lt;a class=&quot;tab&quot; href=&quot;stats.html&quot; style=&quot;text-decoration:none&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Stats&lt;/a&gt;&lt;a class=&quot;tab&quot; href=&quot;settings.html&quot; style=&quot;text-decoration:none&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Settings&lt;/a&gt;&lt;/nav&gt;
-&lt;/div&gt;
+&lt;main class=&quot;screen&quot;&gt;
+  &lt;div class=&quot;status&quot;&gt;&lt;span class=&quot;time&quot;&gt;18:52&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;5G · 82%&lt;/span&gt;&lt;/div&gt;
 
+  &lt;header class=&quot;topbar&quot;&gt;
+    &lt;a class=&quot;wordmark&quot; href=&quot;home.html&quot; aria-label=&quot;Intercut, my cut&quot;&gt;&lt;span class=&quot;display&quot;&gt;Inter&lt;/span&gt;&lt;span class=&quot;display cut-red&quot;&gt;Cut&lt;/span&gt;&lt;/a&gt;
+    &lt;span class=&quot;when mono&quot;&gt;Day 3 of 11&lt;br&gt;Sat 06.03&lt;/span&gt;
+    &lt;a class=&quot;light-switch&quot; href=&quot;home-daylight.html&quot; aria-label=&quot;Daylight&quot;&gt;&lt;/a&gt;
+  &lt;/header&gt;
 
-&lt;/body&gt;&lt;/html&gt;"></iframe><div class="overlay"><div class="pin" title="Can we show progress as a ring here instead of text?" style="top: 120px; transform: scale(2); left: 358px;">1</div></div></div></div><div class="board      " data-file="habit.html" role="group" aria-label="Board Habit detail" style="left: 470px; top: 0px; width: 390px; height: 844px;"><div class="board-label  " title="Habit detail · habit.html" style="transform: scale(2); width: 195px;"><span class="lab-row"><span class="board-title">Habit detail</span><span class="board-file">habit.html</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" style="border-radius: 36px;"><iframe title="Habit detail" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
-&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;
-&lt;meta charset=&quot;utf-8&quot;&gt;
-&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
-&lt;meta name=&quot;board-size&quot; content=&quot;390x844&quot;&gt;
-&lt;title&gt;Habit detail&lt;/title&gt;
-&lt;style&gt;
-*{box-sizing:border-box}body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,Roboto,sans-serif;color:#14161a;background:#fff;-webkit-font-smoothing:antialiased}
-.s{width:390px;height:844px;position:relative;overflow:hidden;background:#F7F6F2;display:flex;flex-direction:column}
-.bar{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:15px;font-weight:600}
-.h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:4px 20px 4px}
-.sub{color:#6b6f76;font-size:15px;margin:0 20px 16px}
-.card{background:#fff;border-radius:20px;margin:0 16px 12px;padding:16px;box-shadow:0 1px 2px rgba(20,22,26,.04),0 4px 16px rgba(20,22,26,.05)}
-.row{display:flex;align-items:center;gap:12px}
-.ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
-.t{font-size:16px;font-weight:600}.m{font-size:13px;color:#6b6f76;margin-top:4px}
-.chk{margin-left:auto;width:28px;height:28px;border-radius:50%;border:2px solid #d9dbe0;flex:none}
-.chk.on{background:#3E7BFA;border-color:#3E7BFA;box-shadow:inset 0 0 0 4px #fff}
-.btn{display:flex;align-items:center;justify-content:center;height:54px;border-radius:16px;background:#14161a;color:#fff;font-size:16px;font-weight:600;text-decoration:none;margin:0 16px}
-.btn.blue{background:#3E7BFA}
-.tabs{position:absolute;left:16px;right:16px;bottom:20px;height:64px;border-radius:20px;background:#fff;display:flex;align-items:center;justify-content:space-around;box-shadow:0 8px 24px rgba(20,22,26,.10)}
-.tab{font-size:12px;font-weight:600;color:#9aa0a8;display:flex;flex-direction:column;align-items:center;gap:4px}.tab.on{color:#14161a}
-.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
-.pill{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:#fff;font-size:13px;font-weight:600;margin-right:8px}
-.pill.on{background:#14161a;color:#fff}
-.ring{width:132px;height:132px;border-radius:50%;background:conic-gradient(#3E7BFA 0 72%,#E8EAF0 72% 100%);display:flex;align-items:center;justify-content:center}
-.ring&gt;div{width:104px;height:104px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.bars{display:flex;align-items:flex-end;gap:8px;height:120px;padding:0 4px}
-.bars div{flex:1;border-radius:8px;background:#E3EAFE}.bars div.on{background:#3E7BFA}
-.field{height:52px;border-radius:14px;background:#fff;border:1.5px solid #e6e7eb;display:flex;align-items:center;padding:0 16px;font-size:16px;margin:0 16px 12px;color:#14161a}
-.lab{font-size:13px;font-weight:600;color:#6b6f76;margin:8px 20px 8px}
-&lt;/style&gt;
-&lt;/head&gt;
-&lt;body&gt;
-&lt;div class=&quot;s&quot;&gt;
-  &lt;div class=&quot;bar&quot;&gt;&lt;a href=&quot;home.html&quot; style=&quot;color:inherit;text-decoration:none&quot;&gt;‹ Today&lt;/a&gt;&lt;span&gt;Edit&lt;/span&gt;&lt;/div&gt;
-  &lt;div style=&quot;display:flex;flex-direction:column;align-items:center;padding:12px 0 20px&quot;&gt;
-    &lt;div class=&quot;ic&quot; style=&quot;background:#EEF3FF;width:72px;height:72px;border-radius:20px;font-size:36px&quot;&gt;🧘&lt;/div&gt;
-    &lt;div class=&quot;h1&quot; style=&quot;margin-top:16px&quot;&gt;Meditate&lt;/div&gt;
-    &lt;p class=&quot;sub&quot; style=&quot;margin:0&quot;&gt;Every morning · 10 minutes&lt;/p&gt;
+  &lt;nav class=&quot;days&quot; aria-label=&quot;Festival days&quot;&gt;
+    &lt;a class=&quot;day-cell past&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;04&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Th&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell past&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;05&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Fr&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell today&quot; href=&quot;home.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;06&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Sa&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;07&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Su&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;08&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Mo&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;09&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Tu&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;empty-day.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;10&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;We&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;11&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Th&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;12&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Fr&lt;/span&gt;&lt;/a&gt;
+  &lt;/nav&gt;
+
+  &lt;a class=&quot;next&quot; href=&quot;film.html&quot;&gt;
+    &lt;span class=&quot;label mono&quot;&gt;Next in your cut &lt;span&gt;· starts in 38 min&lt;/span&gt;&lt;/span&gt;
+    &lt;span class=&quot;next-title display&quot;&gt;Salt&lt;/span&gt;
+    &lt;span class=&quot;next-title display splice&quot;&gt;Winter&lt;/span&gt;
+  &lt;/a&gt;
+
+  &lt;div class=&quot;facts&quot;&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Time&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;19:30&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Cinema&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;C1 Meridian&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Seat&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;F12&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Run&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;112′&lt;/span&gt;&lt;/div&gt;
   &lt;/div&gt;
-  &lt;div class=&quot;card&quot; style=&quot;display:flex;justify-content:space-around;text-align:center&quot;&gt;
-    &lt;div&gt;&lt;div class=&quot;h1&quot; style=&quot;margin:0;font-size:24px&quot;&gt;12&lt;/div&gt;&lt;div class=&quot;m&quot;&gt;day streak&lt;/div&gt;&lt;/div&gt;
-    &lt;div&gt;&lt;div class=&quot;h1&quot; style=&quot;margin:0;font-size:24px&quot;&gt;86%&lt;/div&gt;&lt;div class=&quot;m&quot;&gt;this month&lt;/div&gt;&lt;/div&gt;
-    &lt;div&gt;&lt;div class=&quot;h1&quot; style=&quot;margin:0;font-size:24px&quot;&gt;41&lt;/div&gt;&lt;div class=&quot;m&quot;&gt;total&lt;/div&gt;&lt;/div&gt;
-  &lt;/div&gt;
-  &lt;div class=&quot;card&quot;&gt;
-    &lt;div class=&quot;t&quot; style=&quot;margin-bottom:12px&quot;&gt;Last 4 weeks&lt;/div&gt;
-    &lt;div style=&quot;display:grid;grid-template-columns:repeat(7,1fr);gap:8px&quot;&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#E3EAFE&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#E3EAFE&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#E3EAFE&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;div style=&quot;aspect-ratio:1;border-radius:8px;background:#3E7BFA&quot;&gt;&lt;/div&gt;&lt;/div&gt;
-  &lt;/div&gt;
-  &lt;a class=&quot;btn&quot; href=&quot;home.html&quot; style=&quot;margin-top:auto;margin-bottom:28px&quot;&gt;Mark as done&lt;/a&gt;
-&lt;/div&gt;
+
+  &lt;a class=&quot;ticket-bar&quot; href=&quot;ticket.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;Show ticket&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Doors 19:10&lt;/span&gt;&lt;/a&gt;
+
+  &lt;section class=&quot;today&quot;&gt;
+    &lt;h2 class=&quot;today-head mono&quot;&gt;&lt;span&gt;Today · 4 films&lt;/span&gt;&lt;span&gt;6 h 35 min in the dark&lt;/span&gt;&lt;/h2&gt;
+    &lt;a class=&quot;film-row seen&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;11:00&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Glass Orchard&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C5&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row seen&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;14:15&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Nobody Swims&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C3&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row now&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;19:30&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Salt Winter&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C1&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;22:45&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Feral Monday&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C6&lt;/span&gt;&lt;/a&gt;
+  &lt;/section&gt;
+
+  &lt;nav class=&quot;tabs mono&quot; aria-label=&quot;Sections&quot;&gt;
+    &lt;a class=&quot;tab&quot; href=&quot;programme.html&quot;&gt;Programme&lt;/a&gt;
+    &lt;a class=&quot;tab on&quot; href=&quot;home.html&quot;&gt;My cut&lt;/a&gt;
+    &lt;a class=&quot;tab&quot; href=&quot;ticket.html&quot;&gt;Tickets&lt;/a&gt;
+  &lt;/nav&gt;
+&lt;/main&gt;
+
+&lt;svg class=&quot;defs&quot; aria-hidden=&quot;true&quot; focusable=&quot;false&quot;&gt;
+  &lt;!-- The splice: one text node, cut at the cap waist. Fractions of the filter box; Anton's cap waist sits at 50% of it in every
+       engine, so only the slit's two y numbers retune with the face. dx = shift ÷ element width; change dx if the width changes. --&gt;
+  &lt;filter id=&quot;splice&quot; x=&quot;-.2&quot; y=&quot;-.05&quot; width=&quot;1.6&quot; height=&quot;1.1&quot; primitiveUnits=&quot;objectBoundingBox&quot; color-interpolation-filters=&quot;sRGB&quot;&gt;
+    &lt;feOffset in=&quot;SourceGraphic&quot; dx=&quot;0&quot; x=&quot;-.2&quot; y=&quot;-.05&quot; width=&quot;1.6&quot; height=&quot;.5258&quot; result=&quot;upper&quot;&gt;&lt;/feOffset&gt;
+    &lt;feFlood class=&quot;slit&quot; x=&quot;0&quot; y=&quot;.4758&quot; width=&quot;1&quot; height=&quot;.0398&quot; result=&quot;slit&quot;&gt;&lt;/feFlood&gt;
+    &lt;feOffset in=&quot;SourceGraphic&quot; dx=&quot;.1231&quot; x=&quot;-.2&quot; y=&quot;.5156&quot; width=&quot;1.6&quot; height=&quot;.5344&quot; result=&quot;lower&quot;&gt;&lt;/feOffset&gt;
+    &lt;feMerge&gt;&lt;feMergeNode in=&quot;upper&quot;&gt;&lt;/feMergeNode&gt;&lt;feMergeNode in=&quot;slit&quot;&gt;&lt;/feMergeNode&gt;&lt;feMergeNode in=&quot;lower&quot;&gt;&lt;/feMergeNode&gt;&lt;/feMerge&gt;
+  &lt;/filter&gt;
+&lt;/svg&gt;
 
 
-&lt;/body&gt;&lt;/html&gt;"></iframe></div></div><div class="board      " data-file="new-habit.html" role="group" aria-label="Board New habit" style="left: 940px; top: 0px; width: 390px; height: 844px;"><div class="board-label  " title="New habit · new-habit.html" style="transform: scale(2); width: 195px;"><span class="lab-row"><span class="board-title">New habit</span><span class="board-file">new-habit.html</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" style="border-radius: 36px;"><iframe title="New habit" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
+&lt;/body&gt;&lt;/html&gt;"></iframe></div></div><div class="board      " data-file="scr-02-film.html" role="group" aria-label="Board 02 영화 상세" style="left: 510px; top: 0px; width: 390px; height: 844px;"><div class="board-label    " title="02 영화 상세 · scr-02-film.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">02 영화 상세</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-02-film.html" aria-label="Easel board 02 영화 상세" style="border-radius: 0px;"><iframe title="02 영화 상세" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;&lt;head&gt;
-&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;&lt;script data-dc-probe=&quot;&quot; data-dc-src=&quot;f049c6923912764b3f83b9c745dbc5252ac51c04&quot;&gt;(function(){var f=decodeURIComponent(location.pathname.replace(/^\/screens\//,&quot;&quot;));function send(m){try{if(parent!==window)parent.postMessage(Object.assign({type:&quot;dc-error&quot;,file:f},m),&quot;*&quot;)}catch(e){}}send({start:true});addEventListener(&quot;error&quot;,function(e){var t=e.target;if(t&amp;&amp;t!==window&amp;&amp;(t.src||t.href)){send({kind:&quot;resource&quot;,message:&quot;Failed to load: &quot;+(t.getAttribute(&quot;src&quot;)||t.getAttribute(&quot;href&quot;))})}else{send({kind:&quot;script&quot;,message:String(e.message||e),line:e.lineno,col:e.colno})}},true);addEventListener(&quot;unhandledrejection&quot;,function(e){send({kind:&quot;script&quot;,message:&quot;Promise: &quot;+String(e.reason&amp;&amp;e.reason.message||e.reason)})});addEventListener(&quot;load&quot;,function(){send({loaded:true})});function tw(){var el=document.getElementById(&quot;board-tweaks&quot;);if(!el)return;try{var d=JSON.parse(el.textContent);for(var k in d){var t=d[k];if(!t||typeof t!==&quot;object&quot;)continue;var v=t.type===&quot;boolean&quot;?(t.value?&quot;1&quot;:&quot;0&quot;):String(t.value)+(t.type===&quot;number&quot;&amp;&amp;t.unit?t.unit:&quot;&quot;);if(t.var)document.documentElement.style.setProperty(t.var,v);document.documentElement.setAttribute(&quot;data-tweak-&quot;+k,t.type===&quot;boolean&quot;?(t.value?&quot;on&quot;:&quot;off&quot;):String(t.value))}}catch(e){send({kind:&quot;script&quot;,message:&quot;board-tweaks JSON error: &quot;+e.message})}}if(document.readyState===&quot;loading&quot;)document.addEventListener(&quot;DOMContentLoaded&quot;,tw);else tw()})()&lt;/script&gt;
 &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
 &lt;meta name=&quot;board-size&quot; content=&quot;390x844&quot;&gt;
-&lt;title&gt;New habit&lt;/title&gt;
+&lt;title&gt;Film: Salt Winter&lt;/title&gt;
 &lt;style&gt;
-*{box-sizing:border-box}body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,Roboto,sans-serif;color:#14161a;background:#fff;-webkit-font-smoothing:antialiased}
-.s{width:390px;height:844px;position:relative;overflow:hidden;background:#F7F6F2;display:flex;flex-direction:column}
-.bar{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:15px;font-weight:600}
-.h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:4px 20px 4px}
-.sub{color:#6b6f76;font-size:15px;margin:0 20px 16px}
-.card{background:#fff;border-radius:20px;margin:0 16px 12px;padding:16px;box-shadow:0 1px 2px rgba(20,22,26,.04),0 4px 16px rgba(20,22,26,.05)}
-.row{display:flex;align-items:center;gap:12px}
-.ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
-.t{font-size:16px;font-weight:600}.m{font-size:13px;color:#6b6f76;margin-top:4px}
-.chk{margin-left:auto;width:28px;height:28px;border-radius:50%;border:2px solid #d9dbe0;flex:none}
-.chk.on{background:#3E7BFA;border-color:#3E7BFA;box-shadow:inset 0 0 0 4px #fff}
-.btn{display:flex;align-items:center;justify-content:center;height:54px;border-radius:16px;background:#14161a;color:#fff;font-size:16px;font-weight:600;text-decoration:none;margin:0 16px}
-.btn.blue{background:#3E7BFA}
-.tabs{position:absolute;left:16px;right:16px;bottom:20px;height:64px;border-radius:20px;background:#fff;display:flex;align-items:center;justify-content:space-around;box-shadow:0 8px 24px rgba(20,22,26,.10)}
-.tab{font-size:12px;font-weight:600;color:#9aa0a8;display:flex;flex-direction:column;align-items:center;gap:4px}.tab.on{color:#14161a}
-.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
-.pill{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:#fff;font-size:13px;font-weight:600;margin-right:8px}
-.pill.on{background:#14161a;color:#fff}
-.ring{width:132px;height:132px;border-radius:50%;background:conic-gradient(#3E7BFA 0 72%,#E8EAF0 72% 100%);display:flex;align-items:center;justify-content:center}
-.ring&gt;div{width:104px;height:104px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.bars{display:flex;align-items:flex-end;gap:8px;height:120px;padding:0 4px}
-.bars div{flex:1;border-radius:8px;background:#E3EAFE}.bars div.on{background:#3E7BFA}
-.field{height:52px;border-radius:14px;background:#fff;border:1.5px solid #e6e7eb;display:flex;align-items:center;padding:0 16px;font-size:16px;margin:0 16px 12px;color:#14161a}
-.lab{font-size:13px;font-weight:600;color:#6b6f76;margin:8px 20px 8px}
+/* ===== Intercut base: the same block opens every board ===== */
+@font-face{font-family:&quot;Anton&quot;;src:url(&quot;../assets/fonts/anton-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+@font-face{font-family:&quot;JetBrains Mono&quot;;src:url(&quot;../assets/fonts/jetbrains-mono-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+:root{
+  /* colour tokens: tokens.json, theme Night */
+  --field:#0A0A0A; --ink:#FFFFFF; --muted:#9C9C9C; --rule:#333333; --safelight:#FF3D14; --on-safelight:#0A0A0A; --signal:#FF3D14;
+  /* faces: swap them here, then retune the two numbers below */
+  --display:&quot;Anton&quot;,&quot;HelveticaNeue-CondensedBlack&quot;,Impact,sans-serif;
+  --mono:&quot;JetBrains Mono&quot;,Menlo,monospace;
+  --cap:.86;           /* cap height ÷ font size: a display line box is exactly its caps */
+  --cap-nudge:.0065em; /* moves the caps down onto the box, so cap top = box top */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--field);color:var(--ink)}
+body{font-family:var(--mono);font-size:16px;line-height:24px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+/* display: Anton caps in a box exactly cap-high, so stacked lines butt and the waist sits at 50% */
+.display{display:block;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:var(--cap);translate:0 var(--cap-nudge);white-space:nowrap}
+/* small print: JetBrains Mono caps */
+.mono{font-family:var(--mono);font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+/* the splice: one live text node cut at the cap waist by an SVG filter (the filters sit in .defs at the end of body) */
+.splice{filter:url(#splice)}
+.cut-red{color:var(--safelight)} /* the wordmark under 56px: the cut becomes colour */
+.slit{flood-color:var(--safelight)}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+/* ===== end of base ===== */
+/* ===== Film page: the whole page is a Safelight field ===== */
+body{background:var(--safelight);color:var(--on-safelight)}
+.screen{width:390px;height:844px;position:relative;overflow:clip;background:var(--safelight);color:var(--on-safelight)}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 24px}
+.status .time{font-family:var(--display);font-size:20px;line-height:20px}
+.film-nav{height:48px;display:flex;border-bottom:1px solid var(--on-safelight)}
+.film-nav a{display:flex;align-items:center;padding:0 16px;border-left:1px solid var(--on-safelight)}
+.film-nav .back{margin-right:auto;border-left:0}
+.film-title{padding:16px 0 24px}
+.film-title .strand{display:block;padding:0 16px 16px}
+.film-title .display{font-size:120px;padding-left:12px}
+.film-title .display + .display{margin-top:8px}
+.credits{padding:0 16px 16px}
+.credits .mono{display:block;margin-bottom:8px}
+.synopsis{font-size:16px;line-height:24px}
+.sessions{border-top:1px solid var(--on-safelight)}
+.session{height:56px;display:grid;grid-template-columns:96px 1fr 72px;align-items:center;padding:0 16px;border-bottom:1px solid var(--on-safelight)}
+.session .display{font-size:28px}
+.session .where{text-align:right}
+.session.yours{background:var(--on-safelight);color:var(--safelight)}
+.cta{position:absolute;left:0;right:0;bottom:0;height:64px;display:grid;grid-template-columns:1fr 120px;background:var(--on-safelight);color:var(--ink)}
+.cta .ticket-link{display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.cta .ticket-link .display{font-size:28px}
+.cta .remove{display:flex;align-items:center;justify-content:center;border-left:1px solid var(--rule);color:var(--muted)}
+.after{display:flex;flex-direction:column;gap:4px;padding:16px 16px 0}
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
-&lt;div class=&quot;s&quot;&gt;
-  &lt;div class=&quot;bar&quot;&gt;&lt;a href=&quot;home.html&quot; style=&quot;color:inherit;text-decoration:none&quot;&gt;Cancel&lt;/a&gt;&lt;span&gt;New habit&lt;/span&gt;&lt;span style=&quot;color:#3E7BFA&quot;&gt;Save&lt;/span&gt;&lt;/div&gt;
-  &lt;div class=&quot;lab&quot;&gt;Name&lt;/div&gt;&lt;div class=&quot;field&quot;&gt;Stretch&lt;/div&gt;
-  &lt;div class=&quot;lab&quot;&gt;Icon&lt;/div&gt;
-  &lt;div style=&quot;display:flex;gap:8px;margin:0 16px 12px&quot;&gt;&lt;div class=&quot;ic&quot; style=&quot;background:#EEF3FF;outline:2px solid #3E7BFA;outline-offset:2px&quot;&gt;🤸&lt;/div&gt;&lt;div class=&quot;ic&quot; style=&quot;background:#E8F7F1;&quot;&gt;🍎&lt;/div&gt;&lt;div class=&quot;ic&quot; style=&quot;background:#FFF4E5;&quot;&gt;🎧&lt;/div&gt;&lt;div class=&quot;ic&quot; style=&quot;background:#F3EEFF;&quot;&gt;🌙&lt;/div&gt;&lt;div class=&quot;ic&quot; style=&quot;background:#FDECEC;&quot;&gt;🚲&lt;/div&gt;&lt;/div&gt;
-  &lt;div class=&quot;lab&quot;&gt;Repeat&lt;/div&gt;
-  &lt;div style=&quot;display:flex;gap:8px;margin:0 16px 12px&quot;&gt;&lt;div style=&quot;flex:1;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;background:#14161a;color:#fff&quot;&gt;M&lt;/div&gt;&lt;div style=&quot;flex:1;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;background:#14161a;color:#fff&quot;&gt;T&lt;/div&gt;&lt;div style=&quot;flex:1;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;background:#14161a;color:#fff&quot;&gt;W&lt;/div&gt;&lt;div style=&quot;flex:1;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;background:#14161a;color:#fff&quot;&gt;T&lt;/div&gt;&lt;div style=&quot;flex:1;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;background:#14161a;color:#fff&quot;&gt;F&lt;/div&gt;&lt;div style=&quot;flex:1;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;background:#fff;color:#9aa0a8&quot;&gt;S&lt;/div&gt;&lt;div style=&quot;flex:1;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;background:#fff;color:#9aa0a8&quot;&gt;S&lt;/div&gt;&lt;/div&gt;
-  &lt;div class=&quot;lab&quot;&gt;Reminder&lt;/div&gt;&lt;div class=&quot;field&quot; style=&quot;justify-content:space-between&quot;&gt;7:30 AM &lt;span style=&quot;width:44px;height:26px;border-radius:12px;background:#3E7BFA;position:relative&quot;&gt;&lt;span style=&quot;position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff&quot;&gt;&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;
-  &lt;a class=&quot;btn blue&quot; href=&quot;home.html&quot; style=&quot;margin-top:auto;margin-bottom:28px&quot;&gt;Create habit&lt;/a&gt;
-&lt;/div&gt;
+&lt;main class=&quot;screen&quot;&gt;
+  &lt;div class=&quot;status&quot;&gt;&lt;span class=&quot;time&quot;&gt;18:53&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;5G · 82%&lt;/span&gt;&lt;/div&gt;
+
+  &lt;nav class=&quot;film-nav mono&quot; aria-label=&quot;Film&quot;&gt;
+    &lt;a class=&quot;back&quot; href=&quot;home.html&quot;&gt;← My cut&lt;/a&gt;
+    &lt;a href=&quot;film.html&quot;&gt;Share&lt;/a&gt;
+    &lt;a href=&quot;film.html&quot;&gt;Trailer&lt;/a&gt;
+  &lt;/nav&gt;
+
+  &lt;header class=&quot;film-title&quot;&gt;
+    &lt;span class=&quot;strand mono&quot;&gt;Competition · No.07 of 38&lt;/span&gt;
+    &lt;h1 class=&quot;display&quot;&gt;Salt&lt;/h1&gt;
+    &lt;span class=&quot;display&quot;&gt;Winter&lt;/span&gt;
+  &lt;/header&gt;
+
+  &lt;section class=&quot;credits&quot;&gt;
+    &lt;span class=&quot;mono&quot;&gt;Dir. Ines Vardalou · 2026 · 112 min · OV/EN&lt;/span&gt;
+    &lt;p class=&quot;synopsis&quot;&gt;A ferry captain keeps one island running through the longest winter on record.&lt;/p&gt;
+  &lt;/section&gt;
+
+  &lt;section class=&quot;sessions&quot; aria-label=&quot;Screenings&quot;&gt;
+    &lt;a class=&quot;session yours&quot; href=&quot;ticket.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Sat 06.03&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;19:30&lt;/span&gt;&lt;span class=&quot;where mono&quot;&gt;C1 · F12&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;session&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Mon 08.03&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;14:00&lt;/span&gt;&lt;span class=&quot;where mono&quot;&gt;C4&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;session&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Thu 11.03&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;21:15&lt;/span&gt;&lt;span class=&quot;where mono&quot;&gt;C2&lt;/span&gt;&lt;/a&gt;
+  &lt;/section&gt;
+
+  &lt;p class=&quot;after mono&quot;&gt;&lt;span&gt;Out at 21:22&lt;/span&gt;&lt;span&gt;Then Feral Monday · 22:45 · C6 Harbour · 9 min walk&lt;/span&gt;&lt;/p&gt;
+
+  &lt;div class=&quot;cta&quot;&gt;
+    &lt;a class=&quot;ticket-link&quot; href=&quot;ticket.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;Show ticket&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;→&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;remove mono&quot; href=&quot;home.html&quot;&gt;Remove&lt;/a&gt;
+  &lt;/div&gt;
+&lt;/main&gt;
 
 
-&lt;/body&gt;&lt;/html&gt;"></iframe></div></div><div class="board      " data-file="stats.html" role="group" aria-label="Board Stats" style="left: 1410px; top: 0px; width: 390px; height: 844px;"><div class="board-label  " title="Stats · stats.html" style="transform: scale(2); width: 195px;"><span class="lab-row"><span class="board-title">Stats</span><span class="board-file">stats.html</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" style="border-radius: 36px;"><div class="board-placeholder far" style="font-size: 28px;"><span class="ph-title" data-hint="Scroll closer to load">Stats</span></div></div></div><div class="board      " data-file="settings.html" role="group" aria-label="Board Settings" style="left: 1880px; top: 0px; width: 390px; height: 844px;"><div class="board-label  " title="Settings · settings.html" style="transform: scale(2); width: 195px;"><span class="lab-row"><span class="board-title">Settings</span><span class="board-file">settings.html</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" style="border-radius: 36px;"><div class="board-placeholder far" style="font-size: 28px;"><span class="ph-title" data-hint="Scroll closer to load">Settings</span></div></div></div><div class="board      " data-file="empty.html" role="group" aria-label="Board Empty state" style="left: 0px; top: 1140px; width: 390px; height: 844px;"><div class="board-label  " title="Empty state · empty.html" style="transform: scale(2); width: 195px;"><span class="lab-row"><span class="board-title">Empty state</span><span class="board-file">empty.html</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" style="border-radius: 36px;"><iframe title="Empty state" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
+
+&lt;/body&gt;&lt;/html&gt;"></iframe><div class="overlay"><div class="box hover" style="left: 0px; top: 0px; width: 390px; height: 844px; --px: 3.3333333333333335px;"></div></div></div><div class="pin-layer"><div class="pins live"><button class="pin  " title="제목 크기 한 단계 키우기" aria-label="Comment 1 by Mara: 제목 크기 한 단계 키우기" aria-pressed="false" tabindex="0" data-comment="cmx3mam3zxqm" style="right: 82.6667px; top: 82.6667px; transform: scale(3.33333);">1</button></div></div></div><div class="board      " data-file="scr-03-ticket.html" role="group" aria-label="Board 03 티켓" style="left: 1020px; top: 0px; width: 390px; height: 844px;"><div class="board-label    " title="03 티켓 · scr-03-ticket.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">03 티켓</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-03-ticket.html" aria-label="Easel board 03 티켓" style="border-radius: 0px;"><iframe title="03 티켓" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;&lt;head&gt;
-&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;&lt;script data-dc-probe=&quot;&quot; data-dc-src=&quot;ac576ea5bf678084998935012c779fb92facb808&quot;&gt;(function(){var f=decodeURIComponent(location.pathname.replace(/^\/screens\//,&quot;&quot;));function send(m){try{if(parent!==window)parent.postMessage(Object.assign({type:&quot;dc-error&quot;,file:f},m),&quot;*&quot;)}catch(e){}}send({start:true});addEventListener(&quot;error&quot;,function(e){var t=e.target;if(t&amp;&amp;t!==window&amp;&amp;(t.src||t.href)){send({kind:&quot;resource&quot;,message:&quot;Failed to load: &quot;+(t.getAttribute(&quot;src&quot;)||t.getAttribute(&quot;href&quot;))})}else{send({kind:&quot;script&quot;,message:String(e.message||e),line:e.lineno,col:e.colno})}},true);addEventListener(&quot;unhandledrejection&quot;,function(e){send({kind:&quot;script&quot;,message:&quot;Promise: &quot;+String(e.reason&amp;&amp;e.reason.message||e.reason)})});addEventListener(&quot;load&quot;,function(){send({loaded:true})});function tw(){var el=document.getElementById(&quot;board-tweaks&quot;);if(!el)return;try{var d=JSON.parse(el.textContent);for(var k in d){var t=d[k];if(!t||typeof t!==&quot;object&quot;)continue;var v=t.type===&quot;boolean&quot;?(t.value?&quot;1&quot;:&quot;0&quot;):String(t.value)+(t.type===&quot;number&quot;&amp;&amp;t.unit?t.unit:&quot;&quot;);if(t.var)document.documentElement.style.setProperty(t.var,v);document.documentElement.setAttribute(&quot;data-tweak-&quot;+k,t.type===&quot;boolean&quot;?(t.value?&quot;on&quot;:&quot;off&quot;):String(t.value))}}catch(e){send({kind:&quot;script&quot;,message:&quot;board-tweaks JSON error: &quot;+e.message})}}if(document.readyState===&quot;loading&quot;)document.addEventListener(&quot;DOMContentLoaded&quot;,tw);else tw()})()&lt;/script&gt;
 &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
 &lt;meta name=&quot;board-size&quot; content=&quot;390x844&quot;&gt;
-&lt;title&gt;Empty state&lt;/title&gt;
+&lt;title&gt;Ticket&lt;/title&gt;
 &lt;style&gt;
-*{box-sizing:border-box}body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,Roboto,sans-serif;color:#14161a;background:#fff;-webkit-font-smoothing:antialiased}
-.s{width:390px;height:844px;position:relative;overflow:hidden;background:#F7F6F2;display:flex;flex-direction:column}
-.bar{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:15px;font-weight:600}
-.h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:4px 20px 4px}
-.sub{color:#6b6f76;font-size:15px;margin:0 20px 16px}
-.card{background:#fff;border-radius:20px;margin:0 16px 12px;padding:16px;box-shadow:0 1px 2px rgba(20,22,26,.04),0 4px 16px rgba(20,22,26,.05)}
-.row{display:flex;align-items:center;gap:12px}
-.ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
-.t{font-size:16px;font-weight:600}.m{font-size:13px;color:#6b6f76;margin-top:4px}
-.chk{margin-left:auto;width:28px;height:28px;border-radius:50%;border:2px solid #d9dbe0;flex:none}
-.chk.on{background:#3E7BFA;border-color:#3E7BFA;box-shadow:inset 0 0 0 4px #fff}
-.btn{display:flex;align-items:center;justify-content:center;height:54px;border-radius:16px;background:#14161a;color:#fff;font-size:16px;font-weight:600;text-decoration:none;margin:0 16px}
-.btn.blue{background:#3E7BFA}
-.tabs{position:absolute;left:16px;right:16px;bottom:20px;height:64px;border-radius:20px;background:#fff;display:flex;align-items:center;justify-content:space-around;box-shadow:0 8px 24px rgba(20,22,26,.10)}
-.tab{font-size:12px;font-weight:600;color:#9aa0a8;display:flex;flex-direction:column;align-items:center;gap:4px}.tab.on{color:#14161a}
-.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
-.pill{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:#fff;font-size:13px;font-weight:600;margin-right:8px}
-.pill.on{background:#14161a;color:#fff}
-.ring{width:132px;height:132px;border-radius:50%;background:conic-gradient(#3E7BFA 0 72%,#E8EAF0 72% 100%);display:flex;align-items:center;justify-content:center}
-.ring&gt;div{width:104px;height:104px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.bars{display:flex;align-items:flex-end;gap:8px;height:120px;padding:0 4px}
-.bars div{flex:1;border-radius:8px;background:#E3EAFE}.bars div.on{background:#3E7BFA}
-.field{height:52px;border-radius:14px;background:#fff;border:1.5px solid #e6e7eb;display:flex;align-items:center;padding:0 16px;font-size:16px;margin:0 16px 12px;color:#14161a}
-.lab{font-size:13px;font-weight:600;color:#6b6f76;margin:8px 20px 8px}
+/* ===== Intercut base: the same block opens every board ===== */
+@font-face{font-family:&quot;Anton&quot;;src:url(&quot;../assets/fonts/anton-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+@font-face{font-family:&quot;JetBrains Mono&quot;;src:url(&quot;../assets/fonts/jetbrains-mono-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+:root{
+  /* colour tokens: tokens.json, theme Night */
+  --field:#0A0A0A; --ink:#FFFFFF; --muted:#9C9C9C; --rule:#333333; --safelight:#FF3D14; --on-safelight:#0A0A0A; --signal:#FF3D14;
+  /* faces: swap them here, then retune the two numbers below */
+  --display:&quot;Anton&quot;,&quot;HelveticaNeue-CondensedBlack&quot;,Impact,sans-serif;
+  --mono:&quot;JetBrains Mono&quot;,Menlo,monospace;
+  --cap:.86;           /* cap height ÷ font size: a display line box is exactly its caps */
+  --cap-nudge:.0065em; /* moves the caps down onto the box, so cap top = box top */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--field);color:var(--ink)}
+body{font-family:var(--mono);font-size:16px;line-height:24px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+/* display: Anton caps in a box exactly cap-high, so stacked lines butt and the waist sits at 50% */
+.display{display:block;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:var(--cap);translate:0 var(--cap-nudge);white-space:nowrap}
+/* small print: JetBrains Mono caps */
+.mono{font-family:var(--mono);font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+/* the splice: one live text node cut at the cap waist by an SVG filter (the filters sit in .defs at the end of body) */
+.splice{filter:url(#splice)}
+.cut-red{color:var(--safelight)} /* the wordmark under 56px: the cut becomes colour */
+.slit{flood-color:var(--safelight)}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+/* ===== end of base ===== */
+/* ===== Ticket: the queue screen. Safelight field, title edge to edge, a QR you can scan ===== */
+body{background:var(--safelight);color:var(--on-safelight)}
+.screen{width:390px;height:844px;position:relative;overflow:clip;background:var(--safelight);color:var(--on-safelight)}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 24px}
+.status .time{font-family:var(--display);font-size:20px;line-height:20px}
+.film-nav{height:48px;display:flex;border-bottom:1px solid var(--on-safelight)}
+.film-nav a{display:flex;align-items:center;padding:0 16px;border-left:1px solid var(--on-safelight)}
+.film-nav .back{margin-right:auto;border-left:0}
+.ticket-title{padding:16px 0 24px}
+.ticket-title .mono{display:block;padding:0 16px 16px}
+.ticket-title .display{font-size:120px;padding-left:12px}
+.ticket-title .display + .display{margin-top:8px}
+/* the QR: ../assets/ticket-qr.svg, real modules, 8px a module with a four-module quiet zone; reuse it with the same &lt;img&gt; */
+.qr-panel{display:grid;grid-template-columns:264px 1fr;gap:16px;padding:0 16px}
+.qr{display:block;width:264px;height:264px}
+.qr-side{display:flex;flex-direction:column;justify-content:space-between;border-left:1px solid var(--on-safelight);padding-left:12px}
+.qr-side .display{font-size:28px}
+.qr-side .mono{display:block}
+.scan{position:absolute;left:16px;right:16px;bottom:136px;display:flex;justify-content:space-between}
+.stub{position:absolute;left:0;right:0;bottom:0;height:120px;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px dashed var(--on-safelight)}
+.stub div{padding:16px 0 0 16px;border-right:1px solid var(--on-safelight)}
+.stub div:last-child{border-right:0}
+.stub .mono{display:block}
+.stub .display{font-size:56px;margin-top:16px}
+.slit-ink{flood-color:var(--ink)}
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
-&lt;div class=&quot;s&quot; style=&quot;align-items:center;justify-content:center;text-align:center;padding:0 40px&quot;&gt;
-  &lt;svg width=&quot;160&quot; height=&quot;140&quot; viewBox=&quot;0 0 160 140&quot; aria-hidden=&quot;true&quot;&gt;&lt;rect x=&quot;20&quot; y=&quot;30&quot; width=&quot;120&quot; height=&quot;90&quot; rx=&quot;20&quot; fill=&quot;#E3EAFE&quot;&gt;&lt;/rect&gt;&lt;rect x=&quot;38&quot; y=&quot;52&quot; width=&quot;60&quot; height=&quot;10&quot; rx=&quot;5&quot; fill=&quot;#fff&quot;&gt;&lt;/rect&gt;&lt;rect x=&quot;38&quot; y=&quot;72&quot; width=&quot;84&quot; height=&quot;10&quot; rx=&quot;5&quot; fill=&quot;#fff&quot;&gt;&lt;/rect&gt;&lt;circle cx=&quot;122&quot; cy=&quot;34&quot; r=&quot;18&quot; fill=&quot;#3E7BFA&quot;&gt;&lt;/circle&gt;&lt;path d=&quot;M114 34l6 6 10-11&quot; stroke=&quot;#fff&quot; stroke-width=&quot;4&quot; fill=&quot;none&quot; stroke-linecap=&quot;round&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
-  &lt;div class=&quot;h1&quot; style=&quot;margin:24px 0 8px&quot;&gt;Start your first habit&lt;/div&gt;
-  &lt;p class=&quot;sub&quot; style=&quot;margin:0 0 28px&quot;&gt;Small steps every day. Pick one thing you want to do more often.&lt;/p&gt;
-  &lt;a class=&quot;btn blue&quot; href=&quot;new-habit.html&quot; style=&quot;width:100%;margin:0&quot;&gt;Add a habit&lt;/a&gt;
-&lt;/div&gt;
+&lt;main class=&quot;screen&quot;&gt;
+  &lt;div class=&quot;status&quot;&gt;&lt;span class=&quot;time&quot;&gt;19:12&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;5G · 79%&lt;/span&gt;&lt;/div&gt;
+
+  &lt;nav class=&quot;film-nav mono&quot; aria-label=&quot;Ticket&quot;&gt;
+    &lt;a class=&quot;back&quot; href=&quot;home.html&quot;&gt;← My cut&lt;/a&gt;
+    &lt;a href=&quot;film.html&quot;&gt;Film&lt;/a&gt;
+    &lt;a href=&quot;ticket.html&quot;&gt;Wallet&lt;/a&gt;
+  &lt;/nav&gt;
+
+  &lt;header class=&quot;ticket-title&quot;&gt;
+    &lt;span class=&quot;mono&quot;&gt;Admit one · Sat 06.03 · 19:30&lt;/span&gt;
+    &lt;h1 class=&quot;display&quot;&gt;Salt&lt;/h1&gt;
+    &lt;span class=&quot;display splice&quot;&gt;Winter&lt;/span&gt;
+  &lt;/header&gt;
+
+  &lt;section class=&quot;qr-panel&quot; aria-label=&quot;Ticket code&quot;&gt;
+    &lt;img class=&quot;qr&quot; src=&quot;../assets/ticket-qr.svg&quot; alt=&quot;Ticket code 14-0603-C1-F12&quot;&gt;
+    &lt;div class=&quot;qr-side&quot;&gt;
+      &lt;span&gt;&lt;span class=&quot;mono&quot;&gt;Cinema&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;C1&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Meridian&lt;/span&gt;&lt;/span&gt;
+      &lt;span&gt;&lt;span class=&quot;mono&quot;&gt;Screen&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;1&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Stalls&lt;/span&gt;&lt;/span&gt;
+      &lt;span&gt;&lt;span class=&quot;mono&quot;&gt;No.&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;14-0603&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;-C1-F12&lt;/span&gt;&lt;/span&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;p class=&quot;scan mono&quot;&gt;&lt;span&gt;Scan at the door&lt;/span&gt;&lt;span&gt;Screen up, brightness up&lt;/span&gt;&lt;/p&gt;
+
+  &lt;footer class=&quot;stub&quot;&gt;
+    &lt;div&gt;&lt;span class=&quot;mono&quot;&gt;Seat&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;F12&lt;/span&gt;&lt;/div&gt;
+    &lt;div&gt;&lt;span class=&quot;mono&quot;&gt;Doors&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;19:10&lt;/span&gt;&lt;/div&gt;
+    &lt;div&gt;&lt;span class=&quot;mono&quot;&gt;Run&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;112′&lt;/span&gt;&lt;/div&gt;
+  &lt;/footer&gt;
+&lt;/main&gt;
+
+&lt;svg class=&quot;defs&quot; aria-hidden=&quot;true&quot; focusable=&quot;false&quot;&gt;
+  &lt;!-- The splice: one text node, cut at the cap waist. Fractions of the filter box; Anton's cap waist sits at 50% of it in every
+       engine, so only the slit's two y numbers retune with the face. dx = shift ÷ element width; change dx if the width changes. --&gt;
+  &lt;filter id=&quot;splice&quot; x=&quot;-.2&quot; y=&quot;-.05&quot; width=&quot;1.6&quot; height=&quot;1.1&quot; primitiveUnits=&quot;objectBoundingBox&quot; color-interpolation-filters=&quot;sRGB&quot;&gt;
+    &lt;feOffset in=&quot;SourceGraphic&quot; dx=&quot;0&quot; x=&quot;-.2&quot; y=&quot;-.05&quot; width=&quot;1.6&quot; height=&quot;.5258&quot; result=&quot;upper&quot;&gt;&lt;/feOffset&gt;
+    &lt;feFlood class=&quot;slit-ink&quot; x=&quot;0&quot; y=&quot;.4758&quot; width=&quot;1&quot; height=&quot;.0398&quot; result=&quot;slit&quot;&gt;&lt;/feFlood&gt;
+    &lt;feOffset in=&quot;SourceGraphic&quot; dx=&quot;.1231&quot; x=&quot;-.2&quot; y=&quot;.5156&quot; width=&quot;1.6&quot; height=&quot;.5344&quot; result=&quot;lower&quot;&gt;&lt;/feOffset&gt;
+    &lt;feMerge&gt;&lt;feMergeNode in=&quot;upper&quot;&gt;&lt;/feMergeNode&gt;&lt;feMergeNode in=&quot;slit&quot;&gt;&lt;/feMergeNode&gt;&lt;feMergeNode in=&quot;lower&quot;&gt;&lt;/feMergeNode&gt;&lt;/feMerge&gt;
+  &lt;/filter&gt;
+&lt;/svg&gt;
 
 
-&lt;/body&gt;&lt;/html&gt;"></iframe></div></div><div class="board      " data-file="landing.html" role="group" aria-label="Board Landing (desktop)" style="left: 470px; top: 1140px; width: 1280px; height: 800px;"><div class="board-label  " title="Landing (desktop) · landing.html" style="transform: scale(2); width: 640px;"><span class="lab-row"><span class="board-title">Landing (desktop)</span><span class="board-file">landing.html</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" style="border-radius: 0px;"><iframe title="Landing (desktop)" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
+&lt;/body&gt;&lt;/html&gt;"></iframe></div></div><div class="board      " data-file="scr-04-programme.html" role="group" aria-label="Board 04 상영표" style="left: 1530px; top: 0px; width: 390px; height: 844px;"><div class="board-label    " title="04 상영표 · scr-04-programme.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">04 상영표</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-04-programme.html" aria-label="Easel board 04 상영표" style="border-radius: 0px;"><iframe title="04 상영표" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;&lt;head&gt;
-&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;&lt;script data-dc-probe=&quot;&quot; data-dc-src=&quot;2481727812ac50552177f5a399df3eefab140dab&quot;&gt;(function(){var f=decodeURIComponent(location.pathname.replace(/^\/screens\//,&quot;&quot;));function send(m){try{if(parent!==window)parent.postMessage(Object.assign({type:&quot;dc-error&quot;,file:f},m),&quot;*&quot;)}catch(e){}}send({start:true});addEventListener(&quot;error&quot;,function(e){var t=e.target;if(t&amp;&amp;t!==window&amp;&amp;(t.src||t.href)){send({kind:&quot;resource&quot;,message:&quot;Failed to load: &quot;+(t.getAttribute(&quot;src&quot;)||t.getAttribute(&quot;href&quot;))})}else{send({kind:&quot;script&quot;,message:String(e.message||e),line:e.lineno,col:e.colno})}},true);addEventListener(&quot;unhandledrejection&quot;,function(e){send({kind:&quot;script&quot;,message:&quot;Promise: &quot;+String(e.reason&amp;&amp;e.reason.message||e.reason)})});addEventListener(&quot;load&quot;,function(){send({loaded:true})});function tw(){var el=document.getElementById(&quot;board-tweaks&quot;);if(!el)return;try{var d=JSON.parse(el.textContent);for(var k in d){var t=d[k];if(!t||typeof t!==&quot;object&quot;)continue;var v=t.type===&quot;boolean&quot;?(t.value?&quot;1&quot;:&quot;0&quot;):String(t.value)+(t.type===&quot;number&quot;&amp;&amp;t.unit?t.unit:&quot;&quot;);if(t.var)document.documentElement.style.setProperty(t.var,v);document.documentElement.setAttribute(&quot;data-tweak-&quot;+k,t.type===&quot;boolean&quot;?(t.value?&quot;on&quot;:&quot;off&quot;):String(t.value))}}catch(e){send({kind:&quot;script&quot;,message:&quot;board-tweaks JSON error: &quot;+e.message})}}if(document.readyState===&quot;loading&quot;)document.addEventListener(&quot;DOMContentLoaded&quot;,tw);else tw()})()&lt;/script&gt;
 &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
-&lt;meta name=&quot;board-size&quot; content=&quot;1280x800&quot;&gt;
-&lt;title&gt;Landing (desktop)&lt;/title&gt;
+&lt;meta name=&quot;board-size&quot; content=&quot;390x844&quot;&gt;
+&lt;title&gt;Programme&lt;/title&gt;
 &lt;style&gt;
-*{box-sizing:border-box}body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,Roboto,sans-serif;color:#14161a;background:#fff;-webkit-font-smoothing:antialiased}
-.s{width:390px;height:844px;position:relative;overflow:hidden;background:#F7F6F2;display:flex;flex-direction:column}
-.bar{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:15px;font-weight:600}
-.h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:4px 20px 4px}
-.sub{color:#6b6f76;font-size:15px;margin:0 20px 16px}
-.card{background:#fff;border-radius:20px;margin:0 16px 12px;padding:16px;box-shadow:0 1px 2px rgba(20,22,26,.04),0 4px 16px rgba(20,22,26,.05)}
-.row{display:flex;align-items:center;gap:12px}
-.ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
-.t{font-size:16px;font-weight:600}.m{font-size:13px;color:#6b6f76;margin-top:4px}
-.chk{margin-left:auto;width:28px;height:28px;border-radius:50%;border:2px solid #d9dbe0;flex:none}
-.chk.on{background:#3E7BFA;border-color:#3E7BFA;box-shadow:inset 0 0 0 4px #fff}
-.btn{display:flex;align-items:center;justify-content:center;height:54px;border-radius:16px;background:#14161a;color:#fff;font-size:16px;font-weight:600;text-decoration:none;margin:0 16px}
-.btn.blue{background:#3E7BFA}
-.tabs{position:absolute;left:16px;right:16px;bottom:20px;height:64px;border-radius:20px;background:#fff;display:flex;align-items:center;justify-content:space-around;box-shadow:0 8px 24px rgba(20,22,26,.10)}
-.tab{font-size:12px;font-weight:600;color:#9aa0a8;display:flex;flex-direction:column;align-items:center;gap:4px}.tab.on{color:#14161a}
-.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
-.pill{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:#fff;font-size:13px;font-weight:600;margin-right:8px}
-.pill.on{background:#14161a;color:#fff}
-.ring{width:132px;height:132px;border-radius:50%;background:conic-gradient(#3E7BFA 0 72%,#E8EAF0 72% 100%);display:flex;align-items:center;justify-content:center}
-.ring&gt;div{width:104px;height:104px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.bars{display:flex;align-items:flex-end;gap:8px;height:120px;padding:0 4px}
-.bars div{flex:1;border-radius:8px;background:#E3EAFE}.bars div.on{background:#3E7BFA}
-.field{height:52px;border-radius:14px;background:#fff;border:1.5px solid #e6e7eb;display:flex;align-items:center;padding:0 16px;font-size:16px;margin:0 16px 12px;color:#14161a}
-.lab{font-size:13px;font-weight:600;color:#6b6f76;margin:8px 20px 8px}
+/* ===== Intercut base: the same block opens every board ===== */
+@font-face{font-family:&quot;Anton&quot;;src:url(&quot;../assets/fonts/anton-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+@font-face{font-family:&quot;JetBrains Mono&quot;;src:url(&quot;../assets/fonts/jetbrains-mono-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+:root{
+  /* colour tokens: tokens.json, theme Night */
+  --field:#0A0A0A; --ink:#FFFFFF; --muted:#9C9C9C; --rule:#333333; --safelight:#FF3D14; --on-safelight:#0A0A0A; --signal:#FF3D14;
+  /* faces: swap them here, then retune the two numbers below */
+  --display:&quot;Anton&quot;,&quot;HelveticaNeue-CondensedBlack&quot;,Impact,sans-serif;
+  --mono:&quot;JetBrains Mono&quot;,Menlo,monospace;
+  --cap:.86;           /* cap height ÷ font size: a display line box is exactly its caps */
+  --cap-nudge:.0065em; /* moves the caps down onto the box, so cap top = box top */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--field);color:var(--ink)}
+body{font-family:var(--mono);font-size:16px;line-height:24px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+/* display: Anton caps in a box exactly cap-high, so stacked lines butt and the waist sits at 50% */
+.display{display:block;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:var(--cap);translate:0 var(--cap-nudge);white-space:nowrap}
+/* small print: JetBrains Mono caps */
+.mono{font-family:var(--mono);font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+/* the splice: one live text node cut at the cap waist by an SVG filter (the filters sit in .defs at the end of body) */
+.splice{filter:url(#splice)}
+.cut-red{color:var(--safelight)} /* the wordmark under 56px: the cut becomes colour */
+.slit{flood-color:var(--safelight)}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+/* ===== end of base ===== */
+/* ===== Programme: every screening of the day, by time ===== */
+.screen{width:390px;height:844px;position:relative;overflow:clip}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 24px}
+.status .time{font-family:var(--display);font-size:20px;line-height:20px}
+.page-head{height:96px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 16px 16px;border-bottom:1px solid var(--rule)}
+.page-head .display{font-size:56px}
+.page-head .mono{color:var(--muted);text-align:right}
+.days{display:flex;height:48px;border-bottom:1px solid var(--rule);width:max-content}
+.day-cell{width:48px;height:47px;border-right:1px solid var(--rule);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.day-cell .display{font-size:20px}
+.day-cell .mono{color:var(--muted)}
+.day-cell.past{color:var(--muted)}
+.day-cell.today{background:var(--safelight);color:var(--on-safelight)}
+.day-cell.today .mono{color:var(--on-safelight)}
+.cinemas{display:grid;grid-template-columns:repeat(7,1fr);height:48px;border-bottom:1px solid var(--rule)}
+.cinemas a{display:flex;align-items:center;justify-content:center;border-right:1px solid var(--rule);color:var(--muted)}
+.cinemas a:last-child{border-right:0}
+.cinemas a.on{color:var(--ink);box-shadow:inset 0 -4px 0 var(--safelight)}
+.list-head{display:flex;justify-content:space-between;padding:12px 16px 8px;color:var(--muted);border-bottom:1px solid var(--rule)}
+.film-row{height:48px;display:grid;grid-template-columns:56px 1fr 32px 56px;align-items:center;padding-left:16px;border-bottom:1px solid var(--rule)}
+.film-row .display{font-size:28px;overflow:hidden;min-width:0}
+.film-row .cinema{color:var(--muted)}
+.film-row .add{height:47px;display:flex;align-items:center;justify-content:center;border-left:1px solid var(--rule)}
+.film-row.in-cut{color:var(--signal)}
+.film-row.in-cut .display{color:var(--safelight)}
+.film-row.in-cut .add{background:var(--safelight);color:var(--on-safelight)}
+.film-row.clash{color:var(--muted)}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:56px;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule);background:var(--field)}
+.tab{display:flex;align-items:center;justify-content:center;color:var(--muted);position:relative}
+.tab.on{color:var(--ink)}
+.tab.on::before{content:&quot;&quot;;position:absolute;left:0;right:0;top:-1px;height:4px;background:var(--safelight)}
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
-&lt;div style=&quot;width:1280px;height:800px;background:linear-gradient(180deg,#F7F6F2,#EEF3FF);display:flex;flex-direction:column&quot;&gt;
-  &lt;header style=&quot;display:flex;align-items:center;justify-content:space-between;padding:28px 64px&quot;&gt;&lt;strong style=&quot;font-size:22px&quot;&gt;● Tidy&lt;/strong&gt;&lt;nav style=&quot;display:flex;gap:32px;color:#6b6f76;font-weight:500&quot;&gt;&lt;span&gt;Features&lt;/span&gt;&lt;span&gt;Pricing&lt;/span&gt;&lt;span&gt;Blog&lt;/span&gt;&lt;/nav&gt;&lt;a class=&quot;btn&quot; style=&quot;height:44px;padding:0 20px;margin:0&quot;&gt;Get the app&lt;/a&gt;&lt;/header&gt;
-  &lt;main style=&quot;display:flex;align-items:center;gap:64px;padding:40px 64px;flex:1&quot;&gt;
-    &lt;div style=&quot;flex:1&quot;&gt;&lt;div class=&quot;pill&quot; style=&quot;margin-bottom:20px&quot;&gt;New · Streak insights&lt;/div&gt;&lt;h1 style=&quot;font-size:64px;line-height:1.05;letter-spacing:-.03em;margin:0 0 20px&quot;&gt;Habits that&lt;br&gt;actually stick.&lt;/h1&gt;&lt;p style=&quot;font-size:20px;color:#6b6f76;line-height:1.5;margin:0 0 32px;max-width:460px&quot;&gt;Tidy keeps your routine light: one tap to check in, gentle reminders, and a week view that shows real progress.&lt;/p&gt;&lt;div style=&quot;display:flex;gap:12px&quot;&gt;&lt;a class=&quot;btn blue&quot; style=&quot;margin:0;padding:0 28px&quot;&gt;Start free&lt;/a&gt;&lt;a class=&quot;btn&quot; style=&quot;margin:0;padding:0 28px;background:#fff;color:#14161a&quot;&gt;See how it works&lt;/a&gt;&lt;/div&gt;&lt;/div&gt;
-    &lt;div style=&quot;width:340px;height:560px;border-radius:44px;background:#14161a;padding:12px;box-shadow:0 30px 60px rgba(20,22,26,.25)&quot;&gt;&lt;div style=&quot;width:100%;height:100%;border-radius:36px;background:#F7F6F2;padding:28px 16px&quot;&gt;&lt;div class=&quot;h1&quot; style=&quot;margin:0 4px 16px;font-size:24px&quot;&gt;Today&lt;/div&gt;&lt;a class=&quot;card row&quot; href=&quot;habit.html&quot; style=&quot;text-decoration:none;color:inherit&quot;&gt;&lt;div class=&quot;ic&quot; style=&quot;background:#EEF3FF&quot;&gt;🧘&lt;/div&gt;&lt;div&gt;&lt;div class=&quot;t&quot;&gt;Meditate&lt;/div&gt;&lt;div class=&quot;m&quot;&gt;10 min&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;chk on&quot;&gt;&lt;/div&gt;&lt;/a&gt;&lt;a class=&quot;card row&quot; href=&quot;habit.html&quot; style=&quot;text-decoration:none;color:inherit&quot;&gt;&lt;div class=&quot;ic&quot; style=&quot;background:#E8F7F1&quot;&gt;💧&lt;/div&gt;&lt;div&gt;&lt;div class=&quot;t&quot;&gt;Drink water&lt;/div&gt;&lt;div class=&quot;m&quot;&gt;6 of 8&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;chk on&quot;&gt;&lt;/div&gt;&lt;/a&gt;&lt;a class=&quot;card row&quot; href=&quot;habit.html&quot; style=&quot;text-decoration:none;color:inherit&quot;&gt;&lt;div class=&quot;ic&quot; style=&quot;background:#FFF4E5&quot;&gt;📚&lt;/div&gt;&lt;div&gt;&lt;div class=&quot;t&quot;&gt;Read&lt;/div&gt;&lt;div class=&quot;m&quot;&gt;20 pages&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;chk&quot;&gt;&lt;/div&gt;&lt;/a&gt;&lt;/div&gt;&lt;/div&gt;
-  &lt;/main&gt;
-&lt;/div&gt;
+&lt;main class=&quot;screen&quot;&gt;
+  &lt;div class=&quot;status&quot;&gt;&lt;span class=&quot;time&quot;&gt;18:52&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;5G · 82%&lt;/span&gt;&lt;/div&gt;
+
+  &lt;header class=&quot;page-head&quot;&gt;
+    &lt;h1 class=&quot;display&quot;&gt;Programme&lt;/h1&gt;
+    &lt;span class=&quot;mono&quot;&gt;214 films&lt;br&gt;6 cinemas&lt;/span&gt;
+  &lt;/header&gt;
+
+  &lt;nav class=&quot;days&quot; aria-label=&quot;Festival days&quot;&gt;
+    &lt;a class=&quot;day-cell past&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;04&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Th&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell past&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;05&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Fr&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell today&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;06&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Sa&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;07&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Su&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;08&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Mo&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;09&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Tu&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;empty-day.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;10&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;We&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;11&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Th&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;12&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Fr&lt;/span&gt;&lt;/a&gt;
+  &lt;/nav&gt;
+
+  &lt;nav class=&quot;cinemas mono&quot; aria-label=&quot;Cinemas&quot;&gt;
+    &lt;a class=&quot;on&quot; href=&quot;programme.html&quot;&gt;All&lt;/a&gt;
+    &lt;a href=&quot;programme.html&quot;&gt;C1&lt;/a&gt;
+    &lt;a href=&quot;programme.html&quot;&gt;C2&lt;/a&gt;
+    &lt;a href=&quot;programme.html&quot;&gt;C3&lt;/a&gt;
+    &lt;a href=&quot;programme.html&quot;&gt;C4&lt;/a&gt;
+    &lt;a href=&quot;programme.html&quot;&gt;C5&lt;/a&gt;
+    &lt;a href=&quot;programme.html&quot;&gt;C6&lt;/a&gt;
+  &lt;/nav&gt;
+
+  &lt;section class=&quot;listing&quot;&gt;
+    &lt;h2 class=&quot;list-head mono&quot;&gt;&lt;span&gt;Sat 06.03 · from 17:00&lt;/span&gt;&lt;span&gt;14 of 30&lt;/span&gt;&lt;/h2&gt;
+    &lt;a class=&quot;film-row&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;17:00&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Northern Interval&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C3&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;Add&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;17:45&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Kiln&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C6&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;Add&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;18:00&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Low Tide Choir&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C4&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;Add&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row clash&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;18:30&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Eleven Ferries&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C2&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;Clash&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row clash&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;19:00&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Pale Season&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C5&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;Clash&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row in-cut&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;19:30&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Salt Winter&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C1&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;In&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row clash&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;20:00&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Lanterns Out&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C3&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;Clash&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row clash&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;20:15&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Last Orders&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C6&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;Clash&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row clash&quot; href=&quot;clash.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;21:00&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Mirror Weather&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C4&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;Clash&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row clash&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;21:15&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Blue Hour Union&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C2&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;Clash&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row clash&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;21:45&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Wide Awake Tuesday&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C5&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;Clash&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row clash&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;22:30&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Second Sun&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C1&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;Clash&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row clash&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;22:30&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Undertow Hotel&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C3&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;Clash&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row in-cut&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;22:45&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Feral Monday&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C6&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;In&lt;/span&gt;&lt;/a&gt;
+  &lt;/section&gt;
+
+  &lt;nav class=&quot;tabs mono&quot; aria-label=&quot;Sections&quot;&gt;
+    &lt;a class=&quot;tab on&quot; href=&quot;programme.html&quot;&gt;Programme&lt;/a&gt;
+    &lt;a class=&quot;tab&quot; href=&quot;home.html&quot;&gt;My cut&lt;/a&gt;
+    &lt;a class=&quot;tab&quot; href=&quot;ticket.html&quot;&gt;Tickets&lt;/a&gt;
+  &lt;/nav&gt;
+&lt;/main&gt;
 
 
-&lt;/body&gt;&lt;/html&gt;"></iframe></div></div><div class="shape " data-shape="s1" style="left: 400px; top: 300px; width: 60px; height: 1px; pointer-events: auto;"><svg width="72" height="13" viewBox="-6 -6 72 13" style="position: absolute; left: -6px; top: -6px; overflow: visible;"><defs><marker id="ah-s1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3E7BFA"></path></marker></defs><polyline points="0,0 60,0" fill="none" stroke="#3E7BFA" stroke-width="6" stroke-linecap="round" marker-end="url(#ah-s1)"></polyline></svg></div><div class="shape " data-shape="s2" style="left: 870px; top: 300px; width: 60px; height: 1px; pointer-events: auto;"><svg width="72" height="13" viewBox="-6 -6 72 13" style="position: absolute; left: -6px; top: -6px; overflow: visible;"><defs><marker id="ah-s2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3E7BFA"></path></marker></defs><polyline points="0,0 60,0" fill="none" stroke="#3E7BFA" stroke-width="6" stroke-linecap="round" marker-end="url(#ah-s2)"></polyline></svg></div></div></div></div><div class="canvas-hint" aria-hidden="true" style="left: 77px;">Click selects · Double-click edits text · Esc deselects</div><aside class="oc-card oc-right is-rest " aria-label="Inspector"><div class="oc-rhead"><div class="share-wrap"><button class="share-btn " aria-haspopup="dialog" aria-expanded="false" aria-label="Share" title="Share a view-only copy (web folder, single file, PDF or PNG)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M8.5 3V12M5.5 5.5L8.5 2.5L11.5 5.5M3.5 9.5V15.5H13.5V9.5"></path></svg> </button></div><button class="ask-ai " aria-label="AI chat" aria-pressed="false" title="AI chat (⌘J)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3.5 4.5L8 9L3.5 13.5M9 13.5H15"></path></svg> </button><button class="icon-btn on" aria-label="View" aria-haspopup="menu" aria-expanded="true" title="View: zoom, history, guides, minimap, appearance, language, snapshot"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M4 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM9 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM14 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" fill="currentColor" stroke="none"></path></svg></button></div></aside><div class="oc-dock" role="toolbar" aria-label="Tools" style="left: 71px;"><button class="new-board" aria-haspopup="menu" aria-label="New board" title="New board (choose a template)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 8.5H15M8.5 3V15"></path></svg><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true" class="s"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button><span class="oc-sep" aria-hidden="true"></span><button class="icon-btn tool oc-fold on" aria-label="Canvas tools" aria-haspopup="menu" title="Canvas tools"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M4.5 3V14L7.6 11.2L9.8 15L11.4 14.1L9.3 10.4H13Z"></path></svg><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true" class="s"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button><span class="oc-sep" aria-hidden="true"></span><button class="icon-btn tool oc-fold " aria-label="Shapes" aria-haspopup="menu" title="Shapes"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 5.5H15A0.5 0.5 0 0 1 15.5 6V12A0.5 0.5 0 0 1 15 12.5H3A0.5 0.5 0 0 1 2.5 12V6A0.5 0.5 0 0 1 3 5.5Z"></path></svg><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true" class="s"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button><span class="oc-sep" aria-hidden="true"></span><div class="oc-group undo-split"><button class="icon-btn" aria-label="Undo" title="Undo (⌘Z)" disabled=""><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M6.5 3.5L3.5 6.5L6.5 9.5M3.5 6.5H11a3.5 3.5 0 0 1 0 7H7.5"></path></svg></button><button class="icon-btn caret-btn " aria-label="History" aria-haspopup="menu" aria-expanded="false" title="History"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button><button class="icon-btn" aria-label="Redo" title="Redo (⇧⌘Z)" disabled=""><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M11.5 3.5L14.5 6.5L11.5 9.5M14.5 6.5H7a3.5 3.5 0 0 0 0 7h3.5"></path></svg></button></div></div><div class="sr-only" role="status" aria-live="polite"></div><div class="menu entering view oc-menu" role="menu" tabindex="-1" aria-label="View" style="left: 176px; top: 56px;"><div class="menu-title">View</div><div class="menu-zoom"><button class="icon-btn oc-ib" aria-label="Zoom out" title="Zoom out (⌘-)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 8.5H15"></path></svg></button><button class="zoom" aria-label="Zoom to 100%" title="Zoom to 100% (⌘0)">50%</button><button class="icon-btn oc-ib" aria-label="Zoom in" title="Zoom in (⌘+)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 8.5H15M8.5 3V15"></path></svg></button><button class="btn" title="Fit all (⇧1)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M2.5 6V2.5H6M12 2.5H15.5V6M15.5 12V15.5H12M6 15.5H2.5V12"></path></svg> Fit all</button></div><button role="menuitem" class="menu-item  "><span class="menu-label">History</span></button><div class="menu-sep" role="separator"></div><button role="menuitemcheckbox" aria-checked="true" class="menu-item  "><span class="menu-label">Show layout guides</span><span class="menu-check on" aria-hidden="true"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3.5 9.5L7 13L14.5 5.5"></path></svg></span><kbd>⌃G</kbd></button><button role="menuitemcheckbox" aria-checked="false" class="menu-item  "><span class="menu-label">Minimap</span><span class="menu-check " aria-hidden="true"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3.5 9.5L7 13L14.5 5.5"></path></svg></span><kbd>M</kbd></button><button role="menuitemcheckbox" aria-checked="false" class="menu-item  "><span class="menu-label">Left panel</span><span class="menu-check " aria-hidden="true"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3.5 9.5L7 13L14.5 5.5"></path></svg></span><kbd>⌘\</kbd></button><button role="menuitemcheckbox" aria-checked="false" class="menu-item  "><span class="menu-label">Clean view</span><span class="menu-check " aria-hidden="true"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3.5 9.5L7 13L14.5 5.5"></path></svg></span><kbd>⇧⌘\</kbd></button><button role="menuitemcheckbox" aria-checked="true" class="menu-item  "><span class="menu-label">Canvas hints</span><span class="menu-check on" aria-hidden="true"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3.5 9.5L7 13L14.5 5.5"></path></svg></span></button><div class="menu-sep" role="separator"></div><button role="menuitem" class="menu-item  "><span class="menu-label">Appearance: Light</span></button><button role="menuitem" class="menu-item  "><span class="menu-label">Language: English</span></button><div class="menu-sep" role="separator"></div><button role="menuitem" class="menu-item  "><span class="menu-label">Snapshot (git)</span></button></div></div><div class="toasts" role="status" aria-live="polite"></div></div>
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div></div><div class="board      " data-file="scr-05-clash.html" role="group" aria-label="Board 05 겹치는 상영" style="left: 2040px; top: 0px; width: 390px; height: 844px;"><div class="board-label    " title="05 겹치는 상영 · scr-05-clash.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">05 겹치는 상영</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-05-clash.html" aria-label="Easel board 05 겹치는 상영" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">05 겹치는 상영</span></div></div></div><div class="board      " data-file="scr-06-empty-day.html" role="group" aria-label="Board 06 빈 날" style="left: 2550px; top: 0px; width: 390px; height: 844px;"><div class="board-label    " title="06 빈 날 · scr-06-empty-day.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">06 빈 날</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-06-empty-day.html" aria-label="Easel board 06 빈 날" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">06 빈 날</span></div></div></div><div class="board      " data-file="scr-07-home-daylight.html" role="group" aria-label="Board 07 내 컷 낮" style="left: 3060px; top: 0px; width: 390px; height: 844px;"><div class="board-label    " title="07 내 컷 낮 · scr-07-home-daylight.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">07 내 컷 낮</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-07-home-daylight.html" aria-label="Easel board 07 내 컷 낮" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">07 내 컷 낮</span></div></div></div><div class="board      " data-file="scr-08-home.html" role="group" aria-label="Board 08 내 컷" style="left: 3570px; top: 0px; width: 390px; height: 844px;"><div class="board-label    " title="08 내 컷 · scr-08-home.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">08 내 컷</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-08-home.html" aria-label="Easel board 08 내 컷" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">08 내 컷</span></div></div></div><div class="board      " data-file="scr-09-film.html" role="group" aria-label="Board 09 영화 상세" style="left: 4080px; top: 0px; width: 390px; height: 844px;"><div class="board-label    " title="09 영화 상세 · scr-09-film.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">09 영화 상세</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-09-film.html" aria-label="Easel board 09 영화 상세" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">09 영화 상세</span></div></div></div><div class="board      " data-file="scr-10-ticket.html" role="group" aria-label="Board 10 티켓" style="left: 4590px; top: 0px; width: 390px; height: 844px;"><div class="board-label    " title="10 티켓 · scr-10-ticket.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">10 티켓</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-10-ticket.html" aria-label="Easel board 10 티켓" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">10 티켓</span></div></div></div><div class="board      " data-file="scr-11-programme.html" role="group" aria-label="Board 11 상영표" style="left: 5100px; top: 0px; width: 390px; height: 844px;"><div class="board-label    " title="11 상영표 · scr-11-programme.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">11 상영표</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-11-programme.html" aria-label="Easel board 11 상영표" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">11 상영표</span></div></div></div><div class="board      " data-file="scr-12-clash.html" role="group" aria-label="Board 12 겹치는 상영" style="left: 5610px; top: 0px; width: 390px; height: 844px;"><div class="board-label    " title="12 겹치는 상영 · scr-12-clash.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">12 겹치는 상영</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-12-clash.html" aria-label="Easel board 12 겹치는 상영" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">12 겹치는 상영</span></div></div></div><div class="board      " data-file="scr-13-empty-day.html" role="group" aria-label="Board 13 빈 날" style="left: 0px; top: 1204px; width: 390px; height: 844px;"><div class="board-label    " title="13 빈 날 · scr-13-empty-day.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">13 빈 날</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-13-empty-day.html" aria-label="Easel board 13 빈 날" style="border-radius: 0px;"><iframe title="13 빈 날" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;&lt;script data-dc-probe=&quot;&quot; data-dc-src=&quot;fc86e66f504f619223cd66550769622e4c2468bc&quot;&gt;(function(){var f=decodeURIComponent(location.pathname.replace(/^\/screens\//,&quot;&quot;));function send(m){try{if(parent!==window)parent.postMessage(Object.assign({type:&quot;dc-error&quot;,file:f},m),&quot;*&quot;)}catch(e){}}send({start:true});addEventListener(&quot;error&quot;,function(e){var t=e.target;if(t&amp;&amp;t!==window&amp;&amp;(t.src||t.href)){send({kind:&quot;resource&quot;,message:&quot;Failed to load: &quot;+(t.getAttribute(&quot;src&quot;)||t.getAttribute(&quot;href&quot;))})}else{send({kind:&quot;script&quot;,message:String(e.message||e),line:e.lineno,col:e.colno})}},true);addEventListener(&quot;unhandledrejection&quot;,function(e){send({kind:&quot;script&quot;,message:&quot;Promise: &quot;+String(e.reason&amp;&amp;e.reason.message||e.reason)})});addEventListener(&quot;load&quot;,function(){send({loaded:true})});function tw(){var el=document.getElementById(&quot;board-tweaks&quot;);if(!el)return;try{var d=JSON.parse(el.textContent);for(var k in d){var t=d[k];if(!t||typeof t!==&quot;object&quot;)continue;var v=t.type===&quot;boolean&quot;?(t.value?&quot;1&quot;:&quot;0&quot;):String(t.value)+(t.type===&quot;number&quot;&amp;&amp;t.unit?t.unit:&quot;&quot;);if(t.var)document.documentElement.style.setProperty(t.var,v);document.documentElement.setAttribute(&quot;data-tweak-&quot;+k,t.type===&quot;boolean&quot;?(t.value?&quot;on&quot;:&quot;off&quot;):String(t.value))}}catch(e){send({kind:&quot;script&quot;,message:&quot;board-tweaks JSON error: &quot;+e.message})}}if(document.readyState===&quot;loading&quot;)document.addEventListener(&quot;DOMContentLoaded&quot;,tw);else tw()})()&lt;/script&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;board-size&quot; content=&quot;390x844&quot;&gt;
+&lt;title&gt;State: empty day&lt;/title&gt;
+&lt;style&gt;
+/* ===== Intercut base: the same block opens every board ===== */
+@font-face{font-family:&quot;Anton&quot;;src:url(&quot;../assets/fonts/anton-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+@font-face{font-family:&quot;JetBrains Mono&quot;;src:url(&quot;../assets/fonts/jetbrains-mono-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+:root{
+  /* colour tokens: tokens.json, theme Night */
+  --field:#0A0A0A; --ink:#FFFFFF; --muted:#9C9C9C; --rule:#333333; --safelight:#FF3D14; --on-safelight:#0A0A0A; --signal:#FF3D14;
+  /* faces: swap them here, then retune the two numbers below */
+  --display:&quot;Anton&quot;,&quot;HelveticaNeue-CondensedBlack&quot;,Impact,sans-serif;
+  --mono:&quot;JetBrains Mono&quot;,Menlo,monospace;
+  --cap:.86;           /* cap height ÷ font size: a display line box is exactly its caps */
+  --cap-nudge:.0065em; /* moves the caps down onto the box, so cap top = box top */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--field);color:var(--ink)}
+body{font-family:var(--mono);font-size:16px;line-height:24px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+/* display: Anton caps in a box exactly cap-high, so stacked lines butt and the waist sits at 50% */
+.display{display:block;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:var(--cap);translate:0 var(--cap-nudge);white-space:nowrap}
+/* small print: JetBrains Mono caps */
+.mono{font-family:var(--mono);font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+/* the splice: one live text node cut at the cap waist by an SVG filter (the filters sit in .defs at the end of body) */
+.splice{filter:url(#splice)}
+.cut-red{color:var(--safelight)} /* the wordmark under 56px: the cut becomes colour */
+.slit{flood-color:var(--safelight)}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+/* ===== end of base ===== */
+/* ===== State: an empty day. Nothing cut yet on Wednesday; three ways in ===== */
+.screen{width:390px;height:844px;position:relative;overflow:clip}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 24px}
+.status .time{font-family:var(--display);font-size:20px;line-height:20px}
+.topbar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 0 0 16px;border-bottom:1px solid var(--rule)}
+.wordmark{display:flex;align-items:center;height:55px}
+.wordmark .display{font-size:28px}
+.topbar .when{margin-left:auto;padding-right:16px;text-align:right;color:var(--muted)}
+.days{display:flex;height:48px;border-bottom:1px solid var(--rule);width:max-content;translate:-192px 0}
+.day-cell{width:48px;height:47px;border-right:1px solid var(--rule);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.day-cell .display{font-size:20px}
+.day-cell .mono{color:var(--muted)}
+.day-cell.past{color:var(--muted)}
+.day-cell.today{background:var(--safelight);color:var(--on-safelight)}
+.day-cell.today .mono{color:var(--on-safelight)}
+.day-cell.open{box-shadow:inset 0 0 0 4px var(--ink)}
+.open-head{padding:24px 16px 32px}
+.open-head .label{color:var(--muted)}
+.open-head .display{font-size:120px;margin-top:20px}
+.open-head .display + .display{margin-top:8px;color:var(--muted)}
+.picks-head{display:flex;justify-content:space-between;padding:12px 16px 8px;color:var(--muted);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.film-row{height:64px;display:grid;grid-template-columns:56px 1fr 56px;align-items:center;padding-left:16px;border-bottom:1px solid var(--rule)}
+.film-row .display{font-size:28px}
+.film-row .meta{display:block;color:var(--muted)}
+.film-row .add{height:63px;display:flex;align-items:center;justify-content:center;border-left:1px solid var(--rule)}
+.programme-bar{position:absolute;left:0;right:0;bottom:56px;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--ink);color:var(--field)}
+.programme-bar .display{font-size:28px}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:56px;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule);background:var(--field)}
+.tab{display:flex;align-items:center;justify-content:center;color:var(--muted);position:relative}
+.tab.on{color:var(--ink)}
+.tab.on::before{content:&quot;&quot;;position:absolute;left:0;right:0;top:-1px;height:4px;background:var(--safelight)}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;main class=&quot;screen&quot;&gt;
+  &lt;div class=&quot;status&quot;&gt;&lt;span class=&quot;time&quot;&gt;18:55&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;5G · 82%&lt;/span&gt;&lt;/div&gt;
+
+  &lt;header class=&quot;topbar&quot;&gt;
+    &lt;a class=&quot;wordmark&quot; href=&quot;home.html&quot; aria-label=&quot;Intercut, my cut&quot;&gt;&lt;span class=&quot;display&quot;&gt;Inter&lt;/span&gt;&lt;span class=&quot;display cut-red&quot;&gt;Cut&lt;/span&gt;&lt;/a&gt;
+    &lt;span class=&quot;when mono&quot;&gt;Day 7 of 11&lt;br&gt;Wed 10.03&lt;/span&gt;
+  &lt;/header&gt;
+
+  &lt;nav class=&quot;days&quot; aria-label=&quot;Festival days&quot;&gt;
+    &lt;a class=&quot;day-cell past&quot; href=&quot;home.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;04&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Th&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell past&quot; href=&quot;home.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;05&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Fr&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell today&quot; href=&quot;home.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;06&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Sa&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;07&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Su&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;08&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Mo&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;09&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Tu&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell open&quot; href=&quot;empty-day.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;10&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;We&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;11&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Th&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;12&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Fr&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;13&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Sa&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;14&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Su&lt;/span&gt;&lt;/a&gt;
+  &lt;/nav&gt;
+
+  &lt;header class=&quot;open-head&quot;&gt;
+    &lt;span class=&quot;label mono&quot;&gt;Your cut · Wed 10.03 · 0 films&lt;/span&gt;
+    &lt;h1 class=&quot;display&quot;&gt;Still&lt;/h1&gt;
+    &lt;span class=&quot;display&quot;&gt;open.&lt;/span&gt;
+  &lt;/header&gt;
+
+  &lt;section class=&quot;picks&quot;&gt;
+    &lt;h2 class=&quot;picks-head mono&quot;&gt;&lt;span&gt;Three to start with&lt;/span&gt;&lt;span&gt;Free that evening&lt;/span&gt;&lt;/h2&gt;
+    &lt;a class=&quot;film-row&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;16:00&lt;/span&gt;&lt;span&gt;&lt;span class=&quot;display&quot;&gt;Velvet Ration&lt;/span&gt;&lt;span class=&quot;meta mono&quot;&gt;C5 · 100 min · Competition&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;Add&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;19:45&lt;/span&gt;&lt;span&gt;&lt;span class=&quot;display&quot;&gt;Hollow Bay&lt;/span&gt;&lt;span class=&quot;meta mono&quot;&gt;C1 · 98 min · First films&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;Add&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;22:45&lt;/span&gt;&lt;span&gt;&lt;span class=&quot;display&quot;&gt;Wide Awake Tuesday&lt;/span&gt;&lt;span class=&quot;meta mono&quot;&gt;C6 · 88 min · Midnight&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;add mono&quot;&gt;Add&lt;/span&gt;&lt;/a&gt;
+  &lt;/section&gt;
+
+  &lt;a class=&quot;programme-bar&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;Open the programme&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;29 that day&lt;/span&gt;&lt;/a&gt;
+
+  &lt;nav class=&quot;tabs mono&quot; aria-label=&quot;Sections&quot;&gt;
+    &lt;a class=&quot;tab&quot; href=&quot;programme.html&quot;&gt;Programme&lt;/a&gt;
+    &lt;a class=&quot;tab on&quot; href=&quot;home.html&quot;&gt;My cut&lt;/a&gt;
+    &lt;a class=&quot;tab&quot; href=&quot;ticket.html&quot;&gt;Tickets&lt;/a&gt;
+  &lt;/nav&gt;
+&lt;/main&gt;
+
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div></div><div class="board      " data-file="scr-14-home-daylight.html" role="group" aria-label="Board 14 내 컷 낮" style="left: 510px; top: 1204px; width: 390px; height: 844px;"><div class="board-label    " title="14 내 컷 낮 · scr-14-home-daylight.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">14 내 컷 낮</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-14-home-daylight.html" aria-label="Easel board 14 내 컷 낮" style="border-radius: 0px;"><iframe title="14 내 컷 낮" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;&lt;script data-dc-probe=&quot;&quot; data-dc-src=&quot;60dfe0df9fbbd419aecb6ee131756620fd09b57d&quot;&gt;(function(){var f=decodeURIComponent(location.pathname.replace(/^\/screens\//,&quot;&quot;));function send(m){try{if(parent!==window)parent.postMessage(Object.assign({type:&quot;dc-error&quot;,file:f},m),&quot;*&quot;)}catch(e){}}send({start:true});addEventListener(&quot;error&quot;,function(e){var t=e.target;if(t&amp;&amp;t!==window&amp;&amp;(t.src||t.href)){send({kind:&quot;resource&quot;,message:&quot;Failed to load: &quot;+(t.getAttribute(&quot;src&quot;)||t.getAttribute(&quot;href&quot;))})}else{send({kind:&quot;script&quot;,message:String(e.message||e),line:e.lineno,col:e.colno})}},true);addEventListener(&quot;unhandledrejection&quot;,function(e){send({kind:&quot;script&quot;,message:&quot;Promise: &quot;+String(e.reason&amp;&amp;e.reason.message||e.reason)})});addEventListener(&quot;load&quot;,function(){send({loaded:true})});function tw(){var el=document.getElementById(&quot;board-tweaks&quot;);if(!el)return;try{var d=JSON.parse(el.textContent);for(var k in d){var t=d[k];if(!t||typeof t!==&quot;object&quot;)continue;var v=t.type===&quot;boolean&quot;?(t.value?&quot;1&quot;:&quot;0&quot;):String(t.value)+(t.type===&quot;number&quot;&amp;&amp;t.unit?t.unit:&quot;&quot;);if(t.var)document.documentElement.style.setProperty(t.var,v);document.documentElement.setAttribute(&quot;data-tweak-&quot;+k,t.type===&quot;boolean&quot;?(t.value?&quot;on&quot;:&quot;off&quot;):String(t.value))}}catch(e){send({kind:&quot;script&quot;,message:&quot;board-tweaks JSON error: &quot;+e.message})}}if(document.readyState===&quot;loading&quot;)document.addEventListener(&quot;DOMContentLoaded&quot;,tw);else tw()})()&lt;/script&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;board-size&quot; content=&quot;390x844&quot;&gt;
+&lt;title&gt;My cut, daylight&lt;/title&gt;
+&lt;style&gt;
+/* ===== Intercut base: the same block opens every board ===== */
+@font-face{font-family:&quot;Anton&quot;;src:url(&quot;../assets/fonts/anton-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+@font-face{font-family:&quot;JetBrains Mono&quot;;src:url(&quot;../assets/fonts/jetbrains-mono-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+:root{
+  /* colour tokens: tokens.json, theme Daylight */
+  --field:#FFFFFF; --ink:#0A0A0A; --muted:#333333; --rule:#9C9C9C; --safelight:#FF3D14; --on-safelight:#0A0A0A; --signal:#0A0A0A;
+  /* faces: swap them here, then retune the two numbers below */
+  --display:&quot;Anton&quot;,&quot;HelveticaNeue-CondensedBlack&quot;,Impact,sans-serif;
+  --mono:&quot;JetBrains Mono&quot;,Menlo,monospace;
+  --cap:.86;           /* cap height ÷ font size: a display line box is exactly its caps */
+  --cap-nudge:.0065em; /* moves the caps down onto the box, so cap top = box top */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--field);color:var(--ink)}
+body{font-family:var(--mono);font-size:16px;line-height:24px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+/* display: Anton caps in a box exactly cap-high, so stacked lines butt and the waist sits at 50% */
+.display{display:block;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:var(--cap);translate:0 var(--cap-nudge);white-space:nowrap}
+/* small print: JetBrains Mono caps */
+.mono{font-family:var(--mono);font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+/* the splice: one live text node cut at the cap waist by an SVG filter (the filters sit in .defs at the end of body) */
+.splice{filter:url(#splice)}
+.cut-red{color:var(--safelight)} /* the wordmark under 56px: the cut becomes colour */
+.slit{flood-color:var(--safelight)}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+/* ===== end of base ===== */
+/* ===== Home in daylight: the same board on the Daylight theme (only :root differs) ===== */
+.screen{width:390px;height:844px;position:relative;overflow:clip}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 24px}
+.status .time{font-family:var(--display);font-size:20px;line-height:20px}
+.topbar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 0 0 16px;border-bottom:1px solid var(--rule)}
+.wordmark{display:flex;align-items:center;height:55px}
+.wordmark .display{font-size:28px}
+.topbar .when{margin-left:auto;padding-right:12px;text-align:right;color:var(--muted)}
+.light-switch{width:56px;height:55px;display:flex;align-items:center;justify-content:center;border-left:1px solid var(--rule)}
+.light-switch::before{content:&quot;&quot;;width:20px;height:20px;border:2px solid var(--ink);background:linear-gradient(90deg,var(--ink) 50%,var(--field) 50%)}
+/* day strip: one 48px cell per festival day, runs off the right edge */
+.days{display:flex;height:48px;border-bottom:1px solid var(--rule);width:max-content}
+.day-cell{width:48px;height:47px;border-right:1px solid var(--rule);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.day-cell .display{font-size:20px}
+.day-cell .mono{color:var(--muted)}
+.day-cell.past{color:var(--muted)}
+.day-cell.today{background:var(--safelight);color:var(--on-safelight)}
+.day-cell.today .mono{color:var(--on-safelight)}
+/* next screening: the only spliced title on the screen */
+.next{display:block;padding:16px 0 16px}
+.next .label{padding:0 16px;color:var(--signal)}
+.next .label span{color:var(--muted)}
+.next-title{font-size:120px;padding-left:12px;margin-top:16px}
+.next-title + .next-title{margin-top:8px}
+.facts{display:grid;grid-template-columns:88px 1fr 64px 72px;border-top:1px solid var(--rule)}
+.fact{height:64px;padding:12px 0 0 16px;border-right:1px solid var(--rule)}
+.fact:last-child{border-right:0}
+.fact .mono{display:block;color:var(--muted)}
+.fact .display{font-size:28px;margin-top:8px}
+.ticket-bar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--safelight);color:var(--on-safelight)}
+.ticket-bar .display{font-size:28px}
+/* today's cut */
+.today-head{display:flex;justify-content:space-between;padding:12px 16px 8px;color:var(--muted);border-bottom:1px solid var(--rule)}
+.film-row{height:48px;display:grid;grid-template-columns:64px 1fr 32px;align-items:center;padding:0 16px;border-bottom:1px solid var(--rule)}
+.film-row .display{font-size:28px}
+.film-row .cinema{text-align:right}
+.film-row.seen{color:var(--muted)}
+.film-row.seen .display{text-decoration:line-through;text-decoration-thickness:4px}
+.film-row.now{color:var(--signal)}
+.film-row.now .display{color:var(--safelight)}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:56px;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule);background:var(--field)}
+.tab{display:flex;align-items:center;justify-content:center;color:var(--muted);position:relative}
+.tab.on{color:var(--ink)}
+.tab.on::before{content:&quot;&quot;;position:absolute;left:0;right:0;top:-1px;height:4px;background:var(--safelight)}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;main class=&quot;screen&quot;&gt;
+  &lt;div class=&quot;status&quot;&gt;&lt;span class=&quot;time&quot;&gt;18:52&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;5G · 82%&lt;/span&gt;&lt;/div&gt;
+
+  &lt;header class=&quot;topbar&quot;&gt;
+    &lt;a class=&quot;wordmark&quot; href=&quot;home.html&quot; aria-label=&quot;Intercut, my cut&quot;&gt;&lt;span class=&quot;display&quot;&gt;Inter&lt;/span&gt;&lt;span class=&quot;display cut-red&quot;&gt;Cut&lt;/span&gt;&lt;/a&gt;
+    &lt;span class=&quot;when mono&quot;&gt;Day 3 of 11&lt;br&gt;Sat 06.03&lt;/span&gt;
+    &lt;a class=&quot;light-switch&quot; href=&quot;home.html&quot; aria-label=&quot;Night&quot;&gt;&lt;/a&gt;
+  &lt;/header&gt;
+
+  &lt;nav class=&quot;days&quot; aria-label=&quot;Festival days&quot;&gt;
+    &lt;a class=&quot;day-cell past&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;04&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Th&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell past&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;05&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Fr&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell today&quot; href=&quot;home.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;06&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Sa&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;07&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Su&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;08&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Mo&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;09&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Tu&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;empty-day.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;10&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;We&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;11&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Th&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;12&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Fr&lt;/span&gt;&lt;/a&gt;
+  &lt;/nav&gt;
+
+  &lt;a class=&quot;next&quot; href=&quot;film.html&quot;&gt;
+    &lt;span class=&quot;label mono&quot;&gt;Next in your cut &lt;span&gt;· starts in 38 min&lt;/span&gt;&lt;/span&gt;
+    &lt;span class=&quot;next-title display&quot;&gt;Salt&lt;/span&gt;
+    &lt;span class=&quot;next-title display splice&quot;&gt;Winter&lt;/span&gt;
+  &lt;/a&gt;
+
+  &lt;div class=&quot;facts&quot;&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Time&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;19:30&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Cinema&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;C1 Meridian&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Seat&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;F12&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Run&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;112′&lt;/span&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;a class=&quot;ticket-bar&quot; href=&quot;ticket.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;Show ticket&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Doors 19:10&lt;/span&gt;&lt;/a&gt;
+
+  &lt;section class=&quot;today&quot;&gt;
+    &lt;h2 class=&quot;today-head mono&quot;&gt;&lt;span&gt;Today · 4 films&lt;/span&gt;&lt;span&gt;6 h 35 min in the dark&lt;/span&gt;&lt;/h2&gt;
+    &lt;a class=&quot;film-row seen&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;11:00&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Glass Orchard&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C5&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row seen&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;14:15&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Nobody Swims&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C3&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row now&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;19:30&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Salt Winter&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C1&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;22:45&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Feral Monday&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C6&lt;/span&gt;&lt;/a&gt;
+  &lt;/section&gt;
+
+  &lt;nav class=&quot;tabs mono&quot; aria-label=&quot;Sections&quot;&gt;
+    &lt;a class=&quot;tab&quot; href=&quot;programme.html&quot;&gt;Programme&lt;/a&gt;
+    &lt;a class=&quot;tab on&quot; href=&quot;home-daylight.html&quot;&gt;My cut&lt;/a&gt;
+    &lt;a class=&quot;tab&quot; href=&quot;ticket.html&quot;&gt;Tickets&lt;/a&gt;
+  &lt;/nav&gt;
+&lt;/main&gt;
+
+&lt;svg class=&quot;defs&quot; aria-hidden=&quot;true&quot; focusable=&quot;false&quot;&gt;
+  &lt;!-- The splice: one text node, cut at the cap waist. Fractions of the filter box; Anton's cap waist sits at 50% of it in every
+       engine, so only the slit's two y numbers retune with the face. dx = shift ÷ element width; change dx if the width changes. --&gt;
+  &lt;filter id=&quot;splice&quot; x=&quot;-.2&quot; y=&quot;-.05&quot; width=&quot;1.6&quot; height=&quot;1.1&quot; primitiveUnits=&quot;objectBoundingBox&quot; color-interpolation-filters=&quot;sRGB&quot;&gt;
+    &lt;feOffset in=&quot;SourceGraphic&quot; dx=&quot;0&quot; x=&quot;-.2&quot; y=&quot;-.05&quot; width=&quot;1.6&quot; height=&quot;.5258&quot; result=&quot;upper&quot;&gt;&lt;/feOffset&gt;
+    &lt;feFlood class=&quot;slit&quot; x=&quot;0&quot; y=&quot;.4758&quot; width=&quot;1&quot; height=&quot;.0398&quot; result=&quot;slit&quot;&gt;&lt;/feFlood&gt;
+    &lt;feOffset in=&quot;SourceGraphic&quot; dx=&quot;.1231&quot; x=&quot;-.2&quot; y=&quot;.5156&quot; width=&quot;1.6&quot; height=&quot;.5344&quot; result=&quot;lower&quot;&gt;&lt;/feOffset&gt;
+    &lt;feMerge&gt;&lt;feMergeNode in=&quot;upper&quot;&gt;&lt;/feMergeNode&gt;&lt;feMergeNode in=&quot;slit&quot;&gt;&lt;/feMergeNode&gt;&lt;feMergeNode in=&quot;lower&quot;&gt;&lt;/feMergeNode&gt;&lt;/feMerge&gt;
+  &lt;/filter&gt;
+&lt;/svg&gt;
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div></div><div class="board      " data-file="scr-15-home.html" role="group" aria-label="Board 15 내 컷" style="left: 1020px; top: 1204px; width: 390px; height: 844px;"><div class="board-label    " title="15 내 컷 · scr-15-home.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">15 내 컷</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-15-home.html" aria-label="Easel board 15 내 컷" style="border-radius: 0px;"><iframe title="15 내 컷" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;&lt;script data-dc-probe=&quot;&quot; data-dc-src=&quot;46af713260657722e1664baed7e9f2dce90acf8a&quot;&gt;(function(){var f=decodeURIComponent(location.pathname.replace(/^\/screens\//,&quot;&quot;));function send(m){try{if(parent!==window)parent.postMessage(Object.assign({type:&quot;dc-error&quot;,file:f},m),&quot;*&quot;)}catch(e){}}send({start:true});addEventListener(&quot;error&quot;,function(e){var t=e.target;if(t&amp;&amp;t!==window&amp;&amp;(t.src||t.href)){send({kind:&quot;resource&quot;,message:&quot;Failed to load: &quot;+(t.getAttribute(&quot;src&quot;)||t.getAttribute(&quot;href&quot;))})}else{send({kind:&quot;script&quot;,message:String(e.message||e),line:e.lineno,col:e.colno})}},true);addEventListener(&quot;unhandledrejection&quot;,function(e){send({kind:&quot;script&quot;,message:&quot;Promise: &quot;+String(e.reason&amp;&amp;e.reason.message||e.reason)})});addEventListener(&quot;load&quot;,function(){send({loaded:true})});function tw(){var el=document.getElementById(&quot;board-tweaks&quot;);if(!el)return;try{var d=JSON.parse(el.textContent);for(var k in d){var t=d[k];if(!t||typeof t!==&quot;object&quot;)continue;var v=t.type===&quot;boolean&quot;?(t.value?&quot;1&quot;:&quot;0&quot;):String(t.value)+(t.type===&quot;number&quot;&amp;&amp;t.unit?t.unit:&quot;&quot;);if(t.var)document.documentElement.style.setProperty(t.var,v);document.documentElement.setAttribute(&quot;data-tweak-&quot;+k,t.type===&quot;boolean&quot;?(t.value?&quot;on&quot;:&quot;off&quot;):String(t.value))}}catch(e){send({kind:&quot;script&quot;,message:&quot;board-tweaks JSON error: &quot;+e.message})}}if(document.readyState===&quot;loading&quot;)document.addEventListener(&quot;DOMContentLoaded&quot;,tw);else tw()})()&lt;/script&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;board-size&quot; content=&quot;390x844&quot;&gt;
+&lt;title&gt;My cut&lt;/title&gt;
+&lt;style&gt;
+/* ===== Intercut base: the same block opens every board ===== */
+@font-face{font-family:&quot;Anton&quot;;src:url(&quot;../assets/fonts/anton-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+@font-face{font-family:&quot;JetBrains Mono&quot;;src:url(&quot;../assets/fonts/jetbrains-mono-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+:root{
+  /* colour tokens: tokens.json, theme Night */
+  --field:#0A0A0A; --ink:#FFFFFF; --muted:#9C9C9C; --rule:#333333; --safelight:#FF3D14; --on-safelight:#0A0A0A; --signal:#FF3D14;
+  /* faces: swap them here, then retune the two numbers below */
+  --display:&quot;Anton&quot;,&quot;HelveticaNeue-CondensedBlack&quot;,Impact,sans-serif;
+  --mono:&quot;JetBrains Mono&quot;,Menlo,monospace;
+  --cap:.86;           /* cap height ÷ font size: a display line box is exactly its caps */
+  --cap-nudge:.0065em; /* moves the caps down onto the box, so cap top = box top */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--field);color:var(--ink)}
+body{font-family:var(--mono);font-size:16px;line-height:24px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+/* display: Anton caps in a box exactly cap-high, so stacked lines butt and the waist sits at 50% */
+.display{display:block;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:var(--cap);translate:0 var(--cap-nudge);white-space:nowrap}
+/* small print: JetBrains Mono caps */
+.mono{font-family:var(--mono);font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+/* the splice: one live text node cut at the cap waist by an SVG filter (the filters sit in .defs at the end of body) */
+.splice{filter:url(#splice)}
+.cut-red{color:var(--safelight)} /* the wordmark under 56px: the cut becomes colour */
+.slit{flood-color:var(--safelight)}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+/* ===== end of base ===== */
+/* ===== Home: My cut ===== */
+.screen{width:390px;height:844px;position:relative;overflow:clip}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 24px}
+.status .time{font-family:var(--display);font-size:20px;line-height:20px}
+.topbar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 0 0 16px;border-bottom:1px solid var(--rule)}
+.wordmark{display:flex;align-items:center;height:55px}
+.wordmark .display{font-size:28px}
+.topbar .when{margin-left:auto;padding-right:12px;text-align:right;color:var(--muted)}
+.light-switch{width:56px;height:55px;display:flex;align-items:center;justify-content:center;border-left:1px solid var(--rule)}
+.light-switch::before{content:&quot;&quot;;width:20px;height:20px;border:2px solid var(--ink);background:linear-gradient(90deg,var(--ink) 50%,var(--field) 50%)}
+/* day strip: one 48px cell per festival day, runs off the right edge */
+.days{display:flex;height:48px;border-bottom:1px solid var(--rule);width:max-content}
+.day-cell{width:48px;height:47px;border-right:1px solid var(--rule);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.day-cell .display{font-size:20px}
+.day-cell .mono{color:var(--muted)}
+.day-cell.past{color:var(--muted)}
+.day-cell.today{background:var(--safelight);color:var(--on-safelight)}
+.day-cell.today .mono{color:var(--on-safelight)}
+/* next screening: the only spliced title on the screen */
+.next{display:block;padding:16px 0 16px}
+.next .label{padding:0 16px;color:var(--signal)}
+.next .label span{color:var(--muted)}
+.next-title{font-size:120px;padding-left:12px;margin-top:16px}
+.next-title + .next-title{margin-top:8px}
+.facts{display:grid;grid-template-columns:88px 1fr 64px 72px;border-top:1px solid var(--rule)}
+.fact{height:64px;padding:12px 0 0 16px;border-right:1px solid var(--rule)}
+.fact:last-child{border-right:0}
+.fact .mono{display:block;color:var(--muted)}
+.fact .display{font-size:28px;margin-top:8px}
+.ticket-bar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--safelight);color:var(--on-safelight)}
+.ticket-bar .display{font-size:28px}
+/* today's cut */
+.today-head{display:flex;justify-content:space-between;padding:12px 16px 8px;color:var(--muted);border-bottom:1px solid var(--rule)}
+.film-row{height:48px;display:grid;grid-template-columns:64px 1fr 32px;align-items:center;padding:0 16px;border-bottom:1px solid var(--rule)}
+.film-row .display{font-size:28px}
+.film-row .cinema{text-align:right}
+.film-row.seen{color:var(--muted)}
+.film-row.seen .display{text-decoration:line-through;text-decoration-thickness:4px}
+.film-row.now{color:var(--signal)}
+.film-row.now .display{color:var(--safelight)}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:56px;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule);background:var(--field)}
+.tab{display:flex;align-items:center;justify-content:center;color:var(--muted);position:relative}
+.tab.on{color:var(--ink)}
+.tab.on::before{content:&quot;&quot;;position:absolute;left:0;right:0;top:-1px;height:4px;background:var(--safelight)}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;main class=&quot;screen&quot;&gt;
+  &lt;div class=&quot;status&quot;&gt;&lt;span class=&quot;time&quot;&gt;18:52&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;5G · 82%&lt;/span&gt;&lt;/div&gt;
+
+  &lt;header class=&quot;topbar&quot;&gt;
+    &lt;a class=&quot;wordmark&quot; href=&quot;home.html&quot; aria-label=&quot;Intercut, my cut&quot;&gt;&lt;span class=&quot;display&quot;&gt;Inter&lt;/span&gt;&lt;span class=&quot;display cut-red&quot;&gt;Cut&lt;/span&gt;&lt;/a&gt;
+    &lt;span class=&quot;when mono&quot;&gt;Day 3 of 11&lt;br&gt;Sat 06.03&lt;/span&gt;
+    &lt;a class=&quot;light-switch&quot; href=&quot;home-daylight.html&quot; aria-label=&quot;Daylight&quot;&gt;&lt;/a&gt;
+  &lt;/header&gt;
+
+  &lt;nav class=&quot;days&quot; aria-label=&quot;Festival days&quot;&gt;
+    &lt;a class=&quot;day-cell past&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;04&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Th&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell past&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;05&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Fr&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell today&quot; href=&quot;home.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;06&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Sa&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;07&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Su&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;08&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Mo&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;09&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Tu&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;empty-day.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;10&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;We&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;11&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Th&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;12&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Fr&lt;/span&gt;&lt;/a&gt;
+  &lt;/nav&gt;
+
+  &lt;a class=&quot;next&quot; href=&quot;film.html&quot;&gt;
+    &lt;span class=&quot;label mono&quot;&gt;Next in your cut &lt;span&gt;· starts in 38 min&lt;/span&gt;&lt;/span&gt;
+    &lt;span class=&quot;next-title display&quot;&gt;Salt&lt;/span&gt;
+    &lt;span class=&quot;next-title display splice&quot;&gt;Winter&lt;/span&gt;
+  &lt;/a&gt;
+
+  &lt;div class=&quot;facts&quot;&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Time&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;19:30&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Cinema&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;C1 Meridian&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Seat&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;F12&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Run&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;112′&lt;/span&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;a class=&quot;ticket-bar&quot; href=&quot;ticket.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;Show ticket&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Doors 19:10&lt;/span&gt;&lt;/a&gt;
+
+  &lt;section class=&quot;today&quot;&gt;
+    &lt;h2 class=&quot;today-head mono&quot;&gt;&lt;span&gt;Today · 4 films&lt;/span&gt;&lt;span&gt;6 h 35 min in the dark&lt;/span&gt;&lt;/h2&gt;
+    &lt;a class=&quot;film-row seen&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;11:00&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Glass Orchard&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C5&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row seen&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;14:15&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Nobody Swims&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C3&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row now&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;19:30&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Salt Winter&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C1&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;22:45&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Feral Monday&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C6&lt;/span&gt;&lt;/a&gt;
+  &lt;/section&gt;
+
+  &lt;nav class=&quot;tabs mono&quot; aria-label=&quot;Sections&quot;&gt;
+    &lt;a class=&quot;tab&quot; href=&quot;programme.html&quot;&gt;Programme&lt;/a&gt;
+    &lt;a class=&quot;tab on&quot; href=&quot;home.html&quot;&gt;My cut&lt;/a&gt;
+    &lt;a class=&quot;tab&quot; href=&quot;ticket.html&quot;&gt;Tickets&lt;/a&gt;
+  &lt;/nav&gt;
+&lt;/main&gt;
+
+&lt;svg class=&quot;defs&quot; aria-hidden=&quot;true&quot; focusable=&quot;false&quot;&gt;
+  &lt;!-- The splice: one text node, cut at the cap waist. Fractions of the filter box; Anton's cap waist sits at 50% of it in every
+       engine, so only the slit's two y numbers retune with the face. dx = shift ÷ element width; change dx if the width changes. --&gt;
+  &lt;filter id=&quot;splice&quot; x=&quot;-.2&quot; y=&quot;-.05&quot; width=&quot;1.6&quot; height=&quot;1.1&quot; primitiveUnits=&quot;objectBoundingBox&quot; color-interpolation-filters=&quot;sRGB&quot;&gt;
+    &lt;feOffset in=&quot;SourceGraphic&quot; dx=&quot;0&quot; x=&quot;-.2&quot; y=&quot;-.05&quot; width=&quot;1.6&quot; height=&quot;.5258&quot; result=&quot;upper&quot;&gt;&lt;/feOffset&gt;
+    &lt;feFlood class=&quot;slit&quot; x=&quot;0&quot; y=&quot;.4758&quot; width=&quot;1&quot; height=&quot;.0398&quot; result=&quot;slit&quot;&gt;&lt;/feFlood&gt;
+    &lt;feOffset in=&quot;SourceGraphic&quot; dx=&quot;.1231&quot; x=&quot;-.2&quot; y=&quot;.5156&quot; width=&quot;1.6&quot; height=&quot;.5344&quot; result=&quot;lower&quot;&gt;&lt;/feOffset&gt;
+    &lt;feMerge&gt;&lt;feMergeNode in=&quot;upper&quot;&gt;&lt;/feMergeNode&gt;&lt;feMergeNode in=&quot;slit&quot;&gt;&lt;/feMergeNode&gt;&lt;feMergeNode in=&quot;lower&quot;&gt;&lt;/feMergeNode&gt;&lt;/feMerge&gt;
+  &lt;/filter&gt;
+&lt;/svg&gt;
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div></div><div class="board      " data-file="scr-16-film.html" role="group" aria-label="Board 16 영화 상세" style="left: 1530px; top: 1204px; width: 390px; height: 844px;"><div class="board-label    " title="16 영화 상세 · scr-16-film.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">16 영화 상세</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-16-film.html" aria-label="Easel board 16 영화 상세" style="border-radius: 0px;"><iframe title="16 영화 상세" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;&lt;script data-dc-probe=&quot;&quot; data-dc-src=&quot;f049c6923912764b3f83b9c745dbc5252ac51c04&quot;&gt;(function(){var f=decodeURIComponent(location.pathname.replace(/^\/screens\//,&quot;&quot;));function send(m){try{if(parent!==window)parent.postMessage(Object.assign({type:&quot;dc-error&quot;,file:f},m),&quot;*&quot;)}catch(e){}}send({start:true});addEventListener(&quot;error&quot;,function(e){var t=e.target;if(t&amp;&amp;t!==window&amp;&amp;(t.src||t.href)){send({kind:&quot;resource&quot;,message:&quot;Failed to load: &quot;+(t.getAttribute(&quot;src&quot;)||t.getAttribute(&quot;href&quot;))})}else{send({kind:&quot;script&quot;,message:String(e.message||e),line:e.lineno,col:e.colno})}},true);addEventListener(&quot;unhandledrejection&quot;,function(e){send({kind:&quot;script&quot;,message:&quot;Promise: &quot;+String(e.reason&amp;&amp;e.reason.message||e.reason)})});addEventListener(&quot;load&quot;,function(){send({loaded:true})});function tw(){var el=document.getElementById(&quot;board-tweaks&quot;);if(!el)return;try{var d=JSON.parse(el.textContent);for(var k in d){var t=d[k];if(!t||typeof t!==&quot;object&quot;)continue;var v=t.type===&quot;boolean&quot;?(t.value?&quot;1&quot;:&quot;0&quot;):String(t.value)+(t.type===&quot;number&quot;&amp;&amp;t.unit?t.unit:&quot;&quot;);if(t.var)document.documentElement.style.setProperty(t.var,v);document.documentElement.setAttribute(&quot;data-tweak-&quot;+k,t.type===&quot;boolean&quot;?(t.value?&quot;on&quot;:&quot;off&quot;):String(t.value))}}catch(e){send({kind:&quot;script&quot;,message:&quot;board-tweaks JSON error: &quot;+e.message})}}if(document.readyState===&quot;loading&quot;)document.addEventListener(&quot;DOMContentLoaded&quot;,tw);else tw()})()&lt;/script&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;board-size&quot; content=&quot;390x844&quot;&gt;
+&lt;title&gt;Film: Salt Winter&lt;/title&gt;
+&lt;style&gt;
+/* ===== Intercut base: the same block opens every board ===== */
+@font-face{font-family:&quot;Anton&quot;;src:url(&quot;../assets/fonts/anton-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+@font-face{font-family:&quot;JetBrains Mono&quot;;src:url(&quot;../assets/fonts/jetbrains-mono-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+:root{
+  /* colour tokens: tokens.json, theme Night */
+  --field:#0A0A0A; --ink:#FFFFFF; --muted:#9C9C9C; --rule:#333333; --safelight:#FF3D14; --on-safelight:#0A0A0A; --signal:#FF3D14;
+  /* faces: swap them here, then retune the two numbers below */
+  --display:&quot;Anton&quot;,&quot;HelveticaNeue-CondensedBlack&quot;,Impact,sans-serif;
+  --mono:&quot;JetBrains Mono&quot;,Menlo,monospace;
+  --cap:.86;           /* cap height ÷ font size: a display line box is exactly its caps */
+  --cap-nudge:.0065em; /* moves the caps down onto the box, so cap top = box top */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--field);color:var(--ink)}
+body{font-family:var(--mono);font-size:16px;line-height:24px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+/* display: Anton caps in a box exactly cap-high, so stacked lines butt and the waist sits at 50% */
+.display{display:block;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:var(--cap);translate:0 var(--cap-nudge);white-space:nowrap}
+/* small print: JetBrains Mono caps */
+.mono{font-family:var(--mono);font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+/* the splice: one live text node cut at the cap waist by an SVG filter (the filters sit in .defs at the end of body) */
+.splice{filter:url(#splice)}
+.cut-red{color:var(--safelight)} /* the wordmark under 56px: the cut becomes colour */
+.slit{flood-color:var(--safelight)}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+/* ===== end of base ===== */
+/* ===== Film page: the whole page is a Safelight field ===== */
+body{background:var(--safelight);color:var(--on-safelight)}
+.screen{width:390px;height:844px;position:relative;overflow:clip;background:var(--safelight);color:var(--on-safelight)}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 24px}
+.status .time{font-family:var(--display);font-size:20px;line-height:20px}
+.film-nav{height:48px;display:flex;border-bottom:1px solid var(--on-safelight)}
+.film-nav a{display:flex;align-items:center;padding:0 16px;border-left:1px solid var(--on-safelight)}
+.film-nav .back{margin-right:auto;border-left:0}
+.film-title{padding:16px 0 24px}
+.film-title .strand{display:block;padding:0 16px 16px}
+.film-title .display{font-size:120px;padding-left:12px}
+.film-title .display + .display{margin-top:8px}
+.credits{padding:0 16px 16px}
+.credits .mono{display:block;margin-bottom:8px}
+.synopsis{font-size:16px;line-height:24px}
+.sessions{border-top:1px solid var(--on-safelight)}
+.session{height:56px;display:grid;grid-template-columns:96px 1fr 72px;align-items:center;padding:0 16px;border-bottom:1px solid var(--on-safelight)}
+.session .display{font-size:28px}
+.session .where{text-align:right}
+.session.yours{background:var(--on-safelight);color:var(--safelight)}
+.cta{position:absolute;left:0;right:0;bottom:0;height:64px;display:grid;grid-template-columns:1fr 120px;background:var(--on-safelight);color:var(--ink)}
+.cta .ticket-link{display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.cta .ticket-link .display{font-size:28px}
+.cta .remove{display:flex;align-items:center;justify-content:center;border-left:1px solid var(--rule);color:var(--muted)}
+.after{display:flex;flex-direction:column;gap:4px;padding:16px 16px 0}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;main class=&quot;screen&quot;&gt;
+  &lt;div class=&quot;status&quot;&gt;&lt;span class=&quot;time&quot;&gt;18:53&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;5G · 82%&lt;/span&gt;&lt;/div&gt;
+
+  &lt;nav class=&quot;film-nav mono&quot; aria-label=&quot;Film&quot;&gt;
+    &lt;a class=&quot;back&quot; href=&quot;home.html&quot;&gt;← My cut&lt;/a&gt;
+    &lt;a href=&quot;film.html&quot;&gt;Share&lt;/a&gt;
+    &lt;a href=&quot;film.html&quot;&gt;Trailer&lt;/a&gt;
+  &lt;/nav&gt;
+
+  &lt;header class=&quot;film-title&quot;&gt;
+    &lt;span class=&quot;strand mono&quot;&gt;Competition · No.07 of 38&lt;/span&gt;
+    &lt;h1 class=&quot;display&quot;&gt;Salt&lt;/h1&gt;
+    &lt;span class=&quot;display&quot;&gt;Winter&lt;/span&gt;
+  &lt;/header&gt;
+
+  &lt;section class=&quot;credits&quot;&gt;
+    &lt;span class=&quot;mono&quot;&gt;Dir. Ines Vardalou · 2026 · 112 min · OV/EN&lt;/span&gt;
+    &lt;p class=&quot;synopsis&quot;&gt;A ferry captain keeps one island running through the longest winter on record.&lt;/p&gt;
+  &lt;/section&gt;
+
+  &lt;section class=&quot;sessions&quot; aria-label=&quot;Screenings&quot;&gt;
+    &lt;a class=&quot;session yours&quot; href=&quot;ticket.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Sat 06.03&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;19:30&lt;/span&gt;&lt;span class=&quot;where mono&quot;&gt;C1 · F12&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;session&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Mon 08.03&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;14:00&lt;/span&gt;&lt;span class=&quot;where mono&quot;&gt;C4&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;session&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Thu 11.03&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;21:15&lt;/span&gt;&lt;span class=&quot;where mono&quot;&gt;C2&lt;/span&gt;&lt;/a&gt;
+  &lt;/section&gt;
+
+  &lt;p class=&quot;after mono&quot;&gt;&lt;span&gt;Out at 21:22&lt;/span&gt;&lt;span&gt;Then Feral Monday · 22:45 · C6 Harbour · 9 min walk&lt;/span&gt;&lt;/p&gt;
+
+  &lt;div class=&quot;cta&quot;&gt;
+    &lt;a class=&quot;ticket-link&quot; href=&quot;ticket.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;Show ticket&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;→&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;remove mono&quot; href=&quot;home.html&quot;&gt;Remove&lt;/a&gt;
+  &lt;/div&gt;
+&lt;/main&gt;
+
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div></div><div class="board      " data-file="scr-17-ticket.html" role="group" aria-label="Board 17 티켓" style="left: 2040px; top: 1204px; width: 390px; height: 844px;"><div class="board-label    " title="17 티켓 · scr-17-ticket.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">17 티켓</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-17-ticket.html" aria-label="Easel board 17 티켓" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">17 티켓</span></div></div></div><div class="board      " data-file="scr-18-programme.html" role="group" aria-label="Board 18 상영표" style="left: 2550px; top: 1204px; width: 390px; height: 844px;"><div class="board-label    " title="18 상영표 · scr-18-programme.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">18 상영표</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-18-programme.html" aria-label="Easel board 18 상영표" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">18 상영표</span></div></div></div><div class="board      " data-file="scr-19-clash.html" role="group" aria-label="Board 19 겹치는 상영" style="left: 3060px; top: 1204px; width: 390px; height: 844px;"><div class="board-label    " title="19 겹치는 상영 · scr-19-clash.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">19 겹치는 상영</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-19-clash.html" aria-label="Easel board 19 겹치는 상영" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">19 겹치는 상영</span></div></div></div><div class="board      " data-file="scr-20-empty-day.html" role="group" aria-label="Board 20 빈 날" style="left: 3570px; top: 1204px; width: 390px; height: 844px;"><div class="board-label    " title="20 빈 날 · scr-20-empty-day.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">20 빈 날</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-20-empty-day.html" aria-label="Easel board 20 빈 날" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">20 빈 날</span></div></div></div><div class="board      " data-file="scr-21-home-daylight.html" role="group" aria-label="Board 21 내 컷 낮" style="left: 4080px; top: 1204px; width: 390px; height: 844px;"><div class="board-label    " title="21 내 컷 낮 · scr-21-home-daylight.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">21 내 컷 낮</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-21-home-daylight.html" aria-label="Easel board 21 내 컷 낮" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">21 내 컷 낮</span></div></div></div><div class="board      " data-file="scr-22-home.html" role="group" aria-label="Board 22 내 컷" style="left: 4590px; top: 1204px; width: 390px; height: 844px;"><div class="board-label    " title="22 내 컷 · scr-22-home.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">22 내 컷</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-22-home.html" aria-label="Easel board 22 내 컷" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">22 내 컷</span></div></div></div><div class="board      " data-file="scr-23-film.html" role="group" aria-label="Board 23 영화 상세" style="left: 5100px; top: 1204px; width: 390px; height: 844px;"><div class="board-label    " title="23 영화 상세 · scr-23-film.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">23 영화 상세</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-23-film.html" aria-label="Easel board 23 영화 상세" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">23 영화 상세</span></div></div></div><div class="board      " data-file="scr-24-ticket.html" role="group" aria-label="Board 24 티켓" style="left: 5610px; top: 1204px; width: 390px; height: 844px;"><div class="board-label    " title="24 티켓 · scr-24-ticket.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">24 티켓</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-24-ticket.html" aria-label="Easel board 24 티켓" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">24 티켓</span></div></div></div><div class="board      " data-file="scr-25-programme.html" role="group" aria-label="Board 25 상영표" style="left: 0px; top: 2408px; width: 390px; height: 844px;"><div class="board-label    " title="25 상영표 · scr-25-programme.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">25 상영표</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-25-programme.html" aria-label="Easel board 25 상영표" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">25 상영표</span></div></div></div><div class="board      " data-file="scr-26-clash.html" role="group" aria-label="Board 26 겹치는 상영" style="left: 510px; top: 2408px; width: 390px; height: 844px;"><div class="board-label    " title="26 겹치는 상영 · scr-26-clash.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">26 겹치는 상영</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-26-clash.html" aria-label="Easel board 26 겹치는 상영" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">26 겹치는 상영</span></div></div></div><div class="board      " data-file="scr-27-empty-day.html" role="group" aria-label="Board 27 빈 날" style="left: 1020px; top: 2408px; width: 390px; height: 844px;"><div class="board-label    " title="27 빈 날 · scr-27-empty-day.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">27 빈 날</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-27-empty-day.html" aria-label="Easel board 27 빈 날" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">27 빈 날</span></div></div></div><div class="board      " data-file="scr-28-home-daylight.html" role="group" aria-label="Board 28 내 컷 낮" style="left: 1530px; top: 2408px; width: 390px; height: 844px;"><div class="board-label    " title="28 내 컷 낮 · scr-28-home-daylight.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">28 내 컷 낮</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-28-home-daylight.html" aria-label="Easel board 28 내 컷 낮" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">28 내 컷 낮</span></div></div></div><div class="board      " data-file="scr-29-home.html" role="group" aria-label="Board 29 내 컷" style="left: 2040px; top: 2408px; width: 390px; height: 844px;"><div class="board-label    " title="29 내 컷 · scr-29-home.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">29 내 컷</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-29-home.html" aria-label="Easel board 29 내 컷" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">29 내 컷</span></div></div></div><div class="board      " data-file="scr-30-film.html" role="group" aria-label="Board 30 영화 상세" style="left: 2550px; top: 2408px; width: 390px; height: 844px;"><div class="board-label    " title="30 영화 상세 · scr-30-film.html" style="transform: scale(3.33333); width: 117px;"><span class="lab-row"><span class="board-title">30 영화 상세</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-30-film.html" aria-label="Easel board 30 영화 상세" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">30 영화 상세</span></div></div></div><div class="board      " data-file="scr-31-brand.html" role="group" aria-label="Board 31 브랜드 시트" style="left: 3060px; top: 2408px; width: 1440px; height: 900px;"><div class="board-label    " title="31 브랜드 시트 · scr-31-brand.html" style="transform: scale(3.33333); width: 432px;"><span class="lab-row"><span class="board-title">31 브랜드 시트</span><span class="board-file">scr-31-brand.html</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-31-brand.html" aria-label="Easel board 31 브랜드 시트" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">31 브랜드 시트</span></div></div></div><div class="board      " data-file="scr-32-site.html" role="group" aria-label="Board 32 사이트 첫 화면" style="left: 4620px; top: 2408px; width: 1440px; height: 900px;"><div class="board-label    " title="32 사이트 첫 화면 · scr-32-site.html" style="transform: scale(3.33333); width: 432px;"><span class="lab-row"><span class="board-title">32 사이트 첫 화면</span><span class="board-file">scr-32-site.html</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-32-site.html" aria-label="Easel board 32 사이트 첫 화면" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">32 사이트 첫 화면</span></div></div></div><div class="board      " data-file="scr-33-timetable.html" role="group" aria-label="Board 33 데스크톱 시간표" style="left: 0px; top: 3668px; width: 1440px; height: 900px;"><div class="board-label    " title="33 데스크톱 시간표 · scr-33-timetable.html" style="transform: scale(3.33333); width: 432px;"><span class="lab-row"><span class="board-title">33 데스크톱 시간표</span><span class="board-file">scr-33-timetable.html</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-33-timetable.html" aria-label="Easel board 33 데스크톱 시간표" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">33 데스크톱 시간표</span></div></div></div><div class="board      " data-file="scr-34-poster.html" role="group" aria-label="Board 34 포스터" style="left: 1560px; top: 3668px; width: 1200px; height: 1800px;"><div class="board-label    " title="34 포스터 · scr-34-poster.html" style="transform: scale(3.33333); width: 360px;"><span class="lab-row"><span class="board-title">34 포스터</span><span class="board-file">scr-34-poster.html</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-34-poster.html" aria-label="Easel board 34 포스터" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">34 포스터</span></div></div></div><div class="board      " data-file="scr-35-square.html" role="group" aria-label="Board 35 SNS 정사각" style="left: 2880px; top: 3668px; width: 1080px; height: 1080px;"><div class="board-label    " title="35 SNS 정사각 · scr-35-square.html" style="transform: scale(3.33333); width: 324px;"><span class="lab-row"><span class="board-title">35 SNS 정사각</span><span class="board-file">scr-35-square.html</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-35-square.html" aria-label="Easel board 35 SNS 정사각" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">35 SNS 정사각</span></div></div></div><div class="board      " data-file="scr-36-brand.html" role="group" aria-label="Board 36 브랜드 시트" style="left: 4080px; top: 3668px; width: 1440px; height: 900px;"><div class="board-label    " title="36 브랜드 시트 · scr-36-brand.html" style="transform: scale(3.33333); width: 432px;"><span class="lab-row"><span class="board-title">36 브랜드 시트</span><span class="board-file">scr-36-brand.html</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-36-brand.html" aria-label="Easel board 36 브랜드 시트" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">36 브랜드 시트</span></div></div></div><div class="board      " data-file="scr-37-site.html" role="group" aria-label="Board 37 사이트 첫 화면" style="left: 0px; top: 5828px; width: 1440px; height: 900px;"><div class="board-label    " title="37 사이트 첫 화면 · scr-37-site.html" style="transform: scale(3.33333); width: 432px;"><span class="lab-row"><span class="board-title">37 사이트 첫 화면</span><span class="board-file">scr-37-site.html</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-37-site.html" aria-label="Easel board 37 사이트 첫 화면" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">37 사이트 첫 화면</span></div></div></div><div class="board      " data-file="scr-38-timetable.html" role="group" aria-label="Board 38 데스크톱 시간표" style="left: 1560px; top: 5828px; width: 1440px; height: 900px;"><div class="board-label    " title="38 데스크톱 시간표 · scr-38-timetable.html" style="transform: scale(3.33333); width: 432px;"><span class="lab-row"><span class="board-title">38 데스크톱 시간표</span><span class="board-file">scr-38-timetable.html</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-38-timetable.html" aria-label="Easel board 38 데스크톱 시간표" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">38 데스크톱 시간표</span></div></div></div><div class="board      " data-file="scr-39-poster.html" role="group" aria-label="Board 39 포스터" style="left: 3120px; top: 5828px; width: 1200px; height: 1800px;"><div class="board-label    " title="39 포스터 · scr-39-poster.html" style="transform: scale(3.33333); width: 360px;"><span class="lab-row"><span class="board-title">39 포스터</span><span class="board-file">scr-39-poster.html</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-39-poster.html" aria-label="Easel board 39 포스터" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">39 포스터</span></div></div></div><div class="board      " data-file="scr-40-square.html" role="group" aria-label="Board 40 SNS 정사각" style="left: 4440px; top: 5828px; width: 1080px; height: 1080px;"><div class="board-label    " title="40 SNS 정사각 · scr-40-square.html" style="transform: scale(3.33333); width: 324px;"><span class="lab-row"><span class="board-title">40 SNS 정사각</span><span class="board-file">scr-40-square.html</span><span class="board-btns "><button class="icon-btn sm board-play  " aria-label="Play" title="Play (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button></span></span></div><div class="board-frame" data-easel-file="screens/scr-40-square.html" aria-label="Easel board 40 SNS 정사각" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 46.6667px;"><span class="ph-title" data-hint="Scroll closer to load">40 SNS 정사각</span></div></div></div></div></div></div><aside class="oc-card oc-right is-rest  " aria-label="Inspector"><div class="oc-rhead"><button class="icon-btn oc-ib oc-play" aria-label="Play" title="Play (full screen)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button><button class="icon-btn oc-ib oc-ptoggle " aria-label="Properties panel" aria-pressed="false" title="Properties panel (⌘\)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 3.5H15A0.5 0.5 0 0 1 15.5 4V14A0.5 0.5 0 0 1 15 14.5H3A0.5 0.5 0 0 1 2.5 14V4A0.5 0.5 0 0 1 3 3.5ZM11.5 3.5V14.5"></path></svg></button><button class="oc-zoom-btn " aria-haspopup="menu" aria-expanded="false" aria-label="Zoom 30%"><span class="zoom-pct">30%</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button></div><div class="chat-wrap" hidden=""><section class="chat" aria-label="AI chat"><div class="chat-head "><div class="chat-head-row oc-field"><span class="pp-l">Agent</span><div class="agent-pick"><button class="agent-btn " aria-haspopup="menu" aria-expanded="false" aria-label="Agent: Claude Code" title="Which agent edits the files"><span class="dot " aria-hidden="true"></span><span class="agent-name">Claude Code</span><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button></div></div><div class="chat-head-row oc-field"><span class="pp-l">Model</span><input class="model-field" list="models-claude" placeholder="Default (from CLI config)" aria-label="Model" title="Model for Claude Code: an alias or a full model id. Leave empty for the CLI's own default." spellcheck="false" value=""><datalist id="models-claude"><option value="opus"></option><option value="sonnet"></option><option value="haiku"></option></datalist></div><div class="chat-head-row sub"><span class="muted small">New conversation</span><div class="spacer"></div><button class="icon-btn sm new-chat" aria-label="New chat" title="New chat" disabled=""><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 8.5H15M8.5 3V15"></path></svg> <span>New chat</span></button></div></div><div class="chat-list" aria-live="polite"><div class="chat-empty"><p>Sends the selected boards and elements, plus the boards visible on screen, to Claude Code as context. The agent edits the source HTML directly, and the canvas redraws right away.</p><div class="chat-suggest"><button class="btn">AI review: accessibility, contrast, hierarchy</button><button class="btn">3 variants of this screen</button><button class="btn">Shorten the selected button text</button><button class="btn">Make a new empty-state screen</button></div></div></div><div class="composer"><div class="chips"></div><textarea rows="3" placeholder="What should change? (Enter to send · Shift+Enter for a new line)" aria-label="Message to AI"></textarea><div class="composer-bar"><button class="icon-btn sm" aria-label="Attach file or image" title="Attach file or image (drag and drop or paste works too)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 8.5H15M8.5 3V15"></path></svg></button><button class="icon-btn sm" aria-label="Add reference link" title="Add reference link"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M7.5 11.5H5.5a3 3 0 0 1 0-6h2M10.5 5.5h2a3 3 0 0 1 0 6h-2M6 8.5H12"></path></svg></button><input multiple="" hidden="" accept="image/*,.pdf,.md,.txt,.html,.csv,.json" type="file"><label class="variants" title="Select one board to use this"><select disabled="" aria-label="Number of variants"><option value="1">1 variant</option><option value="2">2 variants</option><option value="3">3 variants</option><option value="4">4 variants</option></select></label><div class="spacer"></div><button class="primary" disabled="">Send</button></div></div></section></div></aside><div class="oc-dock" role="toolbar" aria-label="Tools" style="left: 87px;"><button class="new-board" aria-haspopup="menu" aria-label="New board" title="New board (choose a template)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 8.5H15M8.5 3V15"></path></svg><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true" class="s"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button><span class="oc-sep" aria-hidden="true"></span><button class="icon-btn tool oc-fold on" aria-label="Canvas tools" aria-haspopup="menu" title="Canvas tools"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M4.5 3V14L7.6 11.2L9.8 15L11.4 14.1L9.3 10.4H13Z"></path></svg><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true" class="s"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button><span class="oc-sep" aria-hidden="true"></span><button class="icon-btn tool oc-fold " aria-label="Shapes" aria-haspopup="menu" title="Shapes"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 5.5H15A0.5 0.5 0 0 1 15.5 6V12A0.5 0.5 0 0 1 15 12.5H3A0.5 0.5 0 0 1 2.5 12V6A0.5 0.5 0 0 1 3 5.5Z"></path></svg><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true" class="s"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button><span class="oc-sep" aria-hidden="true"></span><div class="oc-group undo-split"><button class="icon-btn" aria-label="Undo" title="Undo: Rename page (⌘Z)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M6.5 3.5L3.5 6.5L6.5 9.5M3.5 6.5H11a3.5 3.5 0 0 1 0 7H7.5"></path></svg></button><button class="icon-btn caret-btn " aria-label="History" aria-haspopup="menu" aria-expanded="false" title="History"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button><button class="icon-btn" aria-label="Redo" title="Redo (⇧⌘Z)" disabled=""><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M11.5 3.5L14.5 6.5L11.5 9.5M14.5 6.5H7a3.5 3.5 0 0 0 0 7h3.5"></path></svg></button></div></div></div></div>
 </body>
 </html>

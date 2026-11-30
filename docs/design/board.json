@@ -60,9 +60,9 @@
 
     "update-notice.html": {"x":3040,"y":2000,"w":1440,"h":900,"title":"Update notice · toast at launch"},
 
-    "view-menu-korean.html": {"x":3040,"y":12280,"w":1440,"h":900,"title":"View menu · Korean"},
+    "zoom-menu-korean.html": {"x":3040,"y":12280,"w":1440,"h":900,"title":"Zoom menu · Korean"},
 
-    "view-menu-language.html": {"x":1520,"y":12280,"w":1440,"h":900,"title":"View menu · Language"},
+    "project-menu-korean.html": {"x":1520,"y":12280,"w":1440,"h":900,"title":"Project menu · Korean"},
 
     "site-page.html": {"x":0,"y":15320,"w":1440,"h":5173,"title":"Site · page 1440"},
 
@@ -105,8 +105,8 @@
     "board-menu-export-png.html",
     "export-png-rendering.html",
     "export-png-no-browser.html",
-    "view-menu-language.html",
-    "view-menu-korean.html",
+    "project-menu-korean.html",
+    "zoom-menu-korean.html",
     "site-page.html",
     "site-phone.html",
     "site-decisions.html",
