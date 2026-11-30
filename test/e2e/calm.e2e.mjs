@@ -293,7 +293,7 @@ test("the page switcher: the current page beside the project, also at rest; swit
   assert.deepEqual(env.errors, []);
 });
 
-test("1000 wide: the element toolbar and the dock keep left of the open inspector", async () => {
+test("1000 wide: the open inspector ends 8px above the context line; the dock and the element toolbar keep their place", async () => {
   const page = await fresh(1000, 900);
   await pressLabel(page, "scr-32.html");
   await page.keyboard.press("Shift+Digit2");
@@ -306,8 +306,9 @@ test("1000 wide: the element toolbar and the dock keep left of the open inspecto
   await wait(300);
   const b = await bar.boundingBox();
   const r = await page.locator(".oc-right").boundingBox();
-  assert.ok(b.x + b.width <= r.x - 8 + 0.5, `bar ends ${b.x + b.width}, inspector starts ${r.x}`);
+  assert.ok(r.y + r.height <= b.y - 8 + 0.5, `inspector ends ${r.y + r.height}, the toolbar starts ${b.y}`);
   const d = await page.locator(".oc-dock").boundingBox();
-  assert.ok(d.x + d.width <= r.x - 8 + 0.5, `dock ends ${d.x + d.width}, inspector starts ${r.x}`);
+  assert.ok(Math.abs(d.x + d.width / 2 - 500) <= 1, "the dock stays centred on the window");
+  assert.ok(Math.abs(b.x + b.width / 2 - 500) <= 1, "so does the toolbar");
   assert.deepEqual(env.errors, []);
 });

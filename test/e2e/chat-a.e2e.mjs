@@ -195,7 +195,7 @@ test("440 wide: the chat opens as a sheet tall enough for its head, a few lines 
   assert.equal(await page.locator(".oc-right").evaluate((c) => c.scrollTop), 0);
   const bar = await box(page, ".composer-bar");
   assert.equal(bar.y + bar.height, sheet.y + sheet.height, "the action row on the sheet's foot");
-  assert.ok((await box(page, ".chat-head")).y >= sheet.y + 48, "the head under the card's header");
+  assert.ok((await box(page, ".chat-head")).y >= sheet.y + 40, "the head under the card's header (40 at pane width)");
   await page.setViewportSize({ width: 1440, height: 900 });
   assert.deepEqual(env.errors, []);
 });

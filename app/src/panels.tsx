@@ -200,7 +200,7 @@ export const LeftPanel = forwardRef<HTMLInputElement, {
 });
 
 /* ---------------- Minimap ---------------- */
-export function Minimap({ rects, selected, view, size, onJump, w: W = 200, h: H = 130, inset = 0, className = "minimap" }: { rects: (Rect & { file: string })[]; selected: string[]; view: View; size: { w: number; h: number }; onJump: (x: number, y: number) => void; w?: number; h?: number; inset?: number; className?: string }) {
+export function Minimap({ rects, selected, view, size, onJump, w: W = 200, h: H = 130, inset = 0, reserve = 0, className = "minimap" }: { rects: (Rect & { file: string })[]; selected: string[]; view: View; size: { w: number; h: number }; onJump: (x: number, y: number) => void; w?: number; h?: number; inset?: number; reserve?: number; className?: string }) {
   const box = useMemo(() => {
     if (!rects.length) return { x: 0, y: 0, w: 1, h: 1 };
     const x = Math.min(...rects.map((r) => r.x));
@@ -208,9 +208,11 @@ export function Minimap({ rects, selected, view, size, onJump, w: W = 200, h: H 
     return { x, y, w: Math.max(...rects.map((r) => r.x + r.w)) - x, h: Math.max(...rects.map((r) => r.y + r.h)) - y };
   }, [rects]);
   // The boards fit inside the inset; the view outline is drawn from the window, so it may cross the inset but is clipped by the map
-  const s = Math.min((W - inset * 2) / box.w, (H - inset * 2) / box.h);
+  // reserve: a strip along the foot kept free of boards (the zoom controls sit over it)
+  const availH = H - inset - Math.max(inset, reserve);
+  const s = Math.min((W - inset * 2) / box.w, availH / box.h);
   const ox = (W - box.w * s) / 2;
-  const oy = (H - box.h * s) / 2;
+  const oy = inset + (availH - box.h * s) / 2;
   const vp = { x: (-view.x / view.zoom - box.x) * s + ox, y: (-view.y / view.zoom - box.y) * s + oy, w: Math.max(0, (size.w / view.zoom) * s), h: Math.max(0, (size.h / view.zoom) * s) };
   const dragging = useRef(false);
   const jump = (e: React.PointerEvent) => {
@@ -236,7 +238,13 @@ export function Minimap({ rects, selected, view, size, onJump, w: W = 200, h: H 
           <rect key={r.file} x={(r.x - box.x) * s + ox} y={(r.y - box.y) * s + oy} width={Math.max(1, r.w * s)} height={Math.max(1, r.h * s)} rx={2} className={selected.includes(r.file) ? "mm-sel" : "mm-board"} />
         ))}
         {/* a 1px outline on the pixel grid: half-pixel edges, whole-pixel size */}
-        <rect x={Math.round(vp.x) + 0.5} y={Math.round(vp.y) + 0.5} width={Math.max(0, Math.round(vp.w) - 1)} height={Math.max(0, Math.round(vp.h) - 1)} rx={3} className="mm-view" />
+        {/* with a reserved foot (controls over it) the outline stops above it, so the percent never sits on a line */}
+        {reserve > 0 && (
+          <clipPath id={`mm-clip-${W}`}>
+            <rect x={0} y={0} width={W} height={H - reserve + 2} />
+          </clipPath>
+        )}
+        <rect x={Math.round(vp.x) + 0.5} y={Math.round(vp.y) + 0.5} width={Math.max(0, Math.round(vp.w) - 1)} height={Math.max(0, Math.round(vp.h) - 1)} rx={3} className="mm-view" clipPath={reserve > 0 ? `url(#mm-clip-${W})` : undefined} />
       </svg>
     </div>
   );

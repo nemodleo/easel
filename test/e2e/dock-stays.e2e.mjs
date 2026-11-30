@@ -1,0 +1,81 @@
+// AI-generated with Claude Code, 2026-11-30
+// Resting bars keep their place; opened panels fit around them. At pane width the dock does not move by a pixel when the AI panel
+// opens, when a pick opens Properties, when a thread opens, when the left card opens and closes, when the minimap is switched, or
+// when clean view comes back.
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+
+import { openBoard, pointOf, startEnv, wait } from "./helpers.mjs";
+
+let env;
+before(async () => (env = await startEnv()));
+after(async () => env?.close());
+
+const F = "scr-02.html";
+
+test("pane width: the dock stays put through AI, Properties, a thread (list and pin), the left card, the minimap and clean view", async () => {
+  await env.api("POST", "/api/comments", { file: F, path: "", text: "A thread", author: "Mara" });
+  for (const [w, h] of [[835, 829], [990, 940]]) {
+    const { page, url } = env;
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(url);
+    await page.evaluate(() => (sessionStorage.clear(), localStorage.clear(), localStorage.setItem("design-canvas:hint", JSON.stringify({ picks: 2, edits: 2, sessions: 3 }))));
+    await page.goto(url);
+    await page.locator(".board iframe").first().waitFor();
+    await wait(1700);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await wait(300);
+    const dock = () => page.locator(".oc-dock").evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
+    const home = await dock();
+    const seen = [];
+    const check = async (label) => seen.push([label, await dock()]);
+    await page.locator(".ask-ai").click();
+    await page.locator(".oc-right:not(.is-rest)").waitFor();
+    await check("AI open");
+    await page.locator(".ask-ai").click();
+    await check("AI closed");
+    await openBoard(page, url, F);
+    const at = await pointOf(page, F, "h1");
+    await page.mouse.click(at.x, at.y);
+    await page.locator(".pp-name").waitFor();
+    await check("Properties by a pick");
+    const text = page.locator(".c-open", { hasText: "A thread" });
+    await text.scrollIntoViewIfNeeded();
+    await text.click();
+    await page.locator(".inspector.is-thread").waitFor();
+    await check("a thread");
+    await page.locator(".canvas").focus();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await check("Esc");
+    // the same thread, opened from its pin on the board
+    await page.locator(`.board[data-file="${F}"] .pin-layer .pin`).first().click();
+    await page.locator(".inspector.is-thread").waitFor();
+    await check("a thread by its pin");
+    await page.locator(".canvas").focus();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await check("Esc after the pin");
+    await page.locator(".oc-head .oc-ib").click();
+    await page.locator(".oc-left:not(.is-collapsed)").waitFor();
+    await check("left card open");
+    await page.keyboard.press("Escape");
+    await check("left card closed");
+    await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+    await page.keyboard.press("m");
+    await wait(200);
+    await check("minimap switched");
+    await page.keyboard.press("m");
+    await wait(200);
+    await check("minimap back");
+    await page.keyboard.press("Meta+Shift+Backslash");
+    await page.keyboard.press("Escape");
+    await wait(200);
+    await check("clean view back");
+    for (const [label, box] of seen) assert.deepEqual(box, home, `${w}: ${label}`);
+  }
+  assert.deepEqual(env.errors, []);
+});

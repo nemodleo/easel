@@ -90,6 +90,8 @@ test("440 wide: tools and shapes fold (Shapes stays), the inspector opens as a s
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await page.locator(".oc-dock").waitFor();
+  // The dock folds a frame after the resize (under load that can be later than the first look)
+  await page.getByRole("button", { name: "Canvas tools" }).waitFor({ timeout: 3000 }).catch(() => {});
   assert.equal(await page.getByRole("button", { name: "Canvas tools" }).count(), 1);
   assert.equal(await page.getByRole("button", { name: "Shapes" }).count(), 1, "Shapes stays reachable");
   await openBoard(page, url, F);
