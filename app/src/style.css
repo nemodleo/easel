@@ -560,7 +560,7 @@ button.danger { color: var(--warn); }
 .oc-rhead .share-btn { height: 32px; padding: 0 10px 0 8px; gap: 6px; border: 0; border-radius: 16px; background: transparent; font-weight: 600; }
 .oc-rhead .share-btn svg { color: var(--muted); }
 /* Hugs icon + label with equal sides in every language (English "Ask AI" comes to 84 wide); the label is the same pressed or not, so the header never shifts */
-.oc-rhead .ask-ai { margin-left: auto; height: 32px; padding: 0 11px; justify-content: center; }
+.oc-rhead .ask-ai { margin-left: auto; height: 32px; padding: 0 12px; gap: 6px; justify-content: center; }
 .oc-rhead .icon-btn { width: 32px; height: 32px; border-radius: 16px; color: var(--text); }
 .oc-rhead .icon-btn.on { background: var(--pressed); color: var(--text); }
 .oc-right .chat-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -1149,8 +1149,9 @@ button.danger { color: var(--warn); }
 .oc-n .oc-right.is-rest { width: auto; height: var(--bar-h); }
 .oc-n .oc-dock { bottom: 8px; }
 /* Share and Ask AI as 32px circles under 760: Share, Ask AI, View, 4 apart; the resting header hugs them (120 wide) */
-.oc.narrow .oc-rhead .share-btn, .oc.narrow .oc-rhead .ask-ai { width: 32px; padding: 0; justify-content: center; gap: 0; }
-.oc.narrow .oc-rhead .share-label, .oc.narrow .oc-rhead .ask-ai-label { display: none; }
+/* Under 760 Share is its icon; Ask AI keeps its short label ("AI" is as short as an icon), with no icon at any width */
+.oc.narrow .oc-rhead .share-btn { width: 32px; padding: 0; justify-content: center; gap: 0; }
+.oc.narrow .oc-rhead .share-label { display: none; }
 .oc.narrow .oc-rhead .share-btn svg { color: var(--text); }
 .oc-n .oc-right.is-rest .oc-rhead { padding: 0 8px; }
 .oc-n .oc-right.is-rest .oc-rhead .ask-ai { margin-left: 0; }

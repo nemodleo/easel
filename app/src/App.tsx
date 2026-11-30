@@ -2648,7 +2648,7 @@ export function App() {
           <div className="oc-rhead" ref={rheadRef}>
             <ShareButton pages={pages} currentPage={currentPage} selected={selected} />
             <button className={`ask-ai ${rightTab === "chat" && !rest ? "on" : ""}`} aria-label={strings.toolbar.aiChat} aria-pressed={rightTab === "chat" && !rest} title={strings.toolbar.aiChatTitle(mod)} onClick={() => (rightTab === "chat" && !rest ? (pane ? restRight() : setRightTab("inspect")) : askAi(null, () => openChat()))}>
-              <Icon name="comment" size={16} /> <span className="ask-ai-label">{strings.toolbar.askAi}</span>
+              <span className="ask-ai-label">{strings.toolbar.askAi}</span>
               {req.host && <ReqCount n={waitingOn(comments)} />}
             </button>
             <button
