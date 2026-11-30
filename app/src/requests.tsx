@@ -46,9 +46,6 @@ export type Agent = { client: string; label: string; here: boolean; at: number }
 export const isReq = (c: Comment) => !!c.forAgent && !!c.request;
 export const isOpenReq = (c: Comment) => isReq(c) && (c.request!.state === "waiting" || c.request!.state === "taken");
 export const waitingOn = (comments: Comment[], file?: string) => comments.filter((c) => isReq(c) && c.request!.state === "waiting" && (!file || c.file === file)).length;
-const NOBODY_MS = 10 * 60 * 1000;
-/** "No agent has looked yet": still waiting, and no agent connected, or none has listed it for ten minutes (server/requests.mjs nobodyTook) */
-export const nobodyTook = (c: Comment, connected: number, now = Date.now()) => isReq(c) && c.request!.state === "waiting" && (!connected || (!c.request!.seenAt && now - Date.parse(c.request!.at) > NOBODY_MS));
 /** The Browser pane of Claude desktop says Claude/x.y in its user agent */
 export const inClaudeDesktop = () => /\bClaude\/\d/.test(navigator.userAgent);
 const clock = (iso?: string) => strings.occupancy.clock(iso ? Date.parse(iso) : Date.now());
@@ -82,50 +79,44 @@ export function useRequests() {
 }
 export type RequestsApi = ReturnType<typeof useRequests>;
 
-/** Copy that says Copied for a moment */
-function CopyBtn({ text, className = "" }: { text: string; className?: string }) {
+/** The line to say in the agent's chat, once, at the top of a list while a request waits and no agent has taken one: one line with a
+ * copy button (the plugin command is in its tooltip) */
+export function SayOnce({ comments }: { comments: Comment[] }) {
   const [done, setDone] = useState(false);
+  if (!comments.some((c) => isReq(c) && c.request!.state === "waiting") || comments.some((c) => isReq(c) && c.request!.state === "taken")) return null;
   return (
-    <button
-      className={`btn req-copy ${className}`}
-      title={S.copyTitle}
-      onClick={() =>
-        void navigator.clipboard
-          .writeText(text)
-          .catch(() => {})
-          .then(() => {
-            setDone(true);
-            window.setTimeout(() => setDone(false), 1400);
-          })
-      }
-    >
-      <Icon name={done ? "check" : "copy"} size={14} /> {done ? S.copied : S.copy}
-    </button>
-  );
-}
-
-/** The line to say in the agent's chat, with Copy; the plugin command as the alternative */
-export function SayLine({ compact = false }: { compact?: boolean }) {
-  return (
-    <div className={`req-say ${compact ? "compact" : ""}`}>
-      <div className="req-say-row">
-        <span className="req-say-line">{S.quote(S.line)}</span>
-        <CopyBtn text={S.line} />
-      </div>
-      <span className="req-say-alt">
-        {S.orRun} <code>{S.command}</code>
+    <p className="req-say1">
+      <span className="req-say1-text">
+        {S.sayTitle} <strong>{S.quote(S.line)}</strong>
       </span>
-    </div>
+      <button
+        className="icon-btn req-say1-copy"
+        aria-label={done ? S.copied : S.copy}
+        title={S.copyTitle}
+        onClick={() =>
+          void navigator.clipboard
+            .writeText(S.line)
+            .catch(() => {})
+            .then(() => {
+              setDone(true);
+              window.setTimeout(() => setDone(false), 1400);
+            })
+        }
+      >
+        <Icon name={done ? "check" : "copy"} size={16} />
+      </button>
+    </p>
   );
 }
 
 /** Top of the AI tab: where requests go (per project), who is connected, who receives them, and the line to say */
-export function ModeCard({ req }: { req: RequestsApi }) {
+/** inLine: opened from the compact mode line, which already says what it is (no heading of its own) */
+export function ModeCard({ req, inLine = false }: { req: RequestsApi; inLine?: boolean }) {
   const { settings, agents } = req;
   const pick = (mode: Settings["mode"]) => void req.save({ mode, intro: true });
   return (
-    <section className="req-mode" aria-label={S.goTo}>
-      <h3 className="req-h">{S.goTo}</h3>
+    <section className={`req-mode ${inLine ? "in-line" : ""}`} aria-label={S.goTo} id={inLine ? "req-mode-more" : undefined}>
+      {!inLine && <h3 className="req-h">{S.goTo}</h3>}
       <div className="req-opts" role="radiogroup" aria-label={S.goTo}>
         {(["chat", "host"] as const).map((m) => (
           <button key={m} role="radio" aria-checked={settings.mode === m} className={`req-opt ${settings.mode === m ? "on" : ""}`} onClick={() => pick(m)}>
@@ -137,7 +128,6 @@ export function ModeCard({ req }: { req: RequestsApi }) {
           </button>
         ))}
       </div>
-      <p className="req-note">{S.saved}</p>
       {settings.mode === "host" && (
         <>
           <h3 className="req-h">{S.connected}</h3>
@@ -170,8 +160,6 @@ export function ModeCard({ req }: { req: RequestsApi }) {
               </select>
             </label>
           )}
-          <h3 className="req-h">{S.sayTitle}</h3>
-          <SayLine />
         </>
       )}
     </section>
@@ -192,75 +180,69 @@ export type StatusActions = {
   connected: number;
 };
 
-/** The request inside its comment: the state, what can be done now, and the changed board once done */
-/** say: the line to say under a waiting request (the AI tab's list has it once, in the setting card, so it leaves it out) */
-export function RequestStatus({ c, a, say = true }: { c: Comment; a: StatusActions; say?: boolean }) {
+/** A request inside its comment: one quiet state line (waiting, an agent working, the reason it failed). Done says nothing more than
+ * the agent's reply (shown as the reply it is), the changed board and Undo. Its actions sit in the comment's own action line
+ * (RequestActions) */
+export function RequestStatus({ c, a }: { c: Comment; a: StatusActions }) {
   if (!isReq(c)) return null;
   const r = c.request!;
   const want = c.forAgent === true ? null : String(c.forAgent);
   const undo = r.state === "done" ? (a.undoFor?.(c) ?? null) : null;
-  const reply = doneReply(c);
+  const line =
+    r.state === "waiting" ? (r.left ? S.left(r.left) : want ? S.waitingFor(want) : S.waiting) : r.state === "taken" ? S.took(r.by ?? "AI", clock(r.takenAt)) : r.state === "failed" ? (r.reason ?? S.failed(r.by ?? "AI")) : null;
   return (
     <div className={`req-status is-${r.state}`} data-req={c.id}>
-      <span className="req-pill" role="status">
-        {r.state === "waiting" ? <Icon name="clock" size={14} /> : r.state === "taken" ? <span className="spinner" aria-hidden="true" /> : r.state === "done" ? <Icon name="check" size={14} /> : <Icon name="warn" size={14} />}
-        {r.state === "waiting" ? (r.left ? S.left(r.left) : want ? S.waitingFor(want) : S.waiting) : r.state === "taken" ? S.took(r.by ?? "AI", clock(r.takenAt)) : r.state === "done" ? S.done(r.by ?? "AI", clock(r.doneAt)) : S.failed(r.by ?? "AI")}
-      </span>
-      {/* Done: what changed, in the agent's words, then the board it changed and Undo */}
-      {reply && <div className="req-reply">{reply.text}</div>}
-      {r.state === "failed" && r.reason && <p className="req-reason">{r.reason}</p>}
-      {r.state === "taken" && <p className="req-note">{S.noCancel}</p>}
-      {r.state === "waiting" && (
-        <div className="oc-cmt-bar req-actions">
-          <button className="btn oc-plain" onClick={() => a.onCancel(c)}>
-            {S.cancelRequest}
-          </button>
-          <button className="btn oc-plain" onClick={() => a.onChat(c)}>
-            {S.useChat}
-          </button>
-        </div>
+      {line && (
+        <span className="req-state" role="status">
+          {line}
+        </span>
       )}
-      {r.state === "failed" && (
-        <div className="oc-cmt-bar req-actions">
-          <button className="btn oc-plain" onClick={() => a.onRetry(c)}>
-            {S.retry}
-          </button>
-          <button className="btn oc-plain" onClick={() => a.onChat(c)}>
-            {S.useChat}
-          </button>
-        </div>
-      )}
-      {r.state === "waiting" && say && (
-        <div className="req-wait-say">
-          <p className="req-note">{nobodyTook(c, a.connected) ? S.nobody : S.nothingYet}</p>
-          <SayLine compact />
-        </div>
-      )}
-      {r.state === "waiting" && !say && nobodyTook(c, a.connected) && <p className="req-note">{S.nobodyShort}</p>}
       {r.state === "done" && ((r.changed?.length ?? 0) > 0 || undo || r.undo) && (
         <div className="req-done">
           {(r.changed ?? []).map((f) => (
             <button key={f} className="req-chip" title={S.changedTitle(a.titleOf(f))} onClick={() => a.onBoard(f)}>
               <Icon name="board" size={14} />
               <span className="req-chip-title">{a.titleOf(f)}</span>
-              <span className="req-chip-file">{f}</span>
             </button>
           ))}
           {undo && (
             <button className="btn oc-plain req-undo" onClick={undo}>
-              <Icon name="undo" size={14} /> {S.undoChange}
+              {S.undoChange}
             </button>
           )}
-          {/* Once undone it says so; with the steps gone from the history (a restart) it says why there is no Undo */}
           {!undo && r.undo === "undone" && (
             <span className="req-undone" role="status">
-              <Icon name="undo" size={14} /> {S.undone}
+              {S.undone}
             </span>
           )}
-          {!undo && r.undo === "gone" && <p className="req-note req-undo-gone">{S.undoGone}</p>}
+          {!undo && r.undo === "gone" && <span className="req-undone">{S.undoGone}</span>}
         </div>
       )}
     </div>
+  );
+}
+
+/** A request's own actions, first in its comment's action line: Cancel while it waits, Again once it failed; Easel chat behind ⋯ */
+export function RequestActions({ c, a }: { c: Comment; a: StatusActions }) {
+  const [more, setMore] = useState(false);
+  if (!isReq(c)) return null;
+  const st = c.request!.state;
+  if (st !== "waiting" && st !== "failed") return null;
+  return (
+    <>
+      <button className="btn oc-plain" onClick={() => (st === "waiting" ? a.onCancel(c) : a.onRetry(c))}>
+        {st === "waiting" ? S.cancelRequest : S.retry}
+      </button>
+      {more ? (
+        <button className="btn oc-plain" onClick={() => a.onChat(c)}>
+          {S.useChat}
+        </button>
+      ) : (
+        <button className="icon-btn req-more" aria-label={S.more} title={S.useChat} aria-expanded={false} onClick={() => setMore(true)}>
+          <Icon name="more" size={16} />
+        </button>
+      )}
+    </>
   );
 }
 
@@ -319,6 +301,7 @@ export function RequestsPanel({ req, comments, actions, onOpen, chatBack }: { re
               {S.listTitle} <span className="oc-count">{list.filter((c) => c.request!.state !== "done").length}</span>
               <span className="req-h-side">{S.allBoards}</span>
             </h3>
+            <SayOnce comments={list} />
             {list.length === 0 ? (
               <p className="req-note">{S.listEmpty}</p>
             ) : (
@@ -327,12 +310,23 @@ export function RequestsPanel({ req, comments, actions, onOpen, chatBack }: { re
                   <li key={c.id} className="req-item">
                     <button className="req-item-head" onClick={() => onOpen(c)}>
                       <span className="who">{c.author}</span>
-                      <ForAiBadge c={c} />
+                      {/* Every row here is a request; only one meant for a named agent says so */}
+                      {c.forAgent !== true && <ForAiBadge c={c} />}
                       <span className="when">{clock(c.createdAt)}</span>
                     </button>
                     <div className="req-item-text">{c.text}</div>
                     <div className="req-where">{whereOf(c, actions.titleOf(c.file))}</div>
-                    <RequestStatus c={c} a={actions} say={false} />
+                    {doneReply(c) && (
+                      <div className="req-reply">
+                        <span className="who">{doneReply(c)!.author}</span> {doneReply(c)!.text}
+                      </div>
+                    )}
+                    <RequestStatus c={c} a={actions} />
+                    {(c.request!.state === "waiting" || c.request!.state === "failed") && (
+                      <div className="oc-cmt-bar req-actions">
+                        <RequestActions c={c} a={actions} />
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -398,7 +392,7 @@ export function RequestComposer(p: { target: ComposerTarget; win: { w: number; h
       </div>
       <textarea ref={area} value={text} aria-label={S.composerAria} placeholder={S.composerPlaceholder} onChange={(e) => setText(e.target.value)} />
       <div className="req-comp-foot">
-        <span className="req-comp-hint">{S.composerHint}</span>
+        <span className="req-comp-hint" />
         <button className="btn oc-plain" onClick={p.onCancel}>
           {S.cancel}
         </button>
@@ -417,7 +411,6 @@ export function IntroCard(p: { win: { w: number; h: number }; bottom: number; ro
   return (
     <div className="req-composer req-intro" role="dialog" aria-label={S.introTitle} style={{ left: x, width, bottom: p.bottom }} onPointerDown={(e) => e.stopPropagation()}>
       <strong className="req-intro-title">{S.introTitle}</strong>
-      <p className="req-note">{S.introBody}</p>
       <div className="req-comp-foot">
         <span className="req-comp-hint" />
         <button className="btn oc-plain" onClick={p.onKeep}>

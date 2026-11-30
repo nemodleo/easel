@@ -1,12 +1,12 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
 // Inspector card body: what is selected (file, name, breadcrumb), the groups passed in (Properties, Checks, Layers), comments,
 // and the action footer pinned to the card's foot (Duplicate, Copy, Screenshot, Delete for an element; a board's icons otherwise).
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { api } from "./api";
 import { Icon } from "./icons";
 import { describe } from "./editor";
-import { CommentFilter, doneReply, ForAiBadge, isReq, RequestStatus, type Req, type StatusActions } from "./requests";
+import { CommentFilter, ForAiBadge, isReq, RequestActions, RequestStatus, SayOnce, type Req, type StatusActions } from "./requests";
 import type { Selection } from "./types";
 import { strings } from "./strings";
 import { snapWidths } from "./ui";
@@ -25,6 +25,15 @@ export function Inspector(props: {
   multi: number;
   error: string | null;
   comments: Comment[];
+  /** The comment opened from its pin: highlighted and scrolled into view */
+  focusComment?: string | null;
+  /** Pane width: the comments fold to one line until opened (Comment in the element toolbar opens them: openComments changes) */
+  compact?: boolean;
+  openComments?: number;
+  /** Pane width: the focused comment's thread alone, without the properties (a pin, or a comment's text in the list) */
+  threadOnly?: boolean;
+  onOpenThread?: (c: Comment) => void;
+  onAllComments?: () => void;
   onSelectPath: (path: string) => void;
   onAskAI?: (c: Comment) => void;
   /** The selected element's Duplicate and Delete (the footer's first and last actions) */
@@ -67,6 +76,23 @@ export function Inspector(props: {
   const aiCount = onBoard.filter(isReq).length;
   const list = filter === "ai" && aiCount ? onBoard.filter(isReq) : onBoard;
   const open = onBoard.filter((c) => !c.resolved).length;
+  const focusRef = useRef<HTMLLIElement | null>(null);
+  useEffect(() => {
+    if (!props.focusComment) return;
+    if (!list.some((c) => c.id === props.focusComment) && onBoard.some((c) => c.id === props.focusComment)) setFilter("all");
+    focusRef.current?.scrollIntoView({ block: "nearest" });
+  }, [props.focusComment, props.file, list.length]);
+  /** Pane width: the comments as one line until opened */
+  const [cmtOpen, setCmtOpen] = useState(false);
+  const seen = useRef(props.openComments ?? 0);
+  useEffect(() => {
+    if (!props.openComments || props.openComments === seen.current) return;
+    seen.current = props.openComments;
+    setCmtOpen(true);
+    window.setTimeout(() => props.commentRef?.current?.focus(), 30);
+  }, [props.openComments]);
+  const folded = !!props.compact && !cmtOpen && !props.threadOnly;
+  const thread = props.threadOnly ? props.comments.find((c) => c.id === props.focusComment) : undefined;
 
   const copy = async () => {
     if (!sel) return;
@@ -93,6 +119,105 @@ export function Inspector(props: {
     else await api.post("/api/comments", { file: props.file, path: at, text, author: props.author });
     setText("");
   };
+
+  /** One comment with its request status, replies, reply box and actions */
+  const item = (c: Comment) => (
+    <li key={c.id} ref={c.id === props.focusComment ? focusRef : undefined} className={`oc-cmt-item ${c.resolved ? "resolved" : ""} ${c.id === props.focusComment && !props.threadOnly ? "on" : ""}`} aria-current={c.id === props.focusComment ? "true" : undefined}>
+      <div className="c-head">
+        <span className="who">{c.author}</span>
+        <ForAiBadge c={c} />
+        {c.path && (
+          <button className="btn oc-plain c-path" onClick={() => props.onSelectPath(c.path)}>
+            {c.path}
+          </button>
+        )}
+        <span className="when">{when(c.createdAt)}</span>
+      </div>
+      {/* Pane width: the text opens the thread alone (the properties step away) */}
+      {props.compact && !props.threadOnly && props.onOpenThread ? (
+        <button className="c-open" title={strings.comments.openThread} onClick={() => props.onOpenThread!(c)}>
+          {c.text}
+        </button>
+      ) : (
+        <div>{c.text}</div>
+      )}
+      {props.reqActions && <RequestStatus c={c} a={props.reqActions} />}
+      {(c.replies ?? []).length > 0 && (
+        <ul className="replies">
+          {c.replies!.map((r) => (
+            <li key={r.id}>
+              <div className="c-head">
+                <span className="who">{r.author}</span>
+                <span className="when">{when(r.createdAt)}</span>
+              </div>
+              <div>{r.text}</div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {replyTo === c.id && (
+        <div className="reply-box">
+          <textarea
+            autoFocus
+            value={reply}
+            placeholder={strings.comments.replyPlaceholder(props.author)}
+            aria-label={strings.comments.reply}
+            onChange={(e) => setReply(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void sendReply(c.id);
+              if (e.key === "Escape") setReplyTo(null);
+            }}
+          />
+          <div className="oc-cmt-bar">
+            <button className="btn" onClick={() => void sendReply(c.id)} disabled={!reply.trim()}>
+              {strings.comments.reply}
+            </button>
+            <button className="btn" onClick={() => void sendReply(c.id, true)} disabled={!reply.trim()}>
+              {strings.comments.replyResolve}
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="oc-cmt-bar">
+        {props.reqActions && <RequestActions c={c} a={props.reqActions} />}
+        {replyTo !== c.id && (
+          <button className="btn oc-plain" onClick={() => setReplyTo(c.id)}>
+            {strings.comments.reply}
+          </button>
+        )}
+        <button className="btn oc-plain" onClick={() => api.post("/api/comments", { action: "resolve", id: c.id, resolved: !c.resolved })}>
+          {c.resolved ? strings.comments.reopen : strings.comments.resolve}
+        </button>
+        {!c.resolved && props.onAskAI && !(isReq(c) && c.request!.state !== "done") && (
+          <button className="btn oc-plain" onClick={() => props.onAskAI!(c)} title={strings.comments.sendToAITitle}>
+            {strings.comments.sendToAI}
+          </button>
+        )}
+      </div>
+    </li>
+  );
+
+  // Pane width, a thread opened alone: the comment, its replies and its actions, and the way to the board's other comments
+  if (thread)
+    return (
+      <div className="pp inspector is-thread">
+        <div className="pp-scroll" ref={scrollRef}>
+          <section className="pp-group oc-cmt" aria-label={strings.comments.title}>
+            <h3 className="pp-group-h">
+              {strings.comments.title}
+              <span className="c-file">{thread.file}</span>
+              {props.onAllComments && onBoard.length > 1 && (
+                <button className="btn oc-plain c-all" onClick={props.onAllComments}>
+                  {strings.comments.allOnBoard(onBoard.length)}
+                </button>
+              )}
+            </h3>
+            <ul className="comments">{item(thread)}</ul>
+          </section>
+        </div>
+      </div>
+    );
 
   return (
     <div className="pp inspector">
@@ -121,10 +246,25 @@ export function Inspector(props: {
         {props.error && <p className="pp-note warn">{props.error}</p>}
         {shot && <p className="pp-note muted shot">{shot}</p>}
         {props.children}
-        {props.file && (
+        {props.file && folded && (
+          <section className="pp-group oc-cmt is-folded" aria-label={strings.comments.title}>
+            <button className="pp-fold-h c-unfold" aria-expanded={false} onClick={() => setCmtOpen(true)}>
+              <Icon name="chevronRight" size={16} className="chev" />
+              {strings.comments.title}
+              {open > 0 && <span className="oc-count">{open}</span>}
+            </button>
+          </section>
+        )}
+        {props.file && !folded && (
           <section className="pp-group oc-cmt" aria-label={strings.comments.title}>
             <h3 className="pp-group-h">
-              {strings.comments.title}
+              {props.compact && (
+                <button className="pp-fold-h c-unfold is-open" aria-expanded={true} onClick={() => setCmtOpen(false)}>
+                  <Icon name="chevronRight" size={16} className="chev" />
+                  {strings.comments.title}
+                </button>
+              )}
+              {!props.compact && strings.comments.title}
               {open > 0 && <span className="oc-count">{open}</span>}
               {aiCount > 0 && <CommentFilter all={onBoard.length} forAi={aiCount} value={filter} onChange={setFilter} />}
             </h3>
@@ -157,76 +297,8 @@ export function Inspector(props: {
                 </button>
               )}
             </div>
-            <ul className="comments">
-              {list.map((c) => (
-                <li key={c.id} className={`oc-cmt-item ${c.resolved ? "resolved" : ""}`}>
-                  <div className="c-head">
-                    <span className="who">{c.author}</span>
-                    <ForAiBadge c={c} />
-                    {c.path && (
-                      <button className="btn oc-plain c-path" onClick={() => props.onSelectPath(c.path)}>
-                        {c.path}
-                      </button>
-                    )}
-                    <span className="when">{when(c.createdAt)}</span>
-                  </div>
-                  <div>{c.text}</div>
-                  {props.reqActions && <RequestStatus c={c} a={props.reqActions} />}
-                  {(c.replies ?? []).filter((r) => r !== doneReply(c)).length > 0 && (
-                    <ul className="replies">
-                      {c.replies!.filter((r) => r !== doneReply(c)).map((r) => (
-                        <li key={r.id}>
-                          <div className="c-head">
-                            <span className="who">{r.author}</span>
-                            <span className="when">{when(r.createdAt)}</span>
-                          </div>
-                          <div>{r.text}</div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {replyTo === c.id && (
-                    <div className="reply-box">
-                      <textarea
-                        autoFocus
-                        value={reply}
-                        placeholder={strings.comments.replyPlaceholder(props.author)}
-                        aria-label={strings.comments.reply}
-                        onChange={(e) => setReply(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.nativeEvent.isComposing) return;
-                          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void sendReply(c.id);
-                          if (e.key === "Escape") setReplyTo(null);
-                        }}
-                      />
-                      <div className="oc-cmt-bar">
-                        <button className="btn" onClick={() => void sendReply(c.id)} disabled={!reply.trim()}>
-                          {strings.comments.reply}
-                        </button>
-                        <button className="btn" onClick={() => void sendReply(c.id, true)} disabled={!reply.trim()}>
-                          {strings.comments.replyResolve}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  <div className="oc-cmt-bar">
-                    {replyTo !== c.id && (
-                      <button className="btn oc-plain" onClick={() => setReplyTo(c.id)}>
-                        {strings.comments.reply}
-                      </button>
-                    )}
-                    <button className="btn oc-plain" onClick={() => api.post("/api/comments", { action: "resolve", id: c.id, resolved: !c.resolved })}>
-                      {c.resolved ? strings.comments.reopen : strings.comments.resolve}
-                    </button>
-                    {!c.resolved && props.onAskAI && !(isReq(c) && c.request!.state !== "done") && (
-                      <button className="btn oc-plain" onClick={() => props.onAskAI!(c)} title={strings.comments.sendToAITitle}>
-                        {strings.comments.sendToAI}
-                      </button>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
+            {props.host && <SayOnce comments={onBoard} />}
+            <ul className="comments">{list.map(item)}</ul>
           </section>
         )}
       </div>

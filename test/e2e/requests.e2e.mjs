@@ -68,24 +68,24 @@ test("the setting is chosen in the View menu, saved for the project and kept acr
   await page.locator(".ask-ai").click();
   await page.locator(".req-mode").waitFor();
   assert.equal(await page.getByRole("radio", { name: /The agent you're talking to/ }).getAttribute("aria-checked"), "true");
-  // Nobody connected: the card says so, and the line to say is there with Copy and the plugin command
-  assert.match(await page.locator(".req-mode").innerText(), /No agent is connected yet/);
-  assert.match(await page.locator(".req-say").first().innerText(), /“handle the Easel requests”[\s\S]*Copy[\s\S]*or run \/easel:requests/);
+  // Nobody connected: the card says so in three words; the line to say shows only while a request waits
+  assert.match(await page.locator(".req-mode").innerText(), /No agent connected/);
+  assert.equal(await page.locator(".req-say1").count(), 0);
 });
 
 test("host mode · Ask AI on an element: the composer sits where the element toolbar sits, clear of the inspector at 1000 px, and saves a For AI comment", async () => {
   const { page } = env;
   await selectElement({ width: 1000, height: 940 });
-  // The inspector card is open beside the board at 1000 px
   await page.locator(".etb button", { hasText: "Ask AI" }).click();
   const comp = page.locator(".req-composer");
   await comp.waitFor();
   assert.equal(await page.locator(".etb").count(), 0, "the composer takes the toolbar's place");
   assert.match(await comp.locator(".req-comp-target").innerText(), /Text “농가”/);
+  // At pane width a pick leaves the inspector at rest (its header): the composer stays clear of it
   const c = await box(page, ".req-composer");
   const card = await box(page, ".oc-right");
-  assert.ok(c.x + c.width <= card.x - 8 + 0.5, `composer right ${c.x + c.width} ≤ inspector left ${card.x} − 8`);
-  assert.ok(Math.abs(c.y + c.height - (940 - 64)) < 1, "its foot is on the context line");
+  assert.ok(c.y >= card.y + card.height + 8 || c.x + c.width <= card.x - 8 + 0.5, `composer ${JSON.stringify(c)} clear of the inspector ${JSON.stringify(card)}`);
+  assert.ok(Math.abs(c.y + c.height - (940 - 56)) < 1, "its foot is on the context line (compact at pane width: 8 + 40 + 8)");
   await comp.getByRole("textbox").fill("Make the heading say 농가 목록");
   // Clean view takes the composer away with the rest of the chrome and brings it back, text kept
   await page.getByRole("button", { name: "View", exact: true }).click();
@@ -94,14 +94,14 @@ test("host mode · Ask AI on an element: the composer sits where the element too
   await page.locator(".calm-handle").click();
   await comp.waitFor();
   assert.equal(await comp.getByRole("textbox").inputValue(), "Make the heading say 농가 목록");
-  await comp.getByRole("button", { name: "Add for AI" }).click();
+  await comp.getByRole("button", { name: "Leave" }).click();
   await comp.waitFor({ state: "detached" });
   const reqs = (await comments()).filter((x) => x.forAgent);
   assert.equal(reqs.length, 1);
   assert.deepEqual([reqs[0].file, reqs[0].path, reqs[0].request.state, reqs[0].request.attach.kind], ["scr-02.html", "0/1/0", "waiting", "element"]);
   // On the canvas: the pin's AI flag, the board's tag, the count on the AI button
   await page.locator('.board[data-file="scr-02.html"] .pin.req-pin .req-flag').waitFor();
-  assert.equal(await page.locator('.board[data-file="scr-02.html"] .req-tag').innerText(), "1 waiting for your agent");
+  assert.equal(await page.locator('.board[data-file="scr-02.html"] .req-tag').innerText(), "1 waiting");
   assert.equal(await page.locator(".ask-ai .req-count").innerText(), "1");
 });
 
@@ -114,7 +114,14 @@ test("host mode · Send to AI on a comment marks that comment For AI; All / For 
   await item.getByRole("button", { name: "Send to AI" }).click();
   await item.locator(".req-badge").waitFor();
   assert.equal((await comments()).find((x) => x.text === "Bigger tap area").request.state, "waiting");
-  assert.match(await item.locator(".req-status").innerText(), /Waiting for your agent[\s\S]*Cancel request[\s\S]*Use Easel chat[\s\S]*No agent has looked yet/);
+  // One quiet state line, Cancel first in the comment's own action line, Easel chat behind ⋯; the line to say once, above the list
+  assert.equal(await item.locator(".req-state").innerText(), "Waiting");
+  assert.equal(await item.locator(".req-pill, .req-say, .req-say1").count(), 0, "nothing nested in the row");
+  assert.match(await item.locator(".oc-cmt-bar").last().innerText(), /^Cancel\s+Reply\s+Resolve$/);
+  await item.getByRole("button", { name: "More" }).waitFor();
+  assert.equal(await page.locator(".oc-cmt .req-say1").count(), 1);
+  assert.match(await page.locator(".oc-cmt .req-say1").innerText(), /Say “handle the Easel requests”/);
+  assert.match(await page.locator(".oc-cmt .req-say1 button").getAttribute("title"), /\/easel:requests/);
   await env.api("POST", "/api/comments", { file: "scr-02.html", text: "Plain note", author: "Sam" });
   await page.locator(".oc-cmt-item", { hasText: "Plain note" }).waitFor();
   const filter = page.locator(".req-filter");
@@ -129,7 +136,7 @@ test("host mode · Send to AI on a comment marks that comment For AI; All / For 
 test("host mode · Cancel request leaves an ordinary comment", async () => {
   const { page } = env;
   const item = page.locator(".oc-cmt-item", { hasText: "Bigger tap area" });
-  await item.getByRole("button", { name: "Cancel request" }).click();
+  await item.getByRole("button", { name: "Cancel", exact: true }).click();
   await item.locator(".req-badge").waitFor({ state: "detached" });
   const c = (await comments()).find((x) => x.text === "Bigger tap area");
   assert.equal(c.forAgent, undefined);
@@ -148,7 +155,7 @@ test("host mode · Ask AI to fix (token check) opens the composer with the issue
   await comp.waitFor();
   assert.match(await comp.locator(".req-comp-target").innerText(), /SCR-02 농가 목록 · Token check/);
   assert.match(await comp.getByRole("textbox").inputValue(), /#C94F0C|#c94f0c/i);
-  await comp.getByRole("button", { name: "Add for AI" }).click();
+  await comp.getByRole("button", { name: "Leave" }).click();
   await comp.waitFor({ state: "detached" });
   const r = (await comments()).find((x) => x.request?.attach?.kind === "tokens");
   assert.deepEqual([r.file, r.path, r.request.state], ["scr-02.html", "", "waiting"]);
@@ -165,8 +172,9 @@ test("host mode · an agent takes and finishes: took it, is editing…, then the
   const took = await agentCall("POST", "/api/requests", { action: "take", id: target.id });
   assert.equal(took.status, 200);
   const row = page.locator(".req-item", { hasText: "Make the heading say" });
-  await row.locator(".req-pill", { hasText: /Claude Code took it · \d\d:\d\d/ }).waitFor();
-  assert.equal(await row.getByRole("button", { name: "Cancel request" }).count(), 0, "no cancel once taken");
+  await row.locator(".req-state", { hasText: /^Claude Code working · \d\d:\d\d$/ }).waitFor();
+  assert.equal(await row.getByRole("button", { name: "Cancel", exact: true }).count(), 0, "no cancel once taken");
+  assert.equal(await page.locator(".req-say1").count(), 0, "the line to say goes once an agent has taken one");
   await page.locator('.board[data-file="scr-02.html"] .occ-tag', { hasText: "Claude Code is editing…" }).waitFor();
   await page.locator('.board[data-file="scr-02.html"] .pin.req-pin.is-taken .spinner').waitFor();
   // The agent writes the board twice through write_board, then finishes
@@ -176,23 +184,24 @@ test("host mode · an agent takes and finishes: took it, is editing…, then the
   await agentCall("POST", "/api/boards/write", { file: "scr-02.html", html: original.replace(">농가<", ">농가 목록<") });
   const fin = await agentCall("POST", "/api/requests", { action: "finish", id: target.id, status: "done", reply: "The heading says 농가 목록" });
   assert.deepEqual(fin.body.changed, ["scr-02.html"]);
-  // The finished comment says plainly what changed: the done line, the agent's reply, the changed board
-  await row.locator(".req-pill", { hasText: /Done by Claude Code · \d\d:\d\d/ }).waitFor();
-  assert.match(await row.locator(".req-status").innerText(), /Done by Claude Code[\s\S]*The heading says 농가 목록[\s\S]*SCR-02 농가 목록\s*scr-02\.html[\s\S]*Undo the change/);
+  // Done: the agent's reply as the reply it is, the changed board and Undo; no state line
+  await row.locator(".req-reply", { hasText: "The heading says 농가 목록" }).waitFor();
+  assert.equal(await row.locator(".req-state").count(), 0);
+  assert.match(await row.locator(".req-status").innerText(), /SCR-02 농가 목록[\s\S]*Undo/);
   // Undo the change takes back both writes, and only those; then it says so and offers nothing to press again
-  await row.getByRole("button", { name: "Undo the change" }).click();
+  await row.getByRole("button", { name: "Undo", exact: true }).click();
   for (let i = 0; i < 40 && (await fs.readFile(p, "utf8")) !== original; i++) await wait(100);
   assert.equal(await fs.readFile(p, "utf8"), original);
-  await row.locator(".req-undone", { hasText: "Change undone" }).waitFor();
-  assert.equal(await row.getByRole("button", { name: "Undo the change" }).count(), 0);
+  await row.locator(".req-undone", { hasText: "Undone" }).waitFor();
+  assert.equal(await row.getByRole("button", { name: "Undo", exact: true }).count(), 0);
   // After a restart the undo history is gone: no button, a plain reason instead
   await env.restart();
   await page.reload();
   await page.waitForSelector(".board");
   await page.locator(".ask-ai").click();
   const again = page.locator(".req-item", { hasText: "Make the heading say" });
-  await again.locator(".req-undo-gone", { hasText: "no longer in the undo history" }).waitFor();
-  assert.equal(await again.getByRole("button", { name: "Undo the change" }).count(), 0);
+  await again.locator(".req-undone", { hasText: "Can't be undone now" }).waitFor();
+  assert.equal(await again.getByRole("button", { name: "Undo", exact: true }).count(), 0);
 });
 
 test("host mode · failed shows the reason and Send again; Use Easel chat leaves the request for Easel's own chat", async () => {
@@ -201,10 +210,11 @@ test("host mode · failed shows the reason and Send again; Use Easel chat leaves
   await agentCall("POST", "/api/requests", { action: "take", id: r.id });
   await agentCall("POST", "/api/requests", { action: "finish", id: r.id, status: "failed", reply: "tokens.json has no #C94F0C to map to" });
   const row = page.locator(".req-item", { hasText: "Token check" });
-  await row.locator(".req-pill", { hasText: "Claude Code couldn't finish it" }).waitFor();
-  assert.match(await row.locator(".req-reason").innerText(), /no #C94F0C/);
-  await row.getByRole("button", { name: "Send again" }).click();
-  await row.locator(".req-pill", { hasText: "Waiting for your agent" }).waitFor();
+  // Failed: the reason in one line, and Again
+  await row.locator(".req-state", { hasText: /no #C94F0C/ }).waitFor();
+  await row.getByRole("button", { name: "Again" }).click();
+  await row.locator(".req-state", { hasText: /^Waiting$/ }).waitFor();
+  await row.getByRole("button", { name: "More" }).click();
   await row.getByRole("button", { name: "Use Easel chat" }).click();
   await page.getByRole("textbox", { name: "Message to AI" }).waitFor();
   await page.getByRole("button", { name: "Back to requests" }).waitFor();
