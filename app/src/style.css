@@ -472,29 +472,6 @@ button.danger { color: var(--warn); }
 }
 .oc.oc-pane { --bar-h: 40px; --rest-h: 32px; --dock-h: 36px; --dock-btn: 28px; --dock-pad: 4px; --dock-gap: 4px; --ctx-h: 32px; --ctx-bottom: 56px; }
 .oc.oc-pane.oc-n { --ctx-bottom: 52px; }
-/* Pane width at rest: the two top cards hug what they hold, 32 tall with 28 px controls (an open card's header is 40 and takes the
-   card's width). Share is its icon at rest (its name in the tooltip and to assistive tech); AI keeps its label and count. The project
-   title gives way earlier when a page name sits beside it (the page says more on a canvas of pages; the whole title is the tooltip) */
-.oc.oc-pane .oc-left.is-collapsed { width: auto; max-width: 240px; }
-.oc.oc-pane .oc-left.is-collapsed .oc-head { height: var(--rest-h); gap: 2px; padding: 0 2px; }
-.oc.oc-pane .oc-left.is-collapsed .oc-project { flex: 0 1 auto; padding: 0 6px; }
-.oc.oc-pane .oc-left.is-collapsed .app-title { max-width: 176px; }
-.oc.oc-pane .oc-left.is-collapsed .oc-head:has(.oc-page) .app-title { max-width: 88px; }
-.oc.oc-pane .oc-left.is-collapsed .oc-page { margin-right: 0; padding: 0 4px 0 6px; }
-.oc.oc-pane .oc-right.is-rest { width: auto; height: var(--rest-h); }
-.oc.oc-pane .oc-right.is-rest .oc-rhead { height: var(--rest-h); gap: 2px; padding: 0 2px; }
-.oc.oc-pane .oc-right.is-rest .oc-rhead :is(.share-btn, .ask-ai, .icon-btn) { height: 28px; border-radius: 14px; }
-.oc.oc-pane .oc-right.is-rest .oc-rhead .share-btn { width: 28px; padding: 0; gap: 0; justify-content: center; }
-.oc.oc-pane .oc-right.is-rest .oc-rhead .share-btn svg { color: var(--text); }
-.oc.oc-pane .oc-right.is-rest .oc-rhead .share-label { display: none; }
-.oc.oc-pane .oc-right.is-rest .oc-rhead .ask-ai { margin-left: 0; padding: 0 10px; }
-.oc.oc-pane .oc-right.is-rest .oc-rhead .icon-btn { width: 28px; }
-/* The dock at rest, a little more: 36 tall, 28 px buttons 4 apart, separators 4 in from each side, the folded group 40 wide */
-.oc.oc-pane .oc-dock .oc-sep { margin: 0 4px; }
-.oc.oc-pane .oc-dock .oc-fold { width: 40px; }
-.oc.oc-pane .oc-dock .new-board { padding: 0 6px; gap: 4px; }
-.oc.oc-pane .oc-dock { border-radius: 12px; }
-.oc.oc-pane .oc-dock .icon-btn { border-radius: 8px; }
 .oc-card { position: absolute; z-index: 20; display: flex; flex-direction: column; background: var(--panel); border-radius: 12px; box-shadow: var(--float); overflow: hidden; }
 /* Card parts: a 28px icon button, text tabs (28 in a 36 row), section heads */
 .oc-ib { width: 28px; height: 28px; border-radius: 8px; color: var(--muted); }
@@ -1321,3 +1298,77 @@ button.danger { color: var(--warn); }
 .oc .calm-handle { position: absolute; z-index: 20; right: 12px; bottom: 12px; width: 32px; height: 32px; border: 0; border-radius: 10px; background: var(--panel); color: var(--muted); box-shadow: var(--float); }
 .oc .calm-handle:is(:hover, :focus-visible) { color: var(--text); }
 .oc-n .calm-handle { right: 8px; bottom: 8px; }
+
+/* ---------------------------------------------------------------- Claude Design's arrangement (2026-11-30, the editor at every width)
+   An app bar outside the canvas (40, flat): the project's title menu; Comments, AI, Share. On the canvas only two small cards and the
+   dock: top left the left panel's button, the page (count when several) ⌄ and the view toggle; top right ▷, the panel toggle and the
+   zoom percent ⌄; the dock at the bottom. Cards 36 tall at 12 from the edges (8 on a phone), 28 px controls 2 apart, 4 in from the
+   card's edge; the dock 40 with 32 px buttons. A card keeps its controls where they are when its panel opens under them (the card
+   grows away from them). Accent only for a count or a pressed state. The exported viewer keeps its own cards (.oc without .oc-cd) */
+.oc.oc-cd { --bar-h: 36px; --rest-h: 36px; --dock-h: 40px; --dock-btn: 32px; --dock-pad: 4px; --dock-gap: 2px; --ctx-h: 36px; --ctx-bottom: 60px; }
+.oc.oc-cd.oc-pane { --ctx-h: 32px; }
+.oc.oc-cd.oc-phone { --ctx-bottom: 56px; }
+.app.oc.oc-cd { position: absolute; top: 40px; left: 0; right: 0; bottom: 0; height: auto; }
+.app.oc.oc-cd.oc-clean { top: 0; }
+
+/* The app bar */
+.oc-appbar { position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--panel); line-height: 16px; }
+.oc-appbar .oc-project { flex: 0 1 auto; min-width: 0; height: 28px; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); }
+.oc-appbar .oc-project .app-title { min-width: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-appbar .oc-project svg { flex: none; color: var(--muted); }
+.oc-appbar .oc-project[aria-expanded="true"] { background: var(--pressed); }
+.oc-appbar-r { flex: none; margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.oc-appbar :is(.oc-abtn, .share-btn, .ask-ai) { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.oc-appbar .oc-abtn:hover:not(:disabled) { background: var(--hover); }
+.oc-appbar :is(.oc-abtn, .share-btn).on, .oc-appbar :is(.oc-abtn, .share-btn).on:hover { background: var(--pressed); }
+.oc-acount { font-size: 13px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+/* AI: findable but calm. The one filled button in the bar, filled with the quiet hover grey (no orange at rest); its waiting count in
+   the accent; pressed (the AI panel open) it takes the accent's weak tint */
+.oc-appbar .ask-ai { margin-left: 0; padding: 0 10px; background: var(--hover); font-weight: 600; }
+.oc-appbar .ask-ai:not(.on):hover:not(:disabled) { background: var(--pressed); }
+.oc-appbar .ask-ai:not(.on):active:not(:disabled) { background: var(--pressed); }
+.oc-appbar .ask-ai.on, .oc-appbar .ask-ai.on:hover:not(:disabled) { background: var(--accent-weak); color: var(--accent); }
+.oc-appbar .ask-ai .req-count { min-width: 20px; height: 20px; margin: 0 -4px 0 0; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--accent-text); font-size: 13px; line-height: 20px; }
+.oc-appbar .share-btn svg { flex: none; }
+.oc-appbar.is-tight .share-btn { width: 28px; padding: 0; justify-content: center; }
+.oc-appbar.is-tight .share-label { display: none; }
+
+/* The top-left card: [left panel] [count page ⌄] | [canvas] [prototype] */
+.oc.oc-cd .oc-left { left: 12px; top: 12px; }
+.oc.oc-cd .oc-left.is-collapsed { width: auto; max-width: none; }
+.oc.oc-cd .oc-left .oc-head { height: 36px; gap: 2px; padding: 0 4px; }
+.oc.oc-cd .oc-head .oc-ib, .oc.oc-cd .oc-rhead .oc-ib { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; color: var(--text); }
+.oc.oc-cd :is(.oc-head, .oc-rhead) .oc-ib.on, .oc.oc-cd :is(.oc-head, .oc-rhead) .oc-ib.on:hover:not(:disabled) { background: var(--pressed); color: var(--text); }
+.oc.oc-cd .oc-head .oc-page { flex: 0 1 auto; min-width: 0; max-width: 132px; height: 28px; gap: 4px; margin: 0; padding: 0 4px 0 6px; color: var(--text); font-weight: 500; }
+.oc.oc-cd .oc-head .oc-page svg { color: var(--muted); }
+.oc.oc-cd .oc-head .oc-page:has(.oc-pcount) { padding-left: 4px; }
+.oc-pcount { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--pressed); color: var(--text); font-size: 13px; line-height: 20px; font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
+.oc-views { flex: none; position: relative; display: flex; gap: 2px; margin-left: 9px; }
+.oc-views::before { content: ""; position: absolute; left: -6px; top: 6px; bottom: 6px; width: 1px; background: var(--line); }
+.oc.oc-cd .oc-left .oc-status { padding: 0 8px 4px; }
+
+/* The top-right card: ▷ · panel · 100% ⌄, right-aligned so the open panel's card grows to the left and down, away from them */
+.oc.oc-cd .oc-right.oc-right { right: 12px; top: 12px; height: calc(100% - 24px); }
+.oc.oc-cd .oc-right.oc-right.is-rest { width: auto; height: 36px; }
+.oc.oc-cd .oc-right.oc-right.is-fit { height: auto; }
+.oc.oc-cd .oc-right.oc-right .oc-rhead { height: 36px; gap: 2px; padding: 0 4px; justify-content: flex-end; }
+.oc-zoom-btn { flex: none; height: 28px; min-width: 64px; display: inline-flex; align-items: center; justify-content: space-between; gap: 2px; padding: 0 4px 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.oc-zoom-btn svg { flex: none; color: var(--muted); }
+.oc-zoom-btn:hover { background: var(--hover); }
+.oc-zoom-btn.on, .oc-zoom-btn.on:hover { background: var(--pressed); }
+
+/* The dock: 40 tall, 32 px buttons 2 apart, separators 4 in from each side */
+.oc.oc-cd .oc-dock { bottom: 12px; border-radius: 12px; }
+.oc.oc-cd.oc-phone .oc-dock { bottom: 8px; }
+.oc.oc-cd .oc-dock .icon-btn { border-radius: 8px; }
+.oc.oc-cd .oc-dock .oc-sep { margin: 0 4px; }
+.oc.oc-cd .oc-dock .new-board { padding: 0 8px; gap: 4px; border-radius: 8px; }
+.oc.oc-cd .oc-dock .oc-fold { width: 44px; }
+
+/* Phone: 8 from the edges */
+.oc.oc-cd.oc-phone .oc-left { left: 8px; top: 8px; }
+.oc.oc-cd.oc-phone .oc-right.oc-right { right: 8px; top: 8px; }
+
+/* Prototype (the Focus view for now): under the app bar, the top-left card above it so the view toggle stays at hand */
+.oc.oc-cd .focus { top: 40px; padding-top: 48px; }
+.oc.oc-cd.is-proto .oc-left { z-index: 101; }

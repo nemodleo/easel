@@ -32,6 +32,11 @@ export function Inspector(props: {
   /** Pane width: the focused comment's thread alone, without the properties (a pin, or a comment's text in the list) */
   threadOnly?: boolean;
   onOpenThread?: (c: Comment) => void;
+  /** Nothing picked (the panel opened from its toggle) or the app bar's Comments: every comment on the page, each opening its thread.
+   * empty adds the one "Nothing selected" line above them */
+  listAll?: "empty" | "comments" | null;
+  /** A board's title, for where each comment of the whole list sits */
+  titleOf?: (file: string) => string;
   onAllComments?: () => void;
   onSelectPath: (path: string) => void;
   /** An element's name in design words ("Text “SALT”"), for where a comment points; the raw path stays the tooltip */
@@ -122,10 +127,11 @@ export function Inspector(props: {
             {c.request?.attach?.label ?? props.nameOf?.(c.file, c.path) ?? c.path}
           </button>
         )}
+        {props.listAll && <span className="c-file">{props.titleOf?.(c.file) ?? c.file}</span>}
         <span className="when">{when(c.createdAt)}</span>
       </div>
       {/* Pane width: the text opens the thread alone (the properties step away) */}
-      {props.compact && !props.threadOnly && props.onOpenThread ? (
+      {(props.compact || !!props.listAll) && !props.threadOnly && props.onOpenThread ? (
         <button className="c-open" title={strings.comments.openThread} onClick={() => props.onOpenThread!(c)}>
           {c.text}
         </button>
@@ -205,6 +211,25 @@ export function Inspector(props: {
               )}
             </h3>
             <ul className="comments">{item(thread)}</ul>
+          </section>
+        </div>
+      </div>
+    );
+
+  // Nothing picked, or the app bar's Comments: the page's comments, newest last, each opening its own thread
+  if (props.listAll && !thread)
+    return (
+      <div className={`pp inspector is-all ${props.listAll === "comments" ? "is-comments" : ""}`}>
+        <div className="pp-scroll" ref={scrollRef}>
+          {props.listAll === "empty" && <p className="pp-note muted pp-nothing">{strings.comments.nothingSelected}</p>}
+          <section className="pp-group oc-cmt" aria-label={strings.comments.title}>
+            <h3 className="pp-group-h">
+              {strings.comments.title}
+              {open > 0 && <span className="oc-count">{open}</span>}
+              {aiCount > 0 && <CommentFilter all={onBoard.length} forAi={aiCount} value={filter} onChange={setFilter} />}
+            </h3>
+            {props.host && <SayOnce comments={onBoard} />}
+            {list.length ? <ul className="comments">{list.map(item)}</ul> : <p className="oc-empty oc-cmt-none">{strings.comments.none}</p>}
           </section>
         </div>
       </div>

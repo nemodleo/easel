@@ -33,7 +33,7 @@ import { ContextMenu, Dialog, snapWidths, useCentred, useDialog, useToast, type 
 import { elementsInside, elementUnder, kindLabel, useElementSelect } from "./useElementSelect";
 import type { Board, BoardItem, BoardResponse, LayoutGuide, Note, Shape, ShapeKind, Tool, View } from "./types";
 import { lang, LANGUAGES, setLang, strings } from "./strings";
-import { bumpHint, HINT_SESSION_MS, hintRetired, setHintsShown, useHintState } from "./hints";
+import { bumpHint } from "./hints";
 
 const DRAFT_SAVE_DELAY = 400;
 const mod = navigator.platform.includes("Mac") ? "⌘" : "Ctrl+";
@@ -43,6 +43,8 @@ type Saved = { view?: View; page?: string | null; left?: boolean; leftPane?: boo
 /** Pane width (1200 or less): Easel in the browser pane beside an agent's chat (about 990 next to a 1440 laptop's chat, up to 1200
  * on a larger screen). The left card rests as its header and opens over the canvas, the shapes fold into one button */
 export const PANE_MAX = 1200;
+/** The app bar above the canvas: the project's title menu on the left, Comments, AI and Share on the right */
+export const APPBAR = 40;
 const stateKey = (title: string) => `design-canvas:${title}`;
 /** This tab's own copy comes first: localStorage is shared by every tab, so a reload would otherwise land on the view another tab
  * (another window size) saved last, often an empty area */
@@ -114,31 +116,35 @@ export function App() {
   const [announce, setAnnounce] = useState("");
   const [focusFile, setFocusFile] = useState<string | null>(null);
   const [leftOpen, setLeftOpen] = useState(true);
-  /** The window: the cards, the dock and the context line are placed from it */
-  const [win, setWin] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+  /** The window. The app bar (APPBAR tall, outside the canvas) takes its top; `win` below is the canvas area the cards, the dock and
+   * the context line are placed in */
+  const [winRaw, setWin] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   useEffect(() => {
     const on = () => setWin({ w: window.innerWidth, h: window.innerHeight });
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
   }, []);
   /** Narrow window (1000px or less): cards sit 8px from the edge and rest as their headers; the navigation card goes (zoom in View) */
-  const narrow = win.w <= 1000;
+  const narrow = winRaw.w <= 1000;
   /** Phone width (480 or less): the canvas tools fold into one button and the inspector opens as a sheet from the foot */
-  const phone = win.w <= 480;
+  const phone = winRaw.w <= 480;
   /** Pane width (PANE_MAX): the left card rests as its header and, opened, lies over the canvas until a pick, Esc or a canvas click */
-  const pane = win.w <= PANE_MAX;
-  /** Compact resting bars at pane width (style.css .oc-pane): the resting headers and the zoom row 32 tall (48 wider), the dock 36 with
-   * 28 px buttons (48, 36), the context line 32 (36). ctxBottom: the context line's foot, 8px above the dock */
-  const barH = pane ? 32 : 48;
+  const pane = winRaw.w <= PANE_MAX;
+  /** Resting bars at every width (2026-11-30, Claude Design's arrangement): the two canvas cards 36 tall at 12 from the edges (8 on a
+   * phone), the dock 40 with 32 px buttons, the context line 32 at pane width (36 wider). ctxBottom: the context line's foot, 8px above
+   * the dock. Panels keep their roomy sizes */
+  const barH = 36;
   const ctxH = pane ? 32 : 36;
-  const ctxBottom = (narrow ? 8 : 12) + (pane ? 36 : 48) + 8;
+  const edge = phone ? 8 : 12;
+  const ctxBottom = edge + 40 + 8;
   /** The left card as last set at a wide window: what localStorage keeps, and what comes back when the window widens again */
   const wideLeft = useRef(true);
   /** Clean view (⇧⌘\ or View): every card, the dock and the context line step away; Esc, the same key or the handle bring them back */
   const [clean, setClean] = useState(false);
+  /** The canvas area under the app bar (the whole window in clean view, which hides the bar too) */
+  const win = useMemo(() => ({ w: winRaw.w, h: winRaw.h - (clean ? 0 : APPBAR) }), [winRaw, clean]);
   /** The comment opened from its pin: highlighted in the inspector's list */
   const [openCmt, setOpenCmt] = useState<string | null>(null);
-  const hints = useHintState();
   const [minimapOpen, setMinimapOpen] = useState(true);
   /** The left card's foot and the dock's width, measured: the navigation card keeps clear of both (see navLift and mapTop below) */
   const [leftEl, setLeftEl] = useState<HTMLElement | null>(null);
@@ -642,11 +648,11 @@ export function App() {
   /** Decision c: boards run under the cards, but Fit all and zoom-to-selection keep to the clear area between them and above the
    * context line (x 264 to 1140 at 1440 wide with both cards). The inspector's column counts even at rest: its header stands at the top */
   const clearArea = (): Rect => {
-    const inset = narrow ? 8 : 12;
+    const inset = edge;
     if (clean) return { x: 0, y: 0, w: size.w, h: size.h };
     const x = !pane && leftOpen ? inset + 240 + inset : 0;
-    const right = narrow ? size.w : size.w - inset - 288;
-    const y = narrow ? inset + barH : 0;
+    const right = !pane && rightOpen ? size.w - inset - 288 : size.w;
+    const y = inset + barH;
     const bottom = size.h - ctxBottom - ctxH;
     return { x, y, w: right - x, h: bottom - y };
   };
@@ -789,7 +795,7 @@ export function App() {
     let armed = false;
     const arm = window.setTimeout(() => (armed = true), 1500);
     const off = () => armed && setFirstRunHint(false);
-    const t = window.setTimeout(() => setFirstRunHint(false), 15000);
+    const t = window.setTimeout(() => setFirstRunHint(false), 8000);
     window.addEventListener("pointerdown", off, true);
     window.addEventListener("keydown", off, true);
     return () => {
@@ -1220,6 +1226,8 @@ export function App() {
       y: at.clientY,
       title: pages[i]?.name,
       items: [
+        // Batch 4 (deep links) fills this in: #page-<id> in the URL, then this copies it
+        { label: strings.toolbar.copyPageLink, disabled: true, run: () => {} },
         { label: strings.menu.rename, run: () => void renamePage(id) },
         { label: strings.menu.moveUp, disabled: i <= 0, run: () => movePage(id, i - 1) },
         { label: strings.menu.moveDown, disabled: i >= pages.length - 1, run: () => movePage(id, i + 1) },
@@ -1395,6 +1403,10 @@ export function App() {
    * or AI in its header, Comment in the element toolbar, a pin, ⌘J. It goes back to its header on Esc and when the person turns back
    * to the canvas (paneTurnBack). The wide window's choice comes back when the window widens again */
   const [rightOpen, setRightOpen] = useState(() => window.innerWidth > PANE_MAX);
+  /** The panel toggle (⌘\\) opened it with nothing picked: it stays, showing the page's comments, until toggled or Esc */
+  const [panelForced, setPanelForced] = useState(false);
+  /** The app bar's Comments: the panel lists every comment on the page (until a pick, a toggle or Esc) */
+  const [cmtAll, setCmtAll] = useState(false);
   const wideRight = useRef(true);
   const prevPaneR = useRef(pane);
   useEffect(() => {
@@ -1439,13 +1451,18 @@ export function App() {
     setRightTab((t) => (!rightOpen || (t === "chat" && req.host && !chatOnce) ? "inspect" : t));
     setRightOpen(true);
   }, [pane, editFile, selected, selectedNotes, selectedShapes, elReady, openAsk]);
-  // Pane width: with nothing picked Properties has nothing to show, so the card goes back to its header
+  // Pane width: with nothing picked Properties has nothing to show, so the card goes back to its header (unless the toggle or Comments
+  // opened it for the page's comments)
   useEffect(() => {
-    if (pane && rightTab === "inspect" && !editFile && !selected.length && !selectedNotes.length && !selectedShapes.length) {
+    if (pane && rightTab === "inspect" && !panelForced && !cmtAll && !editFile && !selected.length && !selectedNotes.length && !selectedShapes.length) {
       setRightOpen(false);
       setOpenCmt(null);
     }
   }, [pane, rightTab, editFile, selected, selectedNotes, selectedShapes]);
+  // A pick turns the page's comment list back into Properties
+  useEffect(() => {
+    if (editFile || selected.length || selectedNotes.length || selectedShapes.length) setCmtAll(false);
+  }, [editFile, selected, selectedNotes, selectedShapes]);
   // Narrow windows: only one drawer is open at a time
   useEffect(() => {
     if (narrow && leftOpen) setRightOpen(false);
@@ -1457,30 +1474,11 @@ export function App() {
     setAnnounce(clean ? strings.app.cleanOff : strings.app.cleanOn);
     setClean(!clean);
   };
-  // A session in which the everyday hint was on screen for a while counts toward putting it away (hints.ts)
-  const hintSessionDone = useRef(false);
-  /** Pane width: the everyday hint shows for the first 8 seconds of a page load, or until the first pick, whichever is sooner. Its
-   * learned state is kept per browser origin (localStorage), and every new port starts fresh, so at this width its life is short
-   * instead; the View menu's Canvas hints still keeps it on */
-  const [hintSpent, setHintSpent] = useState(false);
-  const everydayHint = !hintRetired(hints) && !firstRunHint && tool === "select" && !editFile && !clean;
-  useEffect(() => {
-    if (!everydayHint || hintSessionDone.current) return;
-    const t = window.setTimeout(() => {
-      hintSessionDone.current = true;
-      setHintSpent(true);
-      bumpHint("sessions");
-    }, HINT_SESSION_MS);
-    return () => window.clearTimeout(t);
-  }, [everydayHint]);
-  const toggleUi = () => {
-    const hide = leftOpen || rightOpen;
-    setLeftOpen(!hide);
-    setRightOpen(!hide);
-  };
+  // The everyday hint is gone (2026-11-30): nothing explains the canvas at rest. The first run's two hints show once, for 8 seconds or
+  // until the first press or key
   /** F6: cycle focus between the dock → left card → canvas → inspector card */
   const cycleFocus = (back: boolean) => {
-    const regions = [".oc-dock", ".oc-left", ".canvas", ".oc-right"].map((q) => document.querySelector<HTMLElement>(q)).filter(Boolean) as HTMLElement[];
+    const regions = [".oc-appbar", ".oc-left", ".canvas", ".oc-right", ".oc-dock"].map((q) => document.querySelector<HTMLElement>(q)).filter(Boolean) as HTMLElement[];
     const cur = regions.findIndex((r) => r.contains(document.activeElement));
     const next = regions[(cur + (back ? -1 : 1) + regions.length) % regions.length];
     const target = next.matches(".canvas") ? next : next.querySelector<HTMLElement>("button:not([disabled]), input, select, textarea, [tabindex]");
@@ -1530,10 +1528,7 @@ export function App() {
       return void edit.select(cur.includes(hit.path) ? cur.filter((x) => x !== hit.path) : [...cur, hit.path]);
     }
     pickElement(f, [hit.path]);
-    if (!how.double) {
-      bumpHint("picks");
-      setHintSpent(true);
-    }
+    if (!how.double) bumpHint("picks");
     if (how.double) onTextEdit(f, hit.el as HTMLElement, hit.path);
   };
   pickAtRef.current = pickAt;
@@ -1616,29 +1611,71 @@ export function App() {
       ],
     });
 
-  /** "View" menu, from the inspector header: toggles and settings without a button of their own. In narrow windows the navigation
-   * card is gone, so its zoom row (and History) lead the menu */
-  const viewMenu = (at: { clientX: number; clientY: number }) => {
+  /** The zoom menu, from the percent in the top-right card (and the percent on the minimap): steps, fits, presets, then what the canvas
+   * shows. Easel's own shortcuts where it had them (guides ⌃G) */
+  const zoomMenu = (at: { clientX: number; clientY: number }, up = false) => {
+    const pct = Math.round(viewStore.get().zoom * 100);
+    setMenu({
+      x: at.clientX,
+      y: at.clientY,
+      right: !up,
+      up,
+      className: "zoom-menu oc-menu",
+      items: [
+        { label: strings.toolbar.zoomIn, shortcut: `${mod}+`, run: () => zoomBy(2) },
+        { label: strings.toolbar.zoomOut, shortcut: `${mod}−`, run: () => zoomBy(1 / 2) },
+        { label: strings.toolbar.fitAll, shortcut: "⇧1", run: fitAll },
+        { label: strings.toolbar.zoomToSelection, shortcut: "⇧2", disabled: !selected.length, run: () => goTo(selected) },
+        "sep",
+        { label: strings.toolbar.zoomNow(pct), disabled: true, run: () => {} },
+        ...[50, 100, 200].map((z) => ({ label: `${z}%`, shortcut: z === 100 ? `${mod}0` : undefined, check: pct === z, run: () => zoomTo(z / 100) })),
+        "sep",
+        { label: strings.toolbar.layoutGuides, shortcut: "⌃G", check: guidesOn, run: () => setGuidesOn((v) => !v) },
+        { label: strings.toolbar.minimap, shortcut: "M", check: minimapOpen, run: toggleMinimap },
+        { label: strings.toolbar.cleanView, shortcut: `⇧${mod}\\`, check: clean, run: toggleClean },
+      ],
+    });
+  };
+  const toggleMinimap = () => setMinimapOpen((v) => !v);
+  /** Every shortcut in one list (from the project menu): reading it is the point, a row does nothing */
+  const shortcutsMenu = (at: { clientX: number; clientY: number }) =>
+    setMenu({
+      x: at.clientX,
+      y: at.clientY,
+      title: strings.toolbar.shortcuts,
+      className: "keys-menu",
+      items: [
+        ...TOOLS.map((t) => ({ label: t.label, shortcut: t.key, run: () => setTool(t.id) })),
+        "sep" as const,
+        { label: strings.toolbar.undo, shortcut: `${mod}Z`, run: () => {} },
+        { label: strings.toolbar.redo, shortcut: `⇧${mod}Z`, run: () => {} },
+        { label: strings.toolbar.aiChat, shortcut: `${mod}J`, run: () => {} },
+        { label: strings.boardList.search, shortcut: `${mod}K`, run: () => {} },
+        { label: strings.toolbar.fitAll, shortcut: "⇧1", run: () => {} },
+        { label: strings.toolbar.zoomToSelection, shortcut: "⇧2", run: () => {} },
+        { label: strings.toolbar.zoom100, shortcut: `${mod}0`, run: () => {} },
+        { label: strings.toolbar.layoutGuides, shortcut: "⌃G", run: () => {} },
+        { label: strings.toolbar.minimap, shortcut: "M", run: () => {} },
+        { label: strings.toolbar.viewPrototype, shortcut: "F", run: () => {} },
+        { label: strings.menu.playInPlace, shortcut: "P", run: () => {} },
+        { label: strings.toolbar.panelToggle, shortcut: `${mod}\\`, run: () => {} },
+        { label: strings.toolbar.cleanView, shortcut: `⇧${mod}\\`, run: () => {} },
+      ],
+    });
+  /** The project's title menu in the app bar: what the old View menu and the left card's project button held (find, share, snapshot,
+   * appearance, theme, language, where AI requests go) and the shortcut list. The folder it serves is its title */
+  const projectMenu = (at: { clientX: number; clientY: number }) => {
     const themeNames = tokens ? Object.keys(tokens.themes) : [];
     setMenu({
       x: at.clientX,
       y: at.clientY,
-      right: true,
-      className: "view oc-menu",
-      title: strings.toolbar.viewMenu,
-      head: pane && !paneMap ? <ZoomRowOf store={viewStore} onZoom={zoomBy} onZoom100={() => zoomTo(1)} onFit={fitAll} menu /> : undefined,
+      title: data?.dir ?? board?.title,
+      className: "project-menu oc-menu",
       items: [
-        ...(narrow
-          ? [
-              { label: strings.toolbar.history, run: () => openHist() },
-              "sep" as const,
-            ]
-          : []),
-        { label: strings.toolbar.guides, shortcut: "⌃G", check: guidesOn, run: () => setGuidesOn((v) => !v) },
-        { label: strings.toolbar.minimap, shortcut: "M", check: minimapOpen, run: toggleMinimap },
-        { label: strings.toolbar.leftPanel, shortcut: `${mod}\\`, check: leftOpen, run: () => setLeftOpen((v) => !v) },
-        { label: strings.toolbar.cleanView, shortcut: `⇧${mod}\\`, check: clean, run: toggleClean },
-        { label: strings.toolbar.canvasHints, check: !hintRetired(hints), run: () => setHintsShown(hintRetired(hints)) },
+        { label: strings.boardList.search, shortcut: `${mod}K`, run: () => { setLeftTab("boards"); setLeftOpen(true); setTimeout(() => searchRef.current?.focus(), 0); } },
+        { label: strings.toolbar.shareMenu, run: () => document.querySelector<HTMLButtonElement>(".oc-appbar .share-btn")?.click() },
+        { label: strings.toolbar.snapshot, run: () => void snapshotMenu(at) },
+        ...(narrow ? [{ label: strings.toolbar.history, run: () => openHist() }] : []),
         "sep",
         { label: strings.toolbar.appearance(theme), run: () => setTheme((t) => (t === "system" ? "light" : t === "light" ? "dark" : "system")) },
         ...(themeNames.length > 1
@@ -1647,30 +1684,16 @@ export function App() {
         // The UI language, named in itself; switching reloads, because labels are read once when the app loads
         { label: strings.toolbar.language(LANGUAGES.find((l) => l.id === lang)!.name), run: () => setLang(LANGUAGES[(LANGUAGES.findIndex((l) => l.id === lang) + 1) % LANGUAGES.length].id) },
         "sep",
-        { label: strings.toolbar.snapshot, run: () => void snapshotMenu(at, true) },
-        "sep",
         // Where AI requests go, for this project (the AI tab says more in host mode)
         { label: strings.requests.menuChat, check: !req.host, run: () => void req.save({ mode: "chat", intro: true }) },
         { label: strings.requests.menuHost, check: req.host, run: () => void req.save({ mode: "host", intro: true }) },
+        "sep",
+        { label: strings.toolbar.shortcuts, run: () => window.setTimeout(() => shortcutsMenu(at), 0) },
       ],
     });
   };
-  const toggleMinimap = () => setMinimapOpen((v) => !v);
-  /** The project button in the left card: the folder it serves (today's title tooltip), finding a board, a snapshot */
-  const projectMenu = (at: { clientX: number; clientY: number }) =>
-    setMenu({
-      x: at.clientX,
-      y: at.clientY,
-      title: data?.dir ?? board?.title,
-      items: [
-        { label: strings.boardList.search, shortcut: "⌘K", run: () => { setLeftTab("boards"); setLeftOpen(true); setTimeout(() => searchRef.current?.focus(), 0); } },
-        { label: strings.toolbar.snapshot, run: () => void snapshotMenu(at) },
-        // A canvas still on one page: the switcher is not there yet, so New page starts here
-        ...(pages.length ? [] : ["sep" as const, { label: strings.boardList.newPage, run: () => void addPage() }]),
-      ],
-    });
-  /** The page switcher in the left card's header: every page in order (the current one checked, each with its ⋯ for the page menu),
-   *  then New page. The list in the open card is the same pages, with drag-reorder */
+  /** The page switcher in the top-left card: every page in order (the current one checked, each with its ⋯ for the page menu), then
+   *  New page. A canvas without pages shows its one page (Main) the same way. The list in the open left card is the same pages */
   const pagesMenu = (at: { clientX: number; clientY: number }) =>
     setMenu({
       x: at.clientX,
@@ -1678,13 +1701,15 @@ export function App() {
       title: strings.boardList.pages,
       className: "pages-menu",
       items: [
-        ...pages.map((pg) => ({
-          label: pg.name,
-          tip: pg.name,
-          check: pg.id === currentPage,
-          run: () => setPage(pg.id),
-          more: { label: strings.boardList.pageMore(pg.name), open: (a: { clientX: number; clientY: number }) => pageMenu(pg.id, a) },
-        })),
+        ...(pages.length
+          ? pages.map((pg) => ({
+              label: pg.name,
+              tip: pg.name,
+              check: pg.id === currentPage,
+              run: () => setPage(pg.id),
+              more: { label: strings.boardList.pageMore(pg.name), open: (a: { clientX: number; clientY: number }) => pageMenu(pg.id, a) },
+            }))
+          : [{ label: strings.boardList.mainPage, check: true, run: () => {} }]),
         "sep" as const,
         { label: strings.boardList.newPage, disabled: pages.length >= 40, run: () => void addPage() },
       ],
@@ -1917,7 +1942,7 @@ export function App() {
     if (cmd && (e.key === "=" || e.key === "+")) return run(() => zoomBy(2));
     if (cmd && e.key === "-") return run(() => zoomBy(1 / 2));
     if (cmd && e.shiftKey && e.code === "Backslash") return run(() => toggleClean());
-    if (cmd && e.key === "\\") return run(() => toggleUi());
+    if (cmd && e.key === "\\") return run(() => togglePanel());
     if (e.ctrlKey && !e.metaKey && k === "g") return run(() => setGuidesOn((v) => !v));
     if (cmd && k === "g" && editFile && edit.state.paths.length >= 2) return run(() => void wrapSelected("flex"));
     if (cmd) return;
@@ -2178,15 +2203,39 @@ export function App() {
   /** Decision b: with nothing selected and the AI tab closed the inspector is only its header (closed with × or ⌘\ too) */
   /** Pane width: while a picked element's properties are still on their way the card stays a header, so it opens once, whole */
   const elPending = pane && rightTab === "inspect" && !!editFile && !(edit.state.selection?.file === editFile && edit.state.paths.length > 0);
-  const rest = !rightOpen || (rightTab === "inspect" && nothingPicked) || elPending;
+  const rest = !rightOpen || (rightTab === "inspect" && nothingPicked && !panelForced && !cmtAll) || elPending;
   /** Under 480 the open inspector is a sheet from the foot; the dock and the context line step aside while it is open */
   const sheet = phone && !rest;
-  const inset = narrow ? 8 : 12;
+  const inset = edge;
   /** Pane width: the card goes back to its header (what is picked stays picked) */
   const restRight = () => {
     setRightOpen(false);
     setOpenCmt(null);
+    setPanelForced(false);
+    setCmtAll(false);
   };
+  /** The panel toggle in the top-right card (⌘\\): the open panel goes back to its card; a resting one opens on Properties, or on the
+   * page's comments when nothing is picked */
+  const togglePanel = () => {
+    if (!rest) return restRight();
+    setRightTab("inspect");
+    setCmtAll(false);
+    setPanelForced(true);
+    setRightOpen(true);
+  };
+  /** The app bar's Comments: every comment on the page in the panel; pressed again, the panel goes back */
+  const toggleComments = () => {
+    if (cmtAll && !rest) return restRight();
+    setOpenCmt(null);
+    setRightTab("inspect");
+    setCmtAll(true);
+    setRightOpen(true);
+  };
+  /** ▷: plays the selected board full screen, else the first board on the page that plays (is_interactive), else the first board.
+   * Batch 3 turns this into the play menu (prototypes and static boards of the page) */
+  const playTarget = one ?? visibleBoards.find((f) => board.boards[f]?.is_interactive) ?? visibleBoards[0] ?? null;
+  /** The view toggle: Prototype is the Focus view for now (one board at a time); batch 3 brings the full prototype view */
+  const prototypeOf = editFile ?? one ?? visibleBoards[0] ?? null;
   /** Easel's own chat (not the host-mode request list): a conversation, so it keeps the card's full height and stays through pans */
   const easelChat = rightTab === "chat" && (!req.host || chatOnce);
   /** A thread opened from its pin, shown alone at pane width */
@@ -2227,60 +2276,51 @@ export function App() {
    * above the context line (so the dock and the line above it never move for it); short content, a short card */
   const fitMax = win.h - inset - (ctxBottom + ctxH + 8);
   const fit = pane && !rest && !sheet && !easelChat;
-  /** The navigation card lives in the left column (the left card's 240 and an inset either side) and never covers another card.
-   * overBand: from the window's foot to 8px above the context line (the dock, 8, the context line's 36 or the stacked hints, 8) */
-  const column = inset + 240 + inset;
+  /** overBand: from the canvas area's foot to 8px above the context line (the dock, 8, the context line or the stacked first-run hints, 8) */
   const overBand = ctxBottom + Math.max(ctxH, hintH) + 8;
-  /** Wide: on the bottom band beside the dock; where the dock reaches into the column (1201 to about 1240 wide) it rises above the
-   * context line instead. Its map stays only while that leaves room under the left card's header */
-  const navLift = !pane && dockW > 0 && Math.max(8, (win.w - Math.max(dockW, hintW)) / 2) < column;
-  const navBottom = navLift ? overBand : 12;
-  const navMap = minimapOpen && rects.length > 0 && win.h - navBottom - 128 >= inset + barH + inset;
-  /** Pane width: the minimap is a compact card at the bottom left (144 × 96, the zoom controls over its foot), on unless switched off.
-   * The dock stays centred on the window whatever shows, so the strip appears only where it fits left of the dock with 8px between
-   * (about 750 px wide with a Korean dock, 780 English); it steps away while the left card is open over it */
-  const PANE_MAP_W = 144;
-  const paneMapFits = pane && dockW > 0 && Math.round((win.w - Math.max(dockW, hintW)) / 2) >= inset + PANE_MAP_W + 8;
-  const paneMap = paneMapFits && minimapOpen && rects.length > 0 && !leftOpen && !sheet;
-  /** The left card ends under its last row; a long list scrolls inside, above the context line (pane width) or above the navigation
-   * card (wider) */
-  const leftMax = Math.max(barH, win.h - inset - (pane ? overBand : 12 + (navMap ? 128 : barH) + navBottom));
+  /** The minimap, at every width: a compact card at the bottom left (144 × 96 at pane width, 192 × 128 wider), the −, percent, +, fit
+   * over its foot, on unless switched off. The dock stays centred whatever shows, so the map appears only where it fits left of the dock
+   * with 8px between; it steps away while the left card is open over it */
+  const MAP_W = pane ? 144 : 192;
+  const MAP_H = pane ? 96 : 128;
+  const mapFits = dockW > 0 && Math.round((win.w - Math.max(dockW, hintW)) / 2) >= inset + MAP_W + 8 && win.h - inset - MAP_H >= inset + barH + 8;
+  /** At pane width the open left card lies over the map's corner (the map steps away); wider, the left card ends 8px above the map */
+  const paneMap = mapFits && minimapOpen && rects.length > 0 && (!leftOpen || !pane) && !sheet;
+  /** The left card ends under its last row; a long list scrolls inside, above the context line (or the map, wider) */
+  const leftMax = Math.max(barH, win.h - inset - (paneMap && !pane ? inset + MAP_H + 8 : overBand));
   const leftCls = `oc-card oc-left ${leftOpen ? "" : "is-collapsed"} ${leftOpen && leftTab !== "boards" ? "is-tall" : ""}`;
   /** Room for the resting left card beside the resting inspector (both are headers along the top): under about 420 the two would meet */
   const leftRoom = !leftOpen && restRightW > 0 ? Math.min(240, win.w - inset * 2 - 8 - restRightW) : 240;
   const leftHeader = (
     <>
+      {/* The top-left card: the left panel's button, the page (its count when there are several) ⌄, the view toggle. It stays 36 tall
+          and in place when the panel opens under it */}
       <div className="oc-head">
-        <button
-          className="oc-project"
-          title={data.dir ?? board.title}
-          aria-haspopup="menu"
-          onClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            projectMenu({ clientX: r.left, clientY: r.bottom + 8 });
-          }}
-        >
-          <strong className="app-title">{board.title}</strong>
-          <Icon name="chevronDown" size={16} />
-        </button>
-        {pages.length > 0 && (
-          <button
-            className="oc-page"
-            title={pages.find((p) => p.id === currentPage)?.name}
-            aria-haspopup="menu"
-            aria-label={strings.boardList.pageSwitch(pages.find((p) => p.id === currentPage)?.name ?? "")}
-            onClick={(e) => {
-              const r = e.currentTarget.getBoundingClientRect();
-              pagesMenu({ clientX: r.left, clientY: r.bottom + 8 });
-            }}
-          >
-            <span className="oc-page-name">{pages.find((p) => p.id === currentPage)?.name}</span>
-            <Icon name="chevronDown" size={16} />
-          </button>
-        )}
-        <button className={`icon-btn oc-ib ${leftOpen ? "on" : ""}`} aria-label={strings.toolbar.leftPanel} aria-pressed={leftOpen} title={strings.toolbar.leftPanelTitle(mod)} onClick={() => setLeftOpen((v) => !v)}>
+        <button className={`icon-btn oc-ib ${leftOpen ? "on" : ""}`} aria-label={strings.toolbar.boardsPanel} aria-pressed={leftOpen} title={strings.toolbar.boardsPanel} onClick={() => setLeftOpen((v) => !v)}>
           <Icon name="panel" />
         </button>
+        <button
+          className="oc-page"
+          title={pages.find((p) => p.id === currentPage)?.name ?? strings.boardList.mainPage}
+          aria-haspopup="menu"
+          aria-label={strings.boardList.pageSwitch(pages.find((p) => p.id === currentPage)?.name ?? strings.boardList.mainPage)}
+          onClick={(e) => {
+            const r = e.currentTarget.closest(".oc-head")!.getBoundingClientRect();
+            pagesMenu({ clientX: r.left, clientY: r.bottom + 8 });
+          }}
+        >
+          {pages.length > 1 && <span className="oc-pcount" aria-label={strings.toolbar.pageCount(pages.length)}>{pages.length}</span>}
+          <span className="oc-page-name">{pages.find((p) => p.id === currentPage)?.name ?? strings.boardList.mainPage}</span>
+          <Icon name="chevronDown" size={16} />
+        </button>
+        <div className="oc-views" role="radiogroup" aria-label={strings.toolbar.viewToggle}>
+          <button role="radio" aria-checked={!focusFile} className={`icon-btn oc-ib ${!focusFile ? "on" : ""}`} aria-label={strings.toolbar.viewCanvas} title={strings.toolbar.viewCanvas} onClick={() => focusFile && (setSelected([focusFile]), setFocusFile(null))}>
+            <Icon name="canvas" />
+          </button>
+          <button role="radio" aria-checked={!!focusFile} className={`icon-btn oc-ib ${focusFile ? "on" : ""}`} aria-label={strings.toolbar.viewPrototype} title={strings.toolbar.viewPrototypeTitle} disabled={!prototypeOf} onClick={() => !focusFile && prototypeOf && setFocusFile(prototypeOf)}>
+            <Icon name="focus" />
+          </button>
+        </div>
       </div>
       {(erroredFiles.length > 0 || error) && (
         <div className="oc-status">
@@ -2302,7 +2342,7 @@ export function App() {
   const dockMenu = histOpen || !!menu?.up;
   /** The first-run hint stays as before; the everyday hint only until it has been learned (hints.ts) */
   const firstHint = firstRunHint && visibleBoards.length > 0;
-  const hintOn = !etbOn && tool === "select" && !typing && !dockMenu && !(one && inlinePlay === one) && (firstHint || (!hintRetired(hints) && !(pane && hintSpent && !hints.on)));
+  const hintOn = !etbOn && tool === "select" && !typing && !dockMenu && !(one && inlinePlay === one) && firstHint;
   /** The sheet's top: 8px under the selection's handles, so what you picked stays in view above it */
   const sheetTop = (() => {
     if (!sheet) return 0;
@@ -2338,8 +2378,42 @@ export function App() {
     </section>
   );
 
+  /** Unresolved comments on this page: the app bar's Comments count */
+  const openComments = comments.filter((c) => !c.resolved && visibleBoards.includes(c.file)).length;
   return (
-    <div className={`app oc ${narrow ? "oc-n" : ""} ${pane ? "oc-pane" : ""} ${win.w <= 760 ? "narrow" : ""} ${phone ? "oc-phone" : ""} ${clean ? "oc-clean" : ""}`}>
+    <>
+    {/* The app bar, outside the canvas (2026-11-30, Claude Design's arrangement): the project's title menu on the left; Comments, AI
+        and Share on the right. Flat, no shadow; accent only for a count or a pressed state. Clean view hides it with the rest */}
+    {!clean && (
+      <header className={`oc-appbar ${narrow ? "is-narrow" : ""} ${winRaw.w <= 560 ? "is-tight" : ""}`} aria-label={strings.toolbar.project}>
+        <button
+          className="oc-project"
+          title={data.dir ?? board.title}
+          aria-haspopup="menu"
+          aria-label={strings.toolbar.projectMenu(board.title ?? "")}
+          aria-expanded={!!menu?.className?.startsWith("project")}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            projectMenu({ clientX: r.left, clientY: r.bottom + 4 });
+          }}
+        >
+          <strong className="app-title">{board.title}</strong>
+          <Icon name="chevronDown" size={16} />
+        </button>
+        <div className="oc-appbar-r">
+          <button className={`oc-abtn oc-cmts ${cmtAll && !rest ? "on" : ""}`} aria-label={strings.toolbar.commentsTitle(openComments)} aria-pressed={cmtAll && !rest} title={strings.toolbar.commentsTitle(openComments)} onClick={toggleComments}>
+            <Icon name="comment" />
+            {openComments > 0 && <span className="oc-acount">{openComments}</span>}
+          </button>
+          <button className={`ask-ai ${rightTab === "chat" && !rest ? "on" : ""}`} aria-label={strings.toolbar.aiChat} aria-pressed={rightTab === "chat" && !rest} title={strings.toolbar.aiChatTitle(mod)} onClick={() => (rightTab === "chat" && !rest ? (pane ? restRight() : setRightTab("inspect")) : askAi(null, () => openChat()))}>
+            <span className="ask-ai-label">{strings.toolbar.askAi}</span>
+            {req.host && <ReqCount n={waitingOn(comments)} />}
+          </button>
+          <ShareButton pages={pages} currentPage={currentPage} selected={selected} />
+        </div>
+      </header>
+    )}
+    <div className={`app oc oc-cd ${narrow ? "oc-n" : ""} ${pane ? "oc-pane" : ""} ${win.w <= 760 ? "narrow" : ""} ${phone ? "oc-phone" : ""} ${clean ? "oc-clean" : ""} ${focusFile ? "is-proto" : ""}`}>
       {leftOpen && leftTab === "tokens" ? (
         <aside ref={setLeftEl} className={leftCls} style={{ maxHeight: leftMax }} aria-label={strings.app.tokensAside}>
           {leftHeader}
@@ -2351,7 +2425,7 @@ export function App() {
           <AssetGrid version={assetsVersion} onError={(m) => toast({ tone: "error", text: m })} onUploaded={(a) => toast({ tone: "ok", text: strings.toast.uploaded(a.map((x) => x.name).join(", ")) })} />
         </aside>
       ) : !leftOpen ? (
-        <aside ref={setLeftEl} className={leftCls} style={leftRoom < 240 ? (pane ? { maxWidth: leftRoom } : { width: leftRoom }) : undefined} aria-label={strings.boardList.aria}>
+        <aside ref={setLeftEl} className={leftCls} style={leftRoom < 240 ? { maxWidth: leftRoom } : undefined} aria-label={strings.boardList.aria}>
           {leftHeader}
         </aside>
       ) : (
@@ -2676,16 +2750,10 @@ export function App() {
           ) : (
             hintOn && <CanvasHint win={win} first={firstHint} onSize={onHintSize} />
           ))}
-        {!pane && (
-          <nav className={`oc-card oc-nav ${navMap ? "has-map" : "is-collapsed"}`} style={navLift ? { bottom: navBottom } : undefined} aria-label={strings.app.navigation}>
-            {navMap && <MinimapOf store={viewStore} className="oc-map" w={240} h={128} inset={8} reserve={32} rects={rects} selected={selected} size={size} onJump={centreOn} />}
-            <ZoomRowOf store={viewStore} onZoom={zoomBy} onZoom100={() => zoomTo(1)} onFit={fitAll} over={navMap} />
-          </nav>
-        )}
         {paneMap && (
-          <nav className="oc-card oc-nav oc-nav-c" style={{ left: inset, bottom: narrow ? 8 : 12, width: PANE_MAP_W }} aria-label={strings.app.navigation}>
-            <MinimapOf store={viewStore} className="oc-map" w={PANE_MAP_W} h={96} inset={6} reserve={32} rects={rects} selected={selected} size={size} onJump={centreOn} />
-            <ZoomRowOf store={viewStore} onZoom={zoomBy} onZoom100={() => zoomTo(1)} onFit={fitAll} over />
+          <nav className="oc-card oc-nav oc-nav-c" style={{ left: inset, bottom: inset, width: MAP_W }} aria-label={strings.app.navigation}>
+            <MinimapOf store={viewStore} className="oc-map" w={MAP_W} h={MAP_H} inset={6} reserve={32} rects={rects} selected={selected} size={size} onJump={centreOn} />
+            <ZoomRowOf store={viewStore} onZoom={zoomBy} onPct={(e) => { const r = e.currentTarget.getBoundingClientRect(); zoomMenu({ clientX: r.left, clientY: r.top - 8 }, true); }} onFit={fitAll} over />
           </nav>
         )}
         <aside
@@ -2693,25 +2761,15 @@ export function App() {
           aria-label={strings.app.inspectorAside}
           style={sheet ? { top: sheetTop, height: win.h - sheetTop - 8 } : fit ? { maxHeight: fitMax } : pane && !rest ? { height: fitMax } : undefined}
         >
+          {/* The top-right card: ▷, the panel toggle, the zoom percent ⌄. 36 tall, right-aligned, in place when the panel opens under it */}
           <div className="oc-rhead" ref={rheadRef}>
-            <ShareButton pages={pages} currentPage={currentPage} selected={selected} />
-            <button className={`ask-ai ${rightTab === "chat" && !rest ? "on" : ""}`} aria-label={strings.toolbar.aiChat} aria-pressed={rightTab === "chat" && !rest} title={strings.toolbar.aiChatTitle(mod)} onClick={() => (rightTab === "chat" && !rest ? (pane ? restRight() : setRightTab("inspect")) : askAi(null, () => openChat()))}>
-              <span className="ask-ai-label">{strings.toolbar.askAi}</span>
-              {req.host && <ReqCount n={waitingOn(comments)} />}
+            <button className="icon-btn oc-ib oc-play" aria-label={strings.toolbar.play} title={strings.toolbar.playTitle} disabled={!playTarget} onClick={() => playTarget && setPlayFile(playTarget)}>
+              <Icon name="play" />
             </button>
-            <button
-              className={`icon-btn ${menu?.className?.startsWith("view") ? "on" : ""}`}
-              aria-label={strings.toolbar.viewMenu}
-              aria-haspopup="menu"
-              aria-expanded={!!menu?.className?.startsWith("view")}
-              title={narrow ? strings.toolbar.viewMenuTitleNarrow : strings.toolbar.viewMenuTitle}
-              onClick={(e) => {
-                const r = e.currentTarget.getBoundingClientRect();
-                viewMenu({ clientX: r.right, clientY: r.bottom + 8 });
-              }}
-            >
-              <Icon name="more" />
+            <button className={`icon-btn oc-ib oc-ptoggle ${!rest ? "on" : ""}`} aria-label={strings.toolbar.panelToggle} aria-pressed={!rest} title={strings.toolbar.panelToggleTitle(mod)} onClick={togglePanel}>
+              <Icon name="panelRight" />
             </button>
+            <ZoomButtonOf store={viewStore} expanded={!!menu?.className?.startsWith("zoom")} onOpen={(e) => { const r = e.currentTarget.getBoundingClientRect(); zoomMenu({ clientX: r.right, clientY: r.bottom + 8 }); }} />
           </div>
           {!rest && (
             <div className="oc-tabs" role="tablist" aria-label={strings.tabs.right} ref={rightTabsRef}>
@@ -2815,7 +2873,9 @@ export function App() {
           commentRef={commentRef}
           multi={edit.state.paths.length}
           error={edit.state.error}
-          comments={comments}
+          comments={cmtAll || nothingPicked ? comments.filter((c) => visibleBoards.includes(c.file)) : comments}
+          listAll={cmtAll ? "comments" : nothingPicked ? "empty" : null}
+          titleOf={(f) => board.boards[f]?.title ?? f}
           focusComment={openCmt}
           nameOf={(f, p) => {
             const doc = frames.current.get(f)?.contentDocument;
@@ -2826,7 +2886,7 @@ export function App() {
           }}
           compact={pane}
           threadOnly={threadOnly}
-          onOpenThread={(c) => setOpenCmt(c.id)}
+          onOpenThread={(c) => (cmtAll || nothingPicked ? openPin(c) : setOpenCmt(c.id))}
           onAllComments={() => setOpenCmt(null)}
           onSelectPath={(p) => {
             const f = editFile ?? one;
@@ -2995,7 +3055,7 @@ export function App() {
           tool={tool}
           setTool={setTool}
           phone={phone}
-          foldShapes={pane}
+          foldShapes
           win={win}
           room={win.w} // a resting bar keeps its place: open panels fit around it
           hist={hist}
@@ -3041,7 +3101,7 @@ export function App() {
       <div className="sr-only" role="status" aria-live="polite">
         {announce}
       </div>
-      <ContextMenu menu={menu} onClose={() => setMenu(null)} head={menu?.className?.startsWith("view") && pane && !paneMap ? <ZoomRowOf store={viewStore} onZoom={zoomBy} onZoom100={() => zoomTo(1)} onFit={fitAll} menu /> : undefined} />
+      <ContextMenu menu={menu} onClose={() => setMenu(null)} />
       {tagPop && !playFile && (() => {
         const t = tagOf(tagPop.file, tagPop.key);
         return t ? (
@@ -3074,6 +3134,7 @@ export function App() {
       {histOpen && <HistoryMenu steps={act.data?.steps ?? []} me={me} now={act.now} anchor={caretRef.current?.getBoundingClientRect() ?? null} busy={histBusy} onGo={(s) => void goBack(s)} onClose={closeHist} />}
       <Dialog state={ask.state} onClose={ask.close} />
     </div>
+    </>
   );
 }
 
@@ -3100,30 +3161,35 @@ function focusCanvas() {
   c.focus({ preventScroll: true });
 }
 
-/** − value + … Fit all: the navigation card's zoom row, and the View menu's in narrow windows */
-/** over: laid over the map's foot (no row of its own); the buttons take the pointer, the gaps between them let it through to the map */
-function ZoomRow(p: { zoom: number; onZoom: (k: number) => void; onZoom100: () => void; onFit: () => void; menu?: boolean; over?: boolean }) {
+/** − percent + fit, laid over the minimap's foot (no row of its own); the buttons take the pointer, the gaps between them let it
+ * through to the map. The percent opens the same zoom menu as the top-right card's */
+function ZoomRow(p: { zoom: number; onZoom: (k: number) => void; onPct: (e: React.MouseEvent<HTMLButtonElement>) => void; onFit: () => void; over?: boolean }) {
   return (
-    <div className={p.menu ? "menu-zoom" : `oc-zoom ${p.over ? "is-over" : ""}`}>
+    <div className={`oc-zoom ${p.over ? "is-over" : ""}`}>
       <button className="icon-btn oc-ib" aria-label={strings.toolbar.zoomOut} title={strings.toolbar.zoomOutTitle(mod)} onClick={() => p.onZoom(1 / 2)}>
         <Icon name="minus" />
       </button>
-      <button className="zoom" aria-label={strings.toolbar.zoom100} title={strings.toolbar.zoom100Title(mod)} onClick={p.onZoom100}>
+      <button className="zoom" aria-haspopup="menu" aria-label={strings.toolbar.zoomMenu(Math.round(p.zoom * 100))} onClick={p.onPct}>
         {Math.round(p.zoom * 100)}%
       </button>
       <button className="icon-btn oc-ib" aria-label={strings.toolbar.zoomIn} title={strings.toolbar.zoomInTitle(mod)} onClick={() => p.onZoom(2)}>
         <Icon name="plus" />
       </button>
-      {p.menu ? (
-        <button className="btn" title={strings.toolbar.fitAllTitle} onClick={p.onFit}>
-          <Icon name="fit" size={16} /> {strings.toolbar.fitAll}
-        </button>
-      ) : (
-        <button className="icon-btn oc-ib oc-fit" aria-label={strings.toolbar.fitAll} title={strings.toolbar.fitAllTitle} onClick={p.onFit}>
-          <Icon name="fit" />
-        </button>
-      )}
+      <button className="icon-btn oc-ib oc-fit" aria-label={strings.toolbar.fitAll} title={strings.toolbar.fitAllTitle} onClick={p.onFit}>
+        <Icon name="fit" />
+      </button>
     </div>
+  );
+}
+
+/** The zoom percent ⌄ in the top-right card, following the view on its own */
+function ZoomButtonOf({ store, expanded, onOpen }: { store: ViewStore; expanded: boolean; onOpen: (e: React.MouseEvent<HTMLButtonElement>) => void }) {
+  const pct = Math.round(useViewValue(store, (v) => v.zoom) * 100);
+  return (
+    <button className={`oc-zoom-btn ${expanded ? "on" : ""}`} aria-haspopup="menu" aria-expanded={expanded} aria-label={strings.toolbar.zoomMenu(pct)} onClick={onOpen}>
+      <span className="zoom-pct">{pct}%</span>
+      <Icon name="chevronDown" size={16} />
+    </button>
   );
 }
 
