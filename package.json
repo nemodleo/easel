@@ -31,7 +31,8 @@
     "verify:agents": "node tools/verify-agents.mjs",
     "perf": "node tools/perf/measure.mjs",
     "perf:phases": "node tools/perf/phases.mjs",
-    "site": "node site/build.mjs"
+    "site": "node site/build.mjs",
+    "icons": "node tools/icons/build.mjs"
   },
   "engines": {
     "node": ">=20"

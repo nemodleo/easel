@@ -1063,7 +1063,7 @@ export function ChatPanel(p: {
             <Chip key={c.id} on icon="comment" label={strings.chat.chipComment(c.text.slice(0, 14))} onRemove={() => p.setAttach((a) => ({ ...a, comments: a.comments.filter((x) => x.id !== c.id) }))} />
           ))}
           {p.attach.refs.map((r, i) => (
-            <Chip key={i} on icon={r.kind === "url" ? "link" : "page"} label={r.name ?? r.value} onRemove={() => p.setAttach((a) => ({ ...a, refs: a.refs.filter((_, j) => j !== i) }))} />
+            <Chip key={i} on icon={r.kind === "url" ? "link" : "file"} label={r.name ?? r.value} onRemove={() => p.setAttach((a) => ({ ...a, refs: a.refs.filter((_, j) => j !== i) }))} />
           ))}
         </div>
         {urlInput != null && (
