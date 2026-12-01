@@ -29,6 +29,7 @@ import { Properties } from "./Properties";
 import { inClaudeDesktop, IntroCard, isReq, ReqCount, RequestComposer, RequestsPanel, useRequests, waitingOn, WaitingTag, type ComposerTarget, type StatusActions } from "./requests";
 import { ShareButton } from "./share";
 import { FullView, type FullMode } from "./FullView";
+import { CodePanel } from "./Code";
 import { useView, useViewStore, useViewValue, useViewWhen, type ViewStore } from "./viewStore";
 import { ContextMenu, Dialog, snapWidths, useCentred, useDialog, useToast, type MenuItem, type MenuState, Collapsible } from "./ui";
 import { elementsInside, elementUnder, kindLabel, useElementSelect } from "./useElementSelect";
@@ -3096,9 +3097,28 @@ export function App() {
               open={rightTab === "chat" && !rest}
             />
           </div>
-          {rightTab === "inspect" && !rest && !cmtAll && panelTab === "code" && (
-            <div className="pp inspector oc-code">{!elSel && <p className="oc-empty oc-col-empty">{strings.tabs.codeEmpty}</p>}</div>
-          )}
+          {rightTab === "inspect" && !rest && !cmtAll && panelTab === "code" && (() => {
+            // The Code tab: the picked element's inline style as text; a board, a note or nothing picked: its empty state
+            const doc = editFile ? frames.current.get(editFile)?.contentDocument : null;
+            const el = elSel && editFile && doc ? elementAt(doc, elSel.path) : null;
+            return el && elSel && editFile ? (
+              <CodePanel
+                key={`${editFile}:${elSel.path}`}
+                el={el}
+                tag={elSel.tag}
+                label={elSel.label}
+                path={elSel.path}
+                onSave={async (text) => {
+                  const hash = await hashOf(editFile, elSel.path).catch(() => null);
+                  return !!hash && !!(await doEdit({ op: "setStyleText", path: elSel.path, hash, text }, editFile));
+                }}
+              />
+            ) : (
+              <div className="pp inspector oc-code">
+                <p className="oc-empty oc-col-empty">{strings.tabs.codeEmpty}</p>
+              </div>
+            );
+          })()}
           {rightTab === "inspect" && !rest && !cmtAll && panelTab === "tweaks" && (() => {
             const tf = editFile ?? one;
             const doc = tf ? frames.current.get(tf)?.contentDocument : null;

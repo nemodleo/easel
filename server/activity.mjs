@@ -128,7 +128,7 @@ export function boardEntries(beforeText, afterText) {
 }
 
 /* ---------- Step names ---------- */
-const EDIT_OPS = { setText: "Change text on", setStyle: "Change style on", setAttr: "Change attribute on", delete: "Delete element on", duplicate: "Duplicate element on", move: "Move element on", insert: "Add element on", setTweaks: "Change tweaks on", batch: "Edit", wrap: "Group elements on" };
+const EDIT_OPS = { setText: "Change text on", setStyle: "Change style on", setStyleText: "Change style on", setAttr: "Change attribute on", delete: "Delete element on", duplicate: "Duplicate element on", move: "Move element on", insert: "Add element on", setTweaks: "Change tweaks on", batch: "Edit", wrap: "Group elements on" };
 /** App labels for board.json steps that are about some boards: named after them */
 const BOARD_LABELS = new Set(["Move board", "Resize board", "Board options", "Bring to front", "Send to back", "Move to page", "Set launch screen"]);
 /** What the text of an element is called in a step name */

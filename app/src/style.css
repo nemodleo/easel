@@ -1425,3 +1425,16 @@ button.danger { color: var(--warn); }
 /* The phone sheet (≤480) holds the tabs (Properties, Layers, Code, Tweaks); the top-right card stays at the top of the window */
 .oc.oc-cd .oc-right.oc-sheet .oc-rhead { position: fixed; z-index: 21; top: 48px; right: 8px; height: 36px; padding: 0 4px; gap: 2px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); }
 .oc.oc-cd .oc-right.oc-sheet > .oc-col-head { flex: none; height: 44px; padding: 4px 8px 0; }
+
+/* The Code tab (batch 5b): the element's inline style as text, the text properties it shows without setting them below */
+.oc-code .pp-scroll { gap: 8px; }
+.oc-code .code-target { margin: 0; font-size: 13px; line-height: 20px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-code .code-target code { font: 13px/20px var(--mono); color: var(--text); }
+.oc-code .code-css { width: 100%; min-height: 84px; resize: vertical; padding: 8px; border: 0; border-radius: 8px; background: var(--panel-2); font: 13px/20px var(--mono); color: var(--text); outline: none; }
+.oc-code .code-css:focus { box-shadow: 0 0 0 2px var(--select); }
+.oc-code .code-bad { white-space: normal; overflow-wrap: anywhere; font-size: 13px; }
+.oc-code .code-inh { gap: 0; }
+.oc-code .code-row { display: grid; grid-template-columns: 112px 1fr; column-gap: 8px; align-items: center; min-height: 28px; font: 13px/20px var(--mono); }
+.oc-code .code-k { color: var(--muted); }
+.oc-code .code-v { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.oc-code .code-v .sw { flex: none; width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--sw-ring); }
