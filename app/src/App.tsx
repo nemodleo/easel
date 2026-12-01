@@ -1582,7 +1582,10 @@ export function App() {
   const [panelTab, setPanelTab] = useState<"props" | "code" | "tweaks" | "layers">("props");
   /** A pin or the element toolbar's Comment picks something and opens the comments view in one step: that pick keeps the view */
   const keepCmt = useRef(0);
-  /** Comment mode (batch 7): a press on a board or an element drops a pin there and opens this composer */
+  /** Comment mode (batch 7, the app bar's Comments or ⌥C): the comments view stays open and a press on a board or an element drops a
+   * pin there instead of picking it. The element toolbar's Comment and a pin open the comments view without the mode */
+  const [cmtMode, setCmtMode] = useState(false);
+  /** Comment mode: the composer dropped at a press */
   const [draft, setDraft] = useState<{ file: string; path: string; x: number; y: number; crumbs: string[] } | null>(null);
   /** A pin pressed while the column is closed: its thread beside it */
   const [popCmt, setPopCmt] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -2423,6 +2426,7 @@ export function App() {
   const inset = edge;
   /** Pane width: the card goes back to its header (what is picked stays picked) */
   const restRight = () => {
+    setCmtMode(false);
     setRightOpen(false);
     setOpenCmt(null);
     setPanelForced(false);
@@ -2470,7 +2474,8 @@ export function App() {
   const toggleComments = () => {
     setDraft(null);
     setPopCmt(null);
-    if (cmtAll && !rest) return restRight();
+    if (cmtMode && cmtAll && !rest) return restRight();
+    setCmtMode(true);
     setOpenCmt(null);
     setRightTab("inspect");
     setCmtAll(true);
@@ -2665,7 +2670,7 @@ export function App() {
           <Icon name="chevronDown" size={16} />
         </button>
         <div className="oc-appbar-r">
-          <button className={`oc-abtn oc-cmts ${cmtAll && !rest ? "on" : ""}`} aria-label={strings.toolbar.commentsTitle(openComments)} aria-pressed={cmtAll && !rest} title={strings.comments.modeTitle} onClick={toggleComments}>
+          <button className={`oc-abtn oc-cmts ${cmtMode && cmtAll && !rest ? "on" : ""}`} aria-label={strings.toolbar.commentsTitle(openComments)} aria-pressed={cmtMode && cmtAll && !rest} title={strings.comments.modeTitle} onClick={toggleComments}>
             <Icon name="comment" />
             {openComments > 0 && <span className="oc-acount">{openComments}</span>}
           </button>
@@ -2756,7 +2761,7 @@ export function App() {
             // Comment mode: a press on a board or an element (not on a pin) drops a pin there and opens the composer
             const tgt = e.target instanceof Element ? e.target : null;
             const onBoard = tgt?.closest<HTMLElement>(".board");
-            if (cmtAll && !rest && tool === "select" && e.button === 0 && onBoard && !tgt!.closest(".pin, .board-btns, .board-resize")) {
+            if (cmtMode && cmtAll && !rest && tool === "select" && e.button === 0 && onBoard && !tgt!.closest(".pin, .board-btns, .board-resize")) {
               e.stopPropagation();
               e.preventDefault();
               const f = onBoard.dataset.file!;
