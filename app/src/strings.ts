@@ -697,7 +697,7 @@ const en = {
     stopPlay: "Stop Play",
     playFullScreen: "Play full screen",
     askReview: "Ask AI for a review",
-    focusView: "Focus view",
+    focusView: "Prototype view",
     askAI: "Ask AI",
     /** Spoken name and tooltip when the visible label is shorter than what the item does; the same as the label here */
     askAIAria: "Ask AI",
@@ -1900,7 +1900,7 @@ const ko: Strings = {
     stopPlay: "재생 중지",
     playFullScreen: "전체 화면으로 재생",
     askReview: "AI에게 리뷰 요청",
-    focusView: "포커스 보기",
+    focusView: "프로토타입 보기",
     askAI: "AI",
     askAIAria: "AI에게 요청",
     askFixErrors: "AI에게 오류 수정 요청",
