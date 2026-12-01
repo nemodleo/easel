@@ -58,7 +58,7 @@ export function CommentComposer(p: {
         autoFocus
         value={text}
         aria-label={strings.comments.title}
-        placeholder={strings.requests.composerPlaceholder}
+        placeholder={strings.comments.placeholder}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return;

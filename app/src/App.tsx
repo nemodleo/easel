@@ -1513,26 +1513,29 @@ export function App() {
     const many = files.length > 1;
     return [
       { label: strings.menu.selectInside, shortcut: "Enter", disabled: many, run: () => selectInside(file) },
+      { label: strings.menu.focusView, shortcut: "F", disabled: many, run: () => openProto(file) },
+      { label: strings.menu.goToBoard, shortcut: "⇧2", run: () => goTo(files) },
+      "sep",
       // Any board plays: trying a board is viewing it, so it needs no flag in board.json (is_interactive only shows the ▶ on its label)
       { label: inlinePlay === file ? strings.menu.stopPlay : strings.menu.playInPlace, shortcut: "P", disabled: many, run: () => (inlinePlay === file ? stopInline() : setInlinePlay(file)) },
       { label: strings.menu.playFullScreen, disabled: many, run: () => setPlayFile(file) },
-      { label: strings.menu.askReview, run: () => askAi(boardTarget(file, "review", strings.prompts.review, files), () => openChat(strings.prompts.review, files)) },
-      { label: strings.menu.focusView, shortcut: "F", disabled: many, run: () => openProto(file) },
-      { label: strings.menu.askAI, aria: strings.menu.askAIAria, shortcut: `${mod}J`, run: () => askAi(boardTarget(file, "board", undefined, files), () => openChat(undefined, files)) },
-      ...(errors[file] || data?.missing.includes(file) ? [{ label: strings.menu.askFixErrors, run: () => askFix([file]) }] : []),
-      { label: strings.menu.goToBoard, shortcut: "⇧2", run: () => goTo(files) },
-      { label: strings.toolbar.copyLink, disabled: many, run: () => void copyLink(linkTo("artboard", file)) },
       "sep",
       { label: strings.menu.rename, shortcut: "F2", disabled: many, run: () => void renameBoard(file) },
       { label: strings.menu.renameFile, disabled: many, run: () => void renameFile(file) },
       { label: strings.menu.duplicate, shortcut: `${mod}D`, disabled: many, run: () => void duplicateBoard(file) },
       { label: files.every((f) => board?.boards[f]?.locked) ? strings.menu.unlock : strings.menu.lock, shortcut: `${mod}L`, run: () => lockTargets(files, []) },
+      "sep",
+      { label: strings.toolbar.copyLink, disabled: many, run: () => void copyLink(linkTo("artboard", file)) },
       { label: strings.menu.copyPng, shortcut: `⇧${mod}C`, disabled: many || !!data?.missing.includes(file), run: () => void copyPng(file) },
       { label: strings.menu.copyHtml, disabled: many, run: () => void copyBoardHtml(file) },
       { label: exportingPng.includes(file) ? strings.menu.exportingPng : strings.menu.exportPng, disabled: many || exportingPng.includes(file) || !!data?.missing.includes(file), run: () => void exportPng(file) },
       "sep",
       { label: strings.menu.front, shortcut: `${mod}]`, run: () => reorder(files, "front") },
       { label: strings.menu.back, shortcut: `${mod}[`, run: () => reorder(files, "back") },
+      "sep",
+      { label: strings.menu.askReview, run: () => askAi(boardTarget(file, "review", strings.prompts.review, files), () => openChat(strings.prompts.review, files)) },
+      { label: strings.menu.askAI, aria: strings.menu.askAIAria, shortcut: `${mod}J`, run: () => askAi(boardTarget(file, "board", undefined, files), () => openChat(undefined, files)) },
+      ...(errors[file] || data?.missing.includes(file) ? [{ label: strings.menu.askFixErrors, run: () => askFix([file]) }] : []),
       "sep",
       { label: many ? strings.menu.deleteBoards(files.length) : strings.menu.delete, shortcut: "⌫", danger: true, run: () => void deleteBoards(files) },
     ];
@@ -1588,18 +1591,22 @@ export function App() {
       items: [
         { label: strings.menu.editText, disabled: !el || el.children.length > 0, run: () => el && onTextEdit(editFile, el as HTMLElement, path) },
         { label: strings.menu.selectParent, shortcut: "↑", disabled: up == null, run: () => up != null && void edit.select([up]) },
-        { label: strings.menu.elementToAI, run: () => askAi(elementTarget(), () => openChat()) },
+        ...(el?.tagName === "IMG" ? [{ label: strings.menu.replaceImage, run: () => replaceImage(path, true) }] : []),
+        "sep",
         { label: strings.menu.copy, shortcut: `${mod}C`, run: () => void copyElement() },
         { label: strings.menu.pasteAfter, shortcut: `${mod}V`, run: () => void pasteElement() },
+        { label: strings.menu.duplicate, shortcut: `${mod}D`, run: async () => void doEdit({ op: "duplicate", path, hash: await getHash() }) },
+        "sep",
         { label: strings.menu.copyPng, shortcut: `⇧${mod}C`, run: () => void copyPng(editFile, path) },
         { label: strings.menu.copyProps, shortcut: `⌥${mod}C`, run: copyProps },
         { label: strings.menu.pasteProps, shortcut: `⌥${mod}V`, run: () => void pasteProps() },
-        { label: strings.menu.flipH, shortcut: "⇧H", run: () => flip("x") },
-        { label: strings.menu.flipV, shortcut: "⇧V", run: () => flip("y") },
-        ...(el?.tagName === "IMG" ? [{ label: strings.menu.replaceImage, run: () => replaceImage(path, true) }] : []),
         { label: strings.menu.copyForAI, run: () => void navigator.clipboard.writeText(`${editFile} ${path} <${el?.tagName.toLowerCase()}> "${(el?.textContent ?? "").trim().slice(0, 60)}"`).then(() => toast({ tone: "ok", text: strings.toast.copied })) },
         "sep",
-        { label: strings.menu.duplicate, shortcut: `${mod}D`, run: async () => void doEdit({ op: "duplicate", path, hash: await getHash() }) },
+        { label: strings.menu.flipH, shortcut: "⇧H", run: () => flip("x") },
+        { label: strings.menu.flipV, shortcut: "⇧V", run: () => flip("y") },
+        "sep",
+        { label: strings.menu.elementToAI, run: () => askAi(elementTarget(), () => openChat()) },
+        "sep",
         {
           label: strings.menu.delete,
           shortcut: "⌫",
@@ -2610,7 +2617,6 @@ export function App() {
   /** The open right column: flush right and full height under the app bar, always. Where the dock (centred on the window, it never
    * moves) and the context line reach over it, they float above the column's foot, and the column's contents end 8px above them */
   const colOpen = !rest && !sheet;
-  const colBottom = dockW > 0 && (win.w + Math.max(dockW, hintW)) / 2 > win.w - COL_W ? ctxBottom + ctxH + 8 : 0;
   /** overBand: from the canvas area's foot to 8px above the context line (the dock, 8, the context line or the stacked first-run hints, 8) */
   const overBand = ctxBottom + Math.max(ctxH, hintH) + 8;
   /** The minimap, at every width: a compact card at the bottom left (144 × 96 at pane width, 192 × 128 wider), the −, percent, +, fit
@@ -2697,6 +2703,12 @@ export function App() {
   /** The first-run hint stays as before; the everyday hint only until it has been learned (hints.ts) */
   const firstHint = firstRunHint && visibleBoards.length > 0;
   const hintOn = !etbOn && tool === "select" && !typing && !dockMenu && !(one && inlinePlay === one) && firstHint;
+  /** What the column keeps clear at its foot: only what actually floats over it. The dock (centred, it never moves) reaches the column:
+   * its height and 8; the context line on screen too (the element toolbar, the hint, the request composer): up to its top and 8.
+   * Nothing reaches it: nothing kept */
+  const dockOver = dockW > 0 && (win.w + dockW) / 2 > win.w - COL_W;
+  const ctxShown = !sheet && (!!composer || !!intro || (etbOn && !dockMenu) || hintOn);
+  const colBottom = !dockOver ? 0 : ctxShown ? ctxBottom + ctxH + 8 : ctxBottom;
   /** The sheet's top: 8px under the selection's handles, so what you picked stays in view above it */
   const sheetTop = (() => {
     if (!sheet) return 0;
@@ -2708,6 +2720,27 @@ export function App() {
     return Math.round(clamp(bottom + 8, inset + barH + inset, win.h - (rightTab === "chat" ? 480 : 280)));
   })();
   const elSel = editFile && edit.state.selection?.file === editFile ? edit.state.selection : null;
+  /** The picked board's layer tree in Properties: picking a row selects that element */
+  const layersOf = () => !sheet && (editFile ?? (selectedShapes.length || selectedNotes.length ? null : one)) && (() => {
+            // Layers of the selected board: picking a row selects that element
+            const lf = (editFile ?? one)!;
+            return (
+              <Layers
+                file={lf}
+                version={versions[lf] ?? 0}
+                selected={editFile ? edit.state.paths : []}
+                onSelect={(p, add) => {
+                  const cur = editFile ? edit.state.paths : [];
+                  pickElement(lf, add ? (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]) : [p]);
+                }}
+                onMove={async (path, toParentPath, index) => {
+                  const hash = await hashOf(lf, path);
+                  if (await doEdit({ op: "move", path, hash, toParentPath, index }, lf)) pickElement(lf, [toParentPath ? `${toParentPath}/${index}` : String(index)]);
+                }}
+              />
+            );
+  })();
+
   /** Token check and accessibility stay quiet until they have findings */
   const checks = lintTarget && board.boards[lintTarget] && (lint?.length ?? 0) + (a11y?.length ?? 0) > 0 && (
     <section className="pp-group">
@@ -3411,25 +3444,8 @@ export function App() {
               onPickElement={(f, path) => pickElement(f, [path])}
             />
           )}
-          {!sheet && (editFile ?? (selectedShapes.length || selectedNotes.length ? null : one)) && (() => {
-            // Layers of the selected board: picking a row selects that element
-            const lf = (editFile ?? one)!;
-            return (
-              <Layers
-                file={lf}
-                version={versions[lf] ?? 0}
-                selected={editFile ? edit.state.paths : []}
-                onSelect={(p, add) => {
-                  const cur = editFile ? edit.state.paths : [];
-                  pickElement(lf, add ? (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]) : [p]);
-                }}
-                onMove={async (path, toParentPath, index) => {
-                  const hash = await hashOf(lf, path);
-                  if (await doEdit({ op: "move", path, hash, toParentPath, index }, lf)) pickElement(lf, [toParentPath ? `${toParentPath}/${index}` : String(index)]);
-                }}
-              />
-            );
-          })()}
+          {/* An element: its layer tree first, under its name (as Claude Design); a board: its own name and options first, its layers last */}
+          {editFile && layersOf()}
           {!editFile && selectedShape && shapes[selectedShape] && (
             <ShapeOptions shape={shapes[selectedShape]} onPatch={(pt) => patchShape(selectedShape, pt, strings.history.shapeStyle)} onDelete={() => deleteShapes([selectedShape])} onFront={() => shapeZ(selectedShape, "front")} onBack={() => shapeZ(selectedShape, "back")} />
           )}
@@ -3554,6 +3570,7 @@ export function App() {
               </Properties>
             );
           })()}
+          {!editFile && layersOf()}
         </Inspector>
           )}
         </aside>

@@ -1307,7 +1307,9 @@ button.danger { color: var(--warn); }
    grows away from them). Accent only for a count or a pressed state. The exported viewer keeps its own cards (.oc without .oc-cd) */
 .oc.oc-cd { --bar-h: 36px; --rest-h: 36px; --dock-h: 40px; --dock-btn: 32px; --dock-pad: 4px; --dock-gap: 2px; --ctx-h: 36px; --ctx-bottom: 60px; }
 .oc.oc-cd.oc-pane { --ctx-h: 32px; }
-.oc.oc-cd.oc-phone { --ctx-bottom: 56px; }
+/* #38's narrow pane value (52) is older than the 40 px dock: the context line keeps 8 above the dock at every width */
+.oc.oc-cd.oc-pane.oc-n { --ctx-bottom: 60px; }
+.oc.oc-cd.oc-phone.oc-phone { --ctx-bottom: 56px; }
 .app.oc.oc-cd { position: absolute; top: 40px; left: 0; right: 0; bottom: 0; height: auto; }
 .app.oc.oc-cd.oc-clean { top: 0; }
 
