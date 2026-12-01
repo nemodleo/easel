@@ -143,6 +143,7 @@ const en = {
     layoutGuides: "Layout guides",
     pageCount: (n: number) => `${n} pages`,
     copyPageLink: "Copy page link",
+    copyLink: "Copy link",
     shortcuts: "Keyboard shortcuts",
     projectMenu: (title: string) => `${title}: project menu`,
     shareMenu: "Share…",
@@ -590,6 +591,7 @@ const en = {
   },
 
   toast: {
+    linkCopied: "Link copied",
     saveFailed: (msg: string) => `Save failed: ${msg}`,
     undoRedoDone: (dir: "undo" | "redo", label: string) => `${dir === "undo" ? "Undo" : "Redo"}: ${label}`,
     nothingToUndo: "Nothing to undo",
@@ -1356,6 +1358,7 @@ const ko: Strings = {
     layoutGuides: "레이아웃 가이드",
     pageCount: (n: number) => `페이지 ${n}개`,
     copyPageLink: "페이지 링크 복사",
+    copyLink: "링크 복사",
     shortcuts: "키보드 단축키",
     projectMenu: (title: string) => `${title}: 프로젝트 메뉴`,
     shareMenu: "공유…",
@@ -1794,6 +1797,7 @@ const ko: Strings = {
   },
 
   toast: {
+    linkCopied: "링크를 복사했어요",
     saveFailed: (msg: string) => `저장하지 못했어요: ${msg}`,
     undoRedoDone: (dir: "undo" | "redo", label: string) => `${dir === "undo" ? "실행 취소" : "다시 실행"}: ${label}`,
     nothingToUndo: "되돌릴 작업이 없어요",

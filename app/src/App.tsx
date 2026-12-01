@@ -692,7 +692,29 @@ export function App() {
         setFirstRunHint(true);
       } else setView(fitView(Object.values(board.boards), canvasSize, 60, clearArea()));
     } else setView(fitView(Object.values(board.boards), canvasSize, 60, clearArea()));
+    // A link with a fragment wins over the saved view
+    if (location.hash) applyHash(location.hash);
   }, [board, canvasSize]);
+  useEffect(() => {
+    const on = () => applyHash(location.hash);
+    window.addEventListener("popstate", on);
+    return () => window.removeEventListener("popstate", on);
+  });
+  // The URL's fragment follows where you are: a new history step for a page or the prototype view, the same step for a pick
+  const lastHash = useRef<{ hash: string; step: string } | null>(null);
+  useEffect(() => {
+    if (!board || !restored.current) return;
+    const one = selected.length === 1 && !editFile ? selected[0] : null;
+    const hash = focusFile ? `#play-${encodeURIComponent(focusFile)}` : one ? `#artboard-${encodeURIComponent(one)}` : currentPage && pages.length > 1 ? `#page-${encodeURIComponent(currentPage)}` : "";
+    // A step is the page and the view: a pick on the same page rewrites the current step
+    const step = `${focusFile ? "play" : "canvas"}:${currentPage ?? ""}:${focusFile ?? ""}`;
+    const prev = lastHash.current;
+    lastHash.current = { hash, step };
+    if (location.hash === hash || (!hash && !location.hash)) return;
+    const url = `${location.pathname}${location.search}${hash}`;
+    if (prev && prev.step !== step && !applyingHash.current) history.pushState(null, "", url);
+    else history.replaceState(null, "", url);
+  }, [board, currentPage, focusFile, selected, editFile, pages.length]);
   // Remember view state (300ms after the view or the panels last changed)
   useEffect(() => {
     if (!board) return;
@@ -1230,8 +1252,7 @@ export function App() {
       y: at.clientY,
       title: pages[i]?.name,
       items: [
-        // Batch 4 (deep links) fills this in: #page-<id> in the URL, then this copies it
-        { label: strings.toolbar.copyPageLink, disabled: true, run: () => {} },
+        { label: strings.toolbar.copyPageLink, run: () => void copyLink(linkTo("page", id)) },
         { label: strings.menu.rename, run: () => void renamePage(id) },
         { label: strings.menu.moveUp, disabled: i <= 0, run: () => movePage(id, i - 1) },
         { label: strings.menu.moveDown, disabled: i >= pages.length - 1, run: () => movePage(id, i + 1) },
@@ -1283,6 +1304,49 @@ export function App() {
     }
     return v;
   }, []);
+  /* ---------- Deep links (batch 4) ----------
+   * The URL's fragment says where you are: #page-<id> (a page of the canvas), #artboard-<file> (one board selected on the canvas),
+   * #play-<file> (that board in the prototype view). A page or the prototype view is a step in the browser's history (back and forward
+   * walk them); picking a board only rewrites the current step. A link opened later, or pasted into another tab of the same canvas,
+   * lands there. Links are local: http://localhost:<port>/ is this project's canvas only while it runs on that port */
+  const linkTo = (kind: "page" | "artboard" | "play", id: string) => `${location.origin}${location.pathname}${location.search}#${kind}-${encodeURIComponent(id)}`;
+  const copyLink = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ tone: "ok", text: strings.toast.linkCopied });
+    } catch (e) {
+      toast({ tone: "error", text: String((e as Error).message) });
+    }
+  };
+  /** While a fragment is being applied, the view it sets is not written back as a new step */
+  const applyingHash = useRef(false);
+  const applyHash = (hash: string) => {
+    if (!board) return false;
+    const m = /^#(page|artboard|play)-(.+)$/.exec(hash);
+    if (!m) return false;
+    const id = decodeURIComponent(m[2]);
+    const pageOf = (f: string) => board.boards[f]?.page ?? pages[0]?.id ?? null;
+    applyingHash.current = true;
+    window.setTimeout(() => (applyingHash.current = false), 0);
+    if (m[1] === "page") {
+      if (!pages.some((p) => p.id === id)) return false;
+      setFullFile(null);
+      setFocusFile(null);
+      setPage(id);
+      return true;
+    }
+    if (!board.boards[id]) return false;
+    setFullFile(null);
+    setPage(pageOf(id));
+    if (m[1] === "play") {
+      setFocusFile(id);
+      return true;
+    }
+    setFocusFile(null);
+    setEditFile(null);
+    setLocate([id]);
+    return true;
+  };
   /** Back from the full window: the board stays selected, the canvas where it was */
   const closeFull = () => {
     if (fullFile) setSelected([fullFile]);
@@ -1383,6 +1447,7 @@ export function App() {
       { label: strings.menu.askAI, aria: strings.menu.askAIAria, shortcut: `${mod}J`, run: () => askAi(boardTarget(file, "board", undefined, files), () => openChat(undefined, files)) },
       ...(errors[file] || data?.missing.includes(file) ? [{ label: strings.menu.askFixErrors, run: () => askFix([file]) }] : []),
       { label: strings.menu.goToBoard, shortcut: "⇧2", run: () => goTo(files) },
+      { label: strings.toolbar.copyLink, disabled: many, run: () => void copyLink(linkTo("artboard", file)) },
       "sep",
       { label: strings.menu.rename, shortcut: "F2", disabled: many, run: () => void renameBoard(file) },
       { label: strings.menu.renameFile, disabled: many, run: () => void renameFile(file) },
