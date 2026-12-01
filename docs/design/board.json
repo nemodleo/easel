@@ -46,6 +46,10 @@
 
     "pane-835-properties-korean.html": {"x":7240,"y":0,"w":835,"h":829,"title":"Pane width · 835 · Properties"},
 
+    "board-label-korean.html": {"x":8155,"y":0,"w":990,"h":940,"title":"Board label · play menu · Korean"},
+
+    "full-window-korean.html": {"x":9225,"y":0,"w":990,"h":940,"title":"Full window · Korean"},
+
     "narrow-600.html": {"x":3040,"y":0,"w":600,"h":700,"title":"Narrow window · 600"},
 
     "new-board-menu.html": {"x":0,"y":11280,"w":1440,"h":900,"title":"New board · templates"},
@@ -88,6 +92,8 @@
     "pane-1000-korean.html",
     "page-switcher-korean.html",
     "pane-835-properties-korean.html",
+    "board-label-korean.html",
+    "full-window-korean.html",
     "ai-not-ready.html",
     "ai-run-failed.html",
     "share-export.html",
