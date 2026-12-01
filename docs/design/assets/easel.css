@@ -1396,5 +1396,53 @@ button.danger { color: var(--warn); }
 .oc-full-frame { flex: none; overflow: hidden; background: #fff; box-shadow: var(--float); }
 .oc-full-frame iframe { display: block; border: 0; }
 
+/* ---------------------------------------------------------------- The right column (2026-12-01, batch 5a)
+   Open, the right card becomes a column flush to the window's right edge, full height under the app bar, 335 wide, no radius. Its first
+   row is the card's own row: the card's buttons stay exactly where they were (right 16, top 12), and the column's tabs (Properties,
+   Code, Tweaks) or the view's name (Comments, AI) take its left. Where the centred dock would reach under it the column stops 8px
+   above the context line (.is-short). One thing at a time */
+.oc.oc-cd .oc-right.oc-right.is-col { top: 0; right: 0; height: auto; border-radius: 0; box-shadow: -1px 0 0 var(--line); transition: none; }
+.oc.oc-cd .oc-right.oc-right.is-col.is-short { box-shadow: -1px 0 0 var(--line), 0 1px 0 var(--line); }
+.oc.oc-cd .oc-right.oc-right.is-col .oc-rhead { flex: none; height: 36px; margin: 12px 0 4px; padding: 0 16px 0 8px; justify-content: flex-end; }
+.oc-col-head { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; }
+.oc.oc-cd .oc-col-tabs { height: 36px; padding: 0; gap: 2px; }
+.oc.oc-cd .oc-col-tabs button { padding: 0 8px; font-size: 13px; }
+.oc-col-title { margin: 0; padding: 0 8px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--text); }
+.oc-col-empty { margin: 0; padding: 32px 16px; text-align: center; font-size: 13px; line-height: 20px; color: var(--muted); }
+.oc-right .page-outline { padding-top: 0; box-shadow: none; }
+.oc-right .board-layer .layer-icon { flex: none; color: var(--muted); }
+.oc-right .board-layer .lname { font-weight: 500; }
+/* The phone sheet (≤480) holds the tabs (Properties, Layers, Code, Tweaks); the top-right card stays at the top of the window */
+.oc.oc-cd .oc-right.oc-sheet .oc-rhead { position: fixed; z-index: 21; top: 48px; right: 8px; height: 36px; padding: 0 4px; gap: 2px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); }
+.oc.oc-cd .oc-right.oc-sheet > .oc-col-head { flex: none; height: 44px; padding: 4px 8px 0; }
+
+/* The Code tab (batch 5b): the element's inline style as text, the text properties it shows without setting them below */
+.oc-code .pp-scroll { gap: 8px; }
+.oc-code .code-target { margin: 0; font-size: 13px; line-height: 20px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-code .code-target code { font: 13px/20px var(--mono); color: var(--text); }
+.oc-code .code-css { width: 100%; min-height: 84px; resize: vertical; padding: 8px; border: 0; border-radius: 8px; background: var(--panel-2); font: 13px/20px var(--mono); color: var(--text); outline: none; }
+.oc-code .code-css:focus { box-shadow: 0 0 0 2px var(--select); }
+.oc-code .code-bad { white-space: normal; overflow-wrap: anywhere; font-size: 13px; }
+.oc-code .code-inh { gap: 0; }
+.oc-code .code-row { display: grid; grid-template-columns: 112px 1fr; column-gap: 8px; align-items: center; min-height: 28px; font: 13px/20px var(--mono); }
+.oc-code .code-k { color: var(--muted); }
+.oc-code .code-v { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.oc-code .code-v .sw { flex: none; width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--sw-ring); }
+
+/* The Tweaks tab (batch 5c): one row a value, as dense as the properties; Save and Revert only once something changed */
+.oc-tweaks .tweaks { display: flex; flex-direction: column; gap: 4px; }
+.oc-right .tw-row { align-items: center; }
+.oc-right .tw-color { display: grid; grid-template-columns: 28px 1fr; gap: 4px; min-width: 0; width: 100%; }
+.oc-right .tw-color .sw-btn { position: relative; width: 28px; height: 28px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--sw-ring); cursor: pointer; overflow: hidden; }
+.oc-right .tw-color .sw-btn input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.oc-right .tw-color .tw-hex { font: 13px var(--mono); }
+.oc-right .tweaks .pp-v > input, .oc-right .tweaks .pp-v > select, .oc-right .tweaks .tw-hex { width: 100%; min-width: 0; height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background-color: var(--panel-2); color: var(--text); font-size: 13px; }
+.oc-right .tw-foot { display: flex; justify-content: flex-end; gap: 4px; padding-top: 8px; }
+.oc-right .tweaks .switch { position: relative; flex: none; width: 28px; height: 16px; padding: 0; border: 0; border-radius: 8px; background: var(--box-ring); }
+.oc-right .tweaks .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 6px; background: var(--panel); transition: left var(--t-state); }
+.oc-right .tweaks .switch:hover:not(:disabled) { background: var(--box-ring); }
+.oc-right .tweaks .switch.on, .oc-right .tweaks .switch.on:hover:not(:disabled) { background: var(--select); }
+.oc-right .tweaks .switch.on::after { left: 14px; }
+
 /* ---------------------------------------------------------------- Boards only: one frame, so nothing is on its way in or out */
 .entering, .toast, .menu.pop, .leaving { animation: none; }

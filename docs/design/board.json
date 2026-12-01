@@ -54,6 +54,14 @@
 
     "prototype-view-korean.html": {"x":11815,"y":0,"w":1440,"h":900,"title":"Prototype view · Korean"},
 
+    "column-outline-korean.html": {"x":13335,"y":0,"w":1440,"h":900,"title":"Right column · outline · Korean"},
+
+    "column-element-korean.html": {"x":14855,"y":0,"w":1440,"h":900,"title":"Right column · element · Korean"},
+
+    "column-code-korean.html": {"x":16375,"y":0,"w":1440,"h":900,"title":"Right column · Code · Korean"},
+
+    "column-tweaks-korean.html": {"x":17895,"y":0,"w":1440,"h":900,"title":"Right column · Tweaks · Korean"},
+
     "narrow-600.html": {"x":3040,"y":0,"w":600,"h":700,"title":"Narrow window · 600"},
 
     "new-board-menu.html": {"x":0,"y":11280,"w":1440,"h":900,"title":"New board · templates"},
@@ -100,6 +108,10 @@
     "full-window-korean.html",
     "play-menu-korean.html",
     "prototype-view-korean.html",
+    "column-outline-korean.html",
+    "column-element-korean.html",
+    "column-code-korean.html",
+    "column-tweaks-korean.html",
     "ai-not-ready.html",
     "ai-run-failed.html",
     "share-export.html",
