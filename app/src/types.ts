@@ -19,6 +19,12 @@ export type BoardItem = {
   expand?: "fill";
   /** Locked (⌘L): it does not move, resize or join a marquee selection */
   locked?: boolean;
+  /** Printing (the PDF export): continuous = one page the board's size (the default); fixed = paper-size pages, the board scaled to
+   * the paper's width and carried over as many pages as it needs */
+  print?: "continuous" | "fixed";
+  paper?: "letter" | "a4";
+  /** The board's background behind its page (shown on the canvas and in the exports) */
+  bg?: string;
   /** Made from another board: a variant (the chat's "Make N variants") or a fork (a second agent wrote while another was editing) */
   origin?: { kind: "variant" | "fork"; of: string; by?: string; while?: string; at?: string };
 };

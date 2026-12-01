@@ -300,6 +300,40 @@ export function BoardOptions(p: {
           <span className="pp-l">{O.radius}</span>
           <span className="pp-two">{num("radius", O.radius, 0, 200, true)}</span>
         </div>
+        <div className="pp-row" title="bg">
+          <span className="pp-l">{O.bg}</span>
+          <span className="tw-color">
+            <label className="sw-btn" style={{ background: b.bg ?? "transparent" }}>
+              <input type="color" value={/^#[0-9a-f]{6}$/i.test(b.bg ?? "") ? b.bg! : "#ffffff"} aria-label={O.bg} onChange={(e) => p.onPatch({ bg: e.target.value.toUpperCase() })} />
+            </label>
+            <BgField key={p.file + (b.bg ?? "")} value={b.bg ?? ""} placeholder={O.bgNone} label={`${O.bg} (hex)`} onCommit={(v) => p.onPatch({ bg: v || undefined })} />
+          </span>
+        </div>
+      </section>
+      <section className="pp-group">
+        <h3 className="pp-group-h">{O.print}</h3>
+        <div className="pp-row">
+          <span className="pp-l">{O.printMode}</span>
+          <span className="pp-seg" role="radiogroup" aria-label={O.print}>
+            {(["continuous", "fixed"] as const).map((m) => (
+              <button key={m} role="radio" aria-checked={(b.print ?? "continuous") === m} className={(b.print ?? "continuous") === m ? "on" : ""} onClick={() => p.onPatch({ print: m === "fixed" ? "fixed" : undefined, ...(m === "continuous" ? { paper: undefined } : {}) })}>
+                {O.printModes[m]}
+              </button>
+            ))}
+          </span>
+        </div>
+        {b.print === "fixed" && (
+          <div className="pp-row">
+            <span className="pp-l">{O.paper}</span>
+            <span className="pp-seg" role="radiogroup" aria-label={O.paper}>
+              {(["letter", "a4"] as const).map((k) => (
+                <button key={k} role="radio" aria-checked={(b.paper ?? "letter") === k} className={(b.paper ?? "letter") === k ? "on" : ""} onClick={() => p.onPatch({ paper: k === "letter" ? undefined : k })}>
+                  {O.papers[k]}
+                </button>
+              ))}
+            </span>
+          </div>
+        )}
       </section>
       <section className="pp-group">
         <h3 className="pp-group-h">{O.options}</h3>
@@ -321,6 +355,26 @@ export function BoardOptions(p: {
         )}
       </section>
     </>
+  );
+}
+
+/** The background's hex: Enter or blur writes it, empty removes it */
+function BgField(p: { value: string; placeholder: string; label: string; onCommit: (v: string) => void }) {
+  const [v, setV] = useState(p.value);
+  return (
+    <input
+      className="tw-hex"
+      aria-label={p.label}
+      value={v}
+      placeholder={p.placeholder}
+      spellCheck={false}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={() => v.trim() !== p.value && p.onCommit(v.trim())}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.currentTarget as HTMLInputElement).blur();
+        if (e.key === "Escape") setV(p.value);
+      }}
+    />
   );
 }
 

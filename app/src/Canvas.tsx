@@ -769,7 +769,7 @@ const BoardView = memo(function BoardView(props: {
         data-easel-path={props.pick?.path}
         data-easel-element={props.pick?.element}
         aria-label={props.pick?.label}
-        style={{ borderRadius: b.radius ?? 0 }}
+        style={{ borderRadius: b.radius ?? 0, background: b.bg || undefined }}
         onDoubleClick={(e) => {
           if (props.playing || props.typing || !props.pickable) return;
           e.stopPropagation();

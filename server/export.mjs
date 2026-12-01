@@ -413,6 +413,8 @@ async function renderBoards(dir, boards, withPage) {
       try {
         const png = await withPage({ viewport: { width: b.w, height: b.h }, deviceScaleFactor: 2 }, async (pg) => {
           await pg.goto(`${srv.url}/screens/${encodePath(b.file)}`, { waitUntil: "load", timeout: 20000 });
+          // The board's background (board.json bg) behind its page; only a plain colour is taken
+          if (b.bg && /^(#[0-9a-f]{3,8}|[a-z]+|rgba?\([\d\s.,%]+\))$/i.test(b.bg)) await pg.addStyleTag({ content: `html{background:${b.bg}}` });
           await pg.waitForTimeout(150);
           return pg.screenshot({ type: "png" });
         });
@@ -428,12 +430,26 @@ async function renderBoards(dir, boards, withPage) {
   return shots;
 }
 
-/** One page per board, each page the board's own size (CSS named pages) */
+/** Paper sizes in CSS px (96 per inch): Letter 8.5 × 11 in, A4 210 × 297 mm */
+export const PAPER = { letter: { w: 816, h: 1056 }, a4: { w: 794, h: 1123 } };
+
+/** The pages of one board: continuous (the default) is one page the board's own size; fixed is paper-size pages, the board scaled to
+ * the paper's width and carried over as many pages as it needs */
+export function pagesOf(s) {
+  if (s.print !== "fixed") return [{ w: s.w, h: s.h, scale: 1, top: 0 }];
+  const paper = PAPER[s.paper] ?? PAPER.letter;
+  const scale = paper.w / s.w;
+  const n = Math.max(1, Math.ceil((s.h * scale) / paper.h - 0.001));
+  return Array.from({ length: n }, (_, k) => ({ w: paper.w, h: paper.h, scale, top: -k * paper.h }));
+}
+
+/** One page per board (or per paper sheet of a fixed board), each its own size (CSS named pages) */
 async function pdfOf(shots, withPage) {
-  const css = shots.map((s, i) => `@page b${i}{size:${s.w}px ${s.h}px;margin:0}.b${i}{page:b${i};width:${s.w}px;height:${s.h}px}`).join("");
-  const body = shots.map((s, i) => `<div class="b${i}"><img src="data:image/png;base64,${s.png.toString("base64")}" alt=""></div>`).join("");
+  const pages = shots.flatMap((s) => pagesOf(s).map((pg) => ({ ...pg, s })));
+  const css = pages.map((p, i) => `@page b${i}{size:${p.w}px ${p.h}px;margin:0}.b${i}{page:b${i};width:${p.w}px;height:${p.h}px;position:relative}.b${i} img{position:absolute;left:0;top:${p.top}px;width:${Math.round(p.s.w * p.scale)}px;height:${Math.round(p.s.h * p.scale)}px}`).join("");
+  const body = pages.map((p, i) => `<div class="b${i}"><img src="data:image/png;base64,${p.s.png.toString("base64")}" alt=""></div>`).join("");
   return withPage(undefined, async (pg) => {
-    await pg.setContent(`<!doctype html><html><head><style>html,body{margin:0}div{break-after:page;overflow:hidden}div:last-child{break-after:auto}img{display:block;width:100%;height:100%}${css}</style></head><body>${body}</body></html>`, { waitUntil: "load" });
+    await pg.setContent(`<!doctype html><html><head><style>html,body{margin:0}div{break-after:page;overflow:hidden}div:last-child{break-after:auto}img{display:block}${css}</style></head><body>${body}</body></html>`, { waitUntil: "load" });
     return pg.pdf({ preferCSSPageSize: true, printBackground: true });
   });
 }
@@ -464,7 +480,7 @@ export async function exportDesign({ dir, out, store, format = "web", singleFile
   if (kind === "pdf" || kind === "png") {
     const status = withPage === sharedWithPage ? await browserStatus() : { ok: true };
     if (!status.ok) throw fail(501, `PDF and PNG are unavailable here. ${status.reason}`);
-    const shots = await renderBoards(dir, scope.boards.map((f) => ({ file: f, w: board.boards[f].w, h: board.boards[f].h })), withPage);
+    const shots = await renderBoards(dir, scope.boards.map((f) => ({ file: f, w: board.boards[f].w, h: board.boards[f].h, print: board.boards[f].print, paper: board.boards[f].paper, bg: board.boards[f].bg })), withPage);
     if (kind === "png") for (const s of shots) entries.push({ rel: `png/${s.file.replace(/\.html$/, "").replace(/\//g, "-")}@2x.png`, data: s.png });
     else entries.push({ rel: `${slug(dir)}-canvas.pdf`, data: await pdfOf(shots, withPage) });
     main = kind === "pdf" ? entries[0].rel : "png/";

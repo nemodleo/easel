@@ -212,6 +212,14 @@ const en = {
     layers: "Layers",
   },
   boardOptions: {
+    /** Batch 9: printing (the PDF export) and the background */
+    print: "Print",
+    printMode: "Pages",
+    printModes: { continuous: "Continuous", fixed: "Paper" } as Record<string, string>,
+    paper: "Paper size",
+    papers: { letter: "Letter", a4: "A4" } as Record<string, string>,
+    bg: "Background",
+    bgNone: "None",
     aria: "Board options",
     positionAndSize: "Position and size",
     position: "Position",
@@ -1492,6 +1500,13 @@ const ko: Strings = {
     layers: "레이어",
   },
   boardOptions: {
+    print: "인쇄",
+    printMode: "쪽",
+    printModes: { continuous: "연속", fixed: "용지" } as Record<string, string>,
+    paper: "용지 크기",
+    papers: { letter: "레터", a4: "A4" } as Record<string, string>,
+    bg: "배경",
+    bgNone: "없음",
     aria: "보드 옵션",
     positionAndSize: "위치와 크기",
     position: "위치",
