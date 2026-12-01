@@ -341,6 +341,9 @@ export function applyTweak(doc: Document, key: string, t: Tweak) {
   if (t.var) doc.documentElement.style.setProperty(t.var, v);
   doc.documentElement.setAttribute(`data-tweak-${key}`, t.type === "boolean" ? (t.value ? "on" : "off") : String(t.value));
 }
+/** The Tweaks tab (2026-12-01, batch 5c): one row a value, the name on the left and its control on the right, as dense as the
+ * properties (28 px controls): a colour is its swatch and hex, a switch for on/off, a number field with its unit, a list for a choice.
+ * Changes show on the board at once (CSS variables); Save writes only the values in the board-tweaks JSON, Revert takes them back */
 export function TweaksPanel({ doc, onSave }: { doc: Document | null; onSave: (values: Record<string, Tweak["value"]>) => Promise<void> }) {
   const [tw, setTw] = useState<Record<string, Tweak> | null>(() => readTweaks(doc));
   const [orig, setOrig] = useState<string>(() => JSON.stringify(readTweaks(doc)));
@@ -357,57 +360,59 @@ export function TweaksPanel({ doc, onSave }: { doc: Document | null; onSave: (va
   };
   const dirty = JSON.stringify(tw) !== orig;
   return (
-    <section className="board-opts" aria-label="Tweaks">
-      <div className="sec-head">
-        <span>Tweaks</span>
-      </div>
-      {Object.entries(tw).map(([k, t]) => (
-        <label key={k} className={t.type === "boolean" ? "check" : "field-row"}>
-          {t.type === "boolean" ? (
-            <>
-              <input type="checkbox" checked={!!t.value} onChange={(e) => set(k, e.target.checked)} />
-              {t.label ?? k}
-            </>
-          ) : (
-            <>
-              <span>{t.label ?? k}</span>
-              {t.type === "color" ? (
-                <input type="color" value={String(t.value)} onChange={(e) => set(k, e.target.value.toUpperCase())} aria-label={t.label ?? k} />
+    <section className="tweaks" aria-label={strings.tabs.tweaks}>
+      {Object.entries(tw).map(([k, t]) => {
+        const name = t.label ?? k;
+        return (
+          <div key={k} className="pp-row tw-row">
+            <span className="pp-l" title={t.var ?? k}>
+              {name}
+            </span>
+            <span className="pp-v">
+              {t.type === "boolean" ? (
+                <button type="button" role="switch" aria-checked={!!t.value} aria-label={name} className={`switch ${t.value ? "on" : ""}`} onClick={() => set(k, !t.value)} />
+              ) : t.type === "color" ? (
+                <span className="tw-color">
+                  <label className="sw-btn" style={{ background: String(t.value) }}>
+                    <input type="color" value={/^#[0-9a-f]{6}$/i.test(String(t.value)) ? String(t.value) : "#000000"} onChange={(e) => set(k, e.target.value.toUpperCase())} aria-label={name} />
+                  </label>
+                  <input className="tw-hex" value={String(t.value)} aria-label={`${name} (hex)`} spellCheck={false} onChange={(e) => set(k, e.target.value)} />
+                </span>
               ) : t.type === "enum" ? (
-                <select value={String(t.value)} onChange={(e) => set(k, e.target.value)} aria-label={t.label ?? k}>
+                <select value={String(t.value)} onChange={(e) => set(k, e.target.value)} aria-label={name}>
                   {(t.options ?? []).map((o) => (
                     <option key={o}>{o}</option>
                   ))}
                 </select>
-              ) : (
-                <span className="tw-num">
-                  <input type="range" min={t.min ?? 0} max={t.max ?? 100} step={t.step ?? 1} value={Number(t.value)} onChange={(e) => set(k, Number(e.target.value))} aria-label={t.label ?? k} />
-                  <code>
-                    {String(t.value)}
-                    {t.unit ?? ""}
-                  </code>
+              ) : t.type === "number" ? (
+                <span className="num tw-num">
+                  <input type="number" min={t.min} max={t.max} step={t.step ?? 1} value={Number(t.value)} onChange={(e) => e.target.value !== "" && set(k, Number(e.target.value))} aria-label={name} />
+                  {t.unit && <span>{t.unit}</span>}
                 </span>
+              ) : (
+                <input value={String(t.value)} onChange={(e) => set(k, e.target.value)} aria-label={name} />
               )}
-            </>
-          )}
-        </label>
-      ))}
-      <div className="btn-row">
-        <button
-          disabled={!dirty}
-          onClick={() => {
-            const o = JSON.parse(orig) as Record<string, Tweak>;
-            setTw(o);
-            if (doc) for (const [k, t] of Object.entries(o)) applyTweak(doc, k, t);
-          }}
-        >
-          {strings.tweaks.revert}
-        </button>
-        <button className="primary" disabled={!dirty} onClick={() => void onSave(Object.fromEntries(Object.entries(tw).map(([k, t]) => [k, t.value]))).then(() => setOrig(JSON.stringify(tw)))}>
-          {strings.tweaks.save}
-        </button>
-      </div>
-      <p className="muted small">{strings.tweaks.hint}</p>
+            </span>
+          </div>
+        );
+      })}
+      {dirty && (
+        <div className="tw-foot">
+          <button
+            className="btn"
+            onClick={() => {
+              const o = JSON.parse(orig) as Record<string, Tweak>;
+              setTw(o);
+              if (doc) for (const [k, t] of Object.entries(o)) applyTweak(doc, k, t);
+            }}
+          >
+            {strings.tweaks.revert}
+          </button>
+          <button className="btn primary" onClick={() => void onSave(Object.fromEntries(Object.entries(tw).map(([k, t]) => [k, t.value]))).then(() => setOrig(JSON.stringify(tw)))}>
+            {strings.tweaks.save}
+          </button>
+        </div>
+      )}
     </section>
   );
 }
