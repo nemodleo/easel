@@ -3365,6 +3365,23 @@ export function App() {
                   if (!ops) return toast({ text: strings.toast.blockFlow });
                   await doEdit({ op: "batch", ops });
                 }}
+                onExport={async () => {
+                  try {
+                    const png = await api.blob("/api/screenshot", { file: editFile, path: sel.path, inline: true });
+                    const href = URL.createObjectURL(png);
+                    const a = document.createElement("a");
+                    a.href = href;
+                    a.download = `${pngName(editFile).replace(/\.png$/, "")}-${sel.tag}.png`;
+                    document.body.append(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(href), 10000);
+                  } catch (e) {
+                    const err = e as Error & { status?: number };
+                    if (pngFailure(err.status, err.message) === "browser") toast({ tone: "error", text: strings.toast.pngNeedsBrowser, code: "npx playwright install chromium", ms: 10000 });
+                    else toast({ tone: "error", text: strings.toast.pngFailed(shortReason(err.message)) });
+                  }
+                }}
                 onReplaceImage={sel.tag === "img" || /url\(/.test(sel.styles["background-image"] ?? "") ? () => replaceImage(sel.path, sel.tag === "img") : null}
                 selection={sel}
                 inline={el ? inlineStyles(el) : {}}
