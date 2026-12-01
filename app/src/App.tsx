@@ -2469,8 +2469,8 @@ export function App() {
   const rightW = COL_W;
   /** Pane width: resting bars keep their place, open panels fit around them. The open card is as tall as what it shows, down to 8px
    * above the context line (so the dock and the line above it never move for it); short content, a short card */
-  /** The open right column: flush right and full height under the app bar. Where the dock (centred on the window, it never moves)
-   * would reach under it, the column ends 8px above the context line instead */
+  /** The open right column: flush right and full height under the app bar, always. Where the dock (centred on the window, it never
+   * moves) and the context line reach over it, they float above the column's foot, and the column's contents end 8px above them */
   const colOpen = !rest && !sheet;
   const colBottom = dockW > 0 && (win.w + Math.max(dockW, hintW)) / 2 > win.w - COL_W ? ctxBottom + ctxH + 8 : 0;
   /** overBand: from the canvas area's foot to 8px above the context line (the dock, 8, the context line or the stacked first-run hints, 8) */
@@ -2980,7 +2980,7 @@ export function App() {
         <aside
           className={`oc-card oc-right ${rest ? "is-rest" : ""} ${sheet ? "oc-sheet" : ""} ${colOpen ? "is-col" : ""} ${colOpen && colBottom ? "is-short" : ""}`}
           aria-label={strings.app.inspectorAside}
-          style={sheet ? { top: sheetTop, height: win.h - sheetTop - 8 } : colOpen ? { width: COL_W, bottom: colBottom } : undefined}
+          style={sheet ? { top: sheetTop, height: win.h - sheetTop - 8 } : colOpen ? { width: COL_W, bottom: 0, paddingBottom: colBottom } : undefined}
         >
           {/* The top-right card: ▷, the panel toggle, the zoom percent ⌄. 36 tall, right-aligned, in place when the panel opens under it */}
           <div className="oc-rhead" ref={rheadRef}>

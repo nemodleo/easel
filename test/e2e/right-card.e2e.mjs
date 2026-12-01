@@ -55,7 +55,7 @@ test("pane width: a pick opens Properties at once in the column; it follows the 
     const ctx = (await page.locator(".etb").boundingBox()).y;
     // A column flush right from under the app bar: to the window's foot, or 8px above the context line where the dock reaches under it
     assert.deepEqual([r.x + r.width, r.y, r.width], [w, 40, 335], `${w}: flush right, under the app bar, 335 wide`);
-    assert.ok(r.y + r.height === h || r.y + r.height <= ctx - 8 + 0.5, `${w}: ends at ${r.y + r.height} (window ${h}, context line ${ctx})`);
+    assert.equal(r.y + r.height, h, `${w}: to the window's foot (the dock and the context line float over it at ${ctx})`);
     // Roomy inside: the wide window's padding and rows
     const pad = await page.locator(".oc-right .pp-scroll").evaluate((e) => getComputedStyle(e).paddingLeft);
     assert.equal(pad, "16px", "16 px padding");

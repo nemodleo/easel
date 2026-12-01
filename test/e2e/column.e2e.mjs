@@ -1,6 +1,6 @@
 // AI-generated with Claude Code, 2026-12-01
 // The right column (Claude Design parity, batch 5a). Open, the right card becomes a column flush to the window's right edge, full height
-// under the app bar and 335 wide (ending above the context line where the centred dock would reach under it). Its first row is the
+// under the app bar and 335 wide (always to the window's foot; where the centred dock reaches over it, the dock floats above the column's foot and the contents end above it). Its first row is the
 // card's: the card's buttons stay where they were, the tabs Properties / Code / Tweaks take its left. With nothing picked Properties is
 // the page's outline; Comments and AI are views of their own from the app bar, one thing at a time. The panel toggle, ⌘\ and Esc close
 // it. Token check and Accessibility stay quiet until they have findings.
@@ -35,10 +35,13 @@ test("the toggle opens the column: flush right under the app bar, 335 wide; the 
     await page.locator(".oc-right.is-col").waitFor();
     const [x, y, cw, ch] = await box(page, ".oc-right");
     assert.deepEqual([x + cw, y, cw], [w, 40, 335], `${w}: flush right, under the app bar`);
+    assert.equal(y + ch, h, `${w}: to the window's foot, always`);
     const dock = await box(page, ".oc-dock");
-    const reaches = dock[0] + dock[2] > w - 335;
-    if (reaches) assert.ok(y + ch <= dock[1] - 8, `${w}: ends above the dock's line`);
-    else assert.equal(y + ch, h, `${w}: to the window's foot`);
+    if (dock[0] + dock[2] > w - 335) {
+      // the dock floats over the column's foot; the column's contents end above it
+      const pad = await page.locator(".oc-right").evaluate((e) => parseFloat(getComputedStyle(e).paddingBottom));
+      assert.ok(h - pad <= dock[1] - 8, `${w}: the contents end above the dock (${h - pad} vs ${dock[1]})`);
+    }
     assert.deepEqual(await box(page, ".oc-ptoggle"), buttons, `${w}: the toggle stays where it was`);
     assert.deepEqual(await page.locator(".oc-right").getByRole("tab").allTextContents(), ["Properties", "Code", "Tweaks"]);
     // the outline: every board of the page, a row picks it

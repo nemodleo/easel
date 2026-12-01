@@ -1409,10 +1409,11 @@ button.danger { color: var(--warn); }
 /* ---------------------------------------------------------------- The right column (2026-12-01, batch 5a)
    Open, the right card becomes a column flush to the window's right edge, full height under the app bar, 335 wide, no radius. Its first
    row is the card's own row: the card's buttons stay exactly where they were (right 16, top 12), and the column's tabs (Properties,
-   Code, Tweaks) or the view's name (Comments, AI) take its left. Where the centred dock would reach under it the column stops 8px
-   above the context line (.is-short). One thing at a time */
+   Code, Tweaks) or the view's name (Comments, AI) take its left. The column always runs to the window's foot; where the centred dock
+   reaches over it, the dock floats above the column's foot and the contents end above it (.is-short). One thing at a time */
 .oc.oc-cd .oc-right.oc-right.is-col { top: 0; right: 0; height: auto; border-radius: 0; box-shadow: -1px 0 0 var(--line); transition: none; }
-.oc.oc-cd .oc-right.oc-right.is-col.is-short { box-shadow: -1px 0 0 var(--line), 0 1px 0 var(--line); }
+/* The dock and the context line float over the column's foot where they reach it (the column's contents end above them) */
+.oc.oc-cd .oc-dock { z-index: 22; }
 .oc.oc-cd .oc-right.oc-right.is-col .oc-rhead { flex: none; height: 36px; margin: 12px 0 4px; padding: 0 16px 0 8px; justify-content: flex-end; }
 .oc-col-head { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; }
 .oc.oc-cd .oc-col-tabs { height: 36px; padding: 0; gap: 2px; }
