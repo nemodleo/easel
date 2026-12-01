@@ -40,6 +40,10 @@ export function Inspector(props: {
   section?: "props" | "comments";
   /** A board's title, for where each comment of the whole list sits */
   titleOf?: (file: string) => string;
+  /** The comments view's list: the boards of this page (This page / All pages), with resolved ones hidden until asked for */
+  pageFiles?: string[];
+  /** A comment's ⋯ (Edit, Delete) */
+  onCommentMenu?: (c: Comment, at: { clientX: number; clientY: number }) => void;
   onAllComments?: () => void;
   onSelectPath: (path: string) => void;
   /** An element's name in design words ("Text “SALT”"), for where a comment points; the raw path stays the tooltip */
@@ -66,6 +70,8 @@ export function Inspector(props: {
   const [reply, setReply] = useState("");
   const [forAi, setForAi] = useState(false);
   const [filter, setFilter] = useState<"all" | "ai">("all");
+  const [scope, setScope] = useState<"page" | "all">("page");
+  const [showResolved, setShowResolved] = useState(false);
   const footRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -81,7 +87,7 @@ export function Inspector(props: {
   const when = (d: string) => new Date(d).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const sel = props.selection;
   const onEl = !!sel && !!props.file && sel.file === props.file;
-  const onBoard = props.comments.filter((c) => !props.file || c.file === props.file);
+  const onBoard = props.comments.filter((c) => (!props.file || c.file === props.file) && (!props.listAll || ((scope === "all" || !props.pageFiles || props.pageFiles.includes(c.file)) && (showResolved || !c.resolved))));
   const aiCount = onBoard.filter(isReq).length;
   const list = filter === "ai" && aiCount ? onBoard.filter(isReq) : onBoard;
   const open = onBoard.filter((c) => !c.resolved).length;
@@ -194,6 +200,20 @@ export function Inspector(props: {
             {strings.comments.sendToAI}
           </button>
         )}
+        {props.onCommentMenu && (
+          <button
+            className="icon-btn oc-ib c-more"
+            aria-haspopup="menu"
+            aria-label={strings.comments.more}
+            title={strings.comments.more}
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              props.onCommentMenu!(c, { clientX: r.left, clientY: r.bottom + 4 });
+            }}
+          >
+            <Icon name="more" size={16} />
+          </button>
+        )}
       </div>
     </li>
   );
@@ -226,11 +246,19 @@ export function Inspector(props: {
         <div className="pp-scroll" ref={scrollRef}>
           {props.listAll === "empty" && <p className="pp-note muted pp-nothing">{strings.comments.nothingSelected}</p>}
           <section className="pp-group oc-cmt" aria-label={strings.comments.title}>
-            <h3 className="pp-group-h">
-              {strings.comments.title}
-              {open > 0 && <span className="oc-count">{open}</span>}
-              {aiCount > 0 && <CommentFilter all={onBoard.length} forAi={aiCount} value={filter} onChange={setFilter} />}
-            </h3>
+            <div className="cmt-filters" role="group" aria-label={strings.comments.scope}>
+              <span className="pp-seg">
+                {(["page", "all"] as const).map((k) => (
+                  <button key={k} aria-pressed={scope === k} className={scope === k ? "on" : ""} onClick={() => setScope(k)}>
+                    {k === "page" ? strings.comments.thisPage : strings.comments.allPages}
+                  </button>
+                ))}
+              </span>
+              <button aria-pressed={showResolved} className={`cmt-resolved ${showResolved ? "on" : ""}`} onClick={() => setShowResolved((v) => !v)}>
+                {strings.comments.showResolved}
+              </button>
+            </div>
+            {aiCount > 0 && <CommentFilter all={onBoard.length} forAi={aiCount} value={filter} onChange={setFilter} />}
             {props.host && <SayOnce comments={onBoard} />}
             {list.length ? <ul className="comments">{list.map(item)}</ul> : <p className="oc-empty oc-cmt-none">{strings.comments.none}</p>}
           </section>

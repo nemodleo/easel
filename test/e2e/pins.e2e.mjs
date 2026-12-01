@@ -82,27 +82,36 @@ test("pins on the board itself stay inside its edge and apart when zoomed out", 
   assert.deepEqual(await clipped(page, "scr-02.html"), []);
 });
 
-test("a click on a pin opens its comment: the thread is highlighted in the inspector, its element (or board) selected", async () => {
+test("a click on a pin opens its thread: beside the pin with the column closed, highlighted in the column with it open", async () => {
   const { page, url } = env;
   await page.setViewportSize({ width: 1440, height: 900 });
   await openBoard(page, url, "scr-02.html");
   await page.keyboard.press("Escape");
   const board = page.locator('.board[data-file="scr-02.html"]');
-  // the request on the top-right element
+  // the column closed: the request's thread opens beside its pin (batch 7), the pin pressed; nothing else is picked
+  await page.keyboard.press("Escape");
+  await page.locator(".oc-right.is-rest").waitFor();
   await board.locator(".pin-layer .pin.req-pin").click();
-  const on = page.locator(".oc-cmt-item.on");
+  const pop = page.locator(".cmt-thread");
+  await pop.waitFor();
+  assert.match(await pop.innerText(), /Top right/);
+  await pop.locator(".req-status").waitFor();
+  assert.equal(await board.locator(".pin.req-pin").getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator(".oc-right.is-rest").count(), 1, "the column stays closed");
+  // a pin on the board itself: its own thread, the card moves to it
+  await board.locator(".pin-layer .pin:not(.req-pin)", { hasText: "2" }).click();
+  await page.locator(".cmt-thread", { hasText: "On the board" }).waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator(".cmt-thread").waitFor({ state: "detached" });
+  // with the column open (comment mode) the thread shows in the column, highlighted
+  await page.keyboard.press("Alt+KeyC");
+  await board.locator(".pin-layer .pin.req-pin").click();
+  const on = page.locator(".oc-right .oc-cmt-item.on");
   await on.waitFor();
   assert.match(await on.innerText(), /Top right/);
   assert.equal(await on.getAttribute("aria-current"), "true");
-  await on.locator(".req-status").waitFor();
-  await page.locator(".etb").waitFor(); // the element is selected: its toolbar is up
-  assert.equal(await board.locator(".pin.req-pin").getAttribute("aria-pressed"), "true");
-  // a pin on the board itself: the board is selected, not an element
-  await page.keyboard.press("Escape");
-  await board.locator(".pin-layer .pin:not(.req-pin)", { hasText: "2" }).click();
-  await page.locator(".oc-cmt-item.on", { hasText: "On the board" }).waitFor();
-  await page.locator('.board.selected[data-file="scr-02.html"]').waitFor();
-  await page.locator(".etb").waitFor({ state: "detached" });
+  assert.equal(await page.locator(".cmt-thread").count(), 0, "never both");
+  await page.keyboard.press("Alt+KeyC");
 });
 
 test("pins answer the keyboard: named for what they are, Enter opens", async () => {
@@ -114,7 +123,8 @@ test("pins answer the keyboard: named for what they are, Enter opens", async () 
   await page.keyboard.press("Escape");
   await req.focus();
   await page.keyboard.press("Enter");
-  await page.locator(".oc-cmt-item.on", { hasText: "Top right" }).waitFor();
+  await page.locator(".cmt-thread", { hasText: "Top right" }).waitFor();
+  await page.keyboard.press("Escape");
 });
 
 test("with the hand tool a drag that starts on a pin pans the canvas; the pin does not take it", async () => {

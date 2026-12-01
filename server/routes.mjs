@@ -377,6 +377,23 @@ export const extraRoutes = [
         ctx.broadcast({ type: "comments-changed" });
         return sendJson(res, 200, { comment: c, reply: r });
       }
+      if (b.action === "edit") {
+        const c = list.find((x) => x.id === b.id);
+        if (!c) return sendJson(res, 404, { error: "Comment not found" });
+        if (!String(b.text ?? "").trim()) return sendJson(res, 400, { error: "text is required" });
+        c.text = String(b.text).trim();
+        await writeComments(ctx, list);
+        ctx.broadcast({ type: "comments-changed" });
+        return sendJson(res, 200, { comment: c });
+      }
+      if (b.action === "delete") {
+        const i = list.findIndex((x) => x.id === b.id);
+        if (i < 0) return sendJson(res, 404, { error: "Comment not found" });
+        const [c] = list.splice(i, 1);
+        await writeComments(ctx, list);
+        ctx.broadcast({ type: "comments-changed" });
+        return sendJson(res, 200, { comment: c });
+      }
       if (b.action === "resolve") {
         const c = list.find((x) => x.id === b.id);
         if (!c) return sendJson(res, 404, { error: "Comment not found" });

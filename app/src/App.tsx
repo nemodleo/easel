@@ -29,6 +29,7 @@ import { Properties } from "./Properties";
 import { inClaudeDesktop, IntroCard, isReq, ReqCount, RequestComposer, RequestsPanel, useRequests, waitingOn, WaitingTag, type ComposerTarget, type StatusActions } from "./requests";
 import { ShareButton } from "./share";
 import { FullView, type FullMode } from "./FullView";
+import { CommentComposer, PinCard } from "./CommentPop";
 import { CodePanel } from "./Code";
 import { useView, useViewStore, useViewValue, useViewWhen, type ViewStore } from "./viewStore";
 import { ContextMenu, Dialog, snapWidths, useCentred, useDialog, useToast, type MenuItem, type MenuState, Collapsible } from "./ui";
@@ -1581,6 +1582,10 @@ export function App() {
   const [panelTab, setPanelTab] = useState<"props" | "code" | "tweaks" | "layers">("props");
   /** A pin or the element toolbar's Comment picks something and opens the comments view in one step: that pick keeps the view */
   const keepCmt = useRef(0);
+  /** Comment mode (batch 7): a press on a board or an element drops a pin there and opens this composer */
+  const [draft, setDraft] = useState<{ file: string; path: string; x: number; y: number; crumbs: string[] } | null>(null);
+  /** A pin pressed while the column is closed: its thread beside it */
+  const [popCmt, setPopCmt] = useState<{ id: string; x: number; y: number } | null>(null);
   const wideRight = useRef(true);
   const prevPaneR = useRef(pane);
   useEffect(() => {
@@ -2143,7 +2148,10 @@ export function App() {
     if (cmd) return;
     if (e.shiftKey && e.code === "Digit1") return run(fitAll);
     if (e.shiftKey && e.code === "Digit2") return run(() => goTo(selected));
+    if (e.altKey && !cmd && e.code === "KeyC") return run(toggleComments);
     if (e.key === "Escape") {
+      if (draft) return run(() => setDraft(null));
+      if (popCmt) return run(closePop);
       if (clean) return run(() => toggleClean());
       if (inlinePlay) return run(() => stopInline());
       // At pane width the open left card lies over the canvas: Esc puts it away first
@@ -2260,6 +2268,14 @@ export function App() {
   /** A pin opens its comment where it can be read and acted on: the inspector's comment list, that thread highlighted, with the
    * element (or the board) selected. The view does not move, except at pane width where the card would cover the pin */
   const openPin = (c: Comment) => {
+    // The column closed: the thread opens beside its pin (it never shows in both places)
+    if (rest) {
+      const r = document.querySelector(`.pin-layer [data-comment="${c.id}"]`)?.getBoundingClientRect();
+      setPopCmt({ id: c.id, x: r ? r.right : win.w / 2, y: r ? r.top : 80 });
+      setOpenCmt(c.id);
+      return;
+    }
+    setPopCmt(null);
     setOpenCmt(c.id);
     setRightOpen(true);
     setRightTab("inspect");
@@ -2422,7 +2438,38 @@ export function App() {
     setRightOpen(true);
   };
   /** The app bar's Comments: every comment on the page in the panel; pressed again, the panel goes back */
+  const closePop = () => {
+    setPopCmt(null);
+    setOpenCmt(null);
+  };
+  /** A comment's ⋯: Edit (its text, in a dialog) and Delete */
+  const commentMenu = (c: Comment, at: { clientX: number; clientY: number }) =>
+    setMenu({
+      x: at.clientX,
+      y: at.clientY,
+      items: [
+        {
+          label: strings.comments.edit,
+          run: async () => {
+            const r = await ask.prompt({ title: strings.comments.edit, label: strings.comments.title, value: c.text, ok: strings.dialog.save });
+            if (r?.value.trim() && r.value.trim() !== c.text) await api.post("/api/comments", { action: "edit", id: c.id, text: r.value.trim() });
+          },
+        },
+        "sep",
+        {
+          label: strings.comments.deleteThread,
+          danger: true,
+          run: async () => {
+            if (popCmt?.id === c.id) closePop();
+            await api.post("/api/comments", { action: "delete", id: c.id });
+          },
+        },
+      ],
+    });
+  /** The app bar's Comments and ⌥C: comment mode, with the page's comments in the column. Off, the column goes back */
   const toggleComments = () => {
+    setDraft(null);
+    setPopCmt(null);
     if (cmtAll && !rest) return restRight();
     setOpenCmt(null);
     setRightTab("inspect");
@@ -2618,7 +2665,7 @@ export function App() {
           <Icon name="chevronDown" size={16} />
         </button>
         <div className="oc-appbar-r">
-          <button className={`oc-abtn oc-cmts ${cmtAll && !rest ? "on" : ""}`} aria-label={strings.toolbar.commentsTitle(openComments)} aria-pressed={cmtAll && !rest} title={strings.toolbar.commentsTitle(openComments)} onClick={toggleComments}>
+          <button className={`oc-abtn oc-cmts ${cmtAll && !rest ? "on" : ""}`} aria-label={strings.toolbar.commentsTitle(openComments)} aria-pressed={cmtAll && !rest} title={strings.comments.modeTitle} onClick={toggleComments}>
             <Icon name="comment" />
             {openComments > 0 && <span className="oc-acount">{openComments}</span>}
           </button>
@@ -2706,6 +2753,20 @@ export function App() {
           className="canvas-wrap"
           // At pane width the open left card lies over the canvas: a press on the canvas puts it away
           onPointerDownCapture={(e) => {
+            // Comment mode: a press on a board or an element (not on a pin) drops a pin there and opens the composer
+            const tgt = e.target instanceof Element ? e.target : null;
+            const onBoard = tgt?.closest<HTMLElement>(".board");
+            if (cmtAll && !rest && tool === "select" && e.button === 0 && onBoard && !tgt!.closest(".pin, .board-btns, .board-resize")) {
+              e.stopPropagation();
+              e.preventDefault();
+              const f = onBoard.dataset.file!;
+              const hit = elementUnder(frames.current.get(f), e.clientX, e.clientY);
+              const el = hit && tgt!.closest(".board-frame") ? hit : null;
+              const name = el ? (() => { const { kind, label } = kindLabel(el.el); return label ? `${strings.inspector.kindName(kind)} “${label.slice(0, 24)}”` : strings.inspector.kindName(kind); })() : null;
+              setPopCmt(null);
+              setDraft({ file: f, path: el?.path ?? "", x: e.clientX, y: e.clientY, crumbs: [board.boards[f]?.title ?? f, ...(name ? [name] : [])] });
+              return;
+            }
             if (pane && leftOpen) setLeftOpen(false);
             paneTurnBack(e);
           }}
@@ -3216,9 +3277,11 @@ export function App() {
           commentRef={commentRef}
           multi={edit.state.paths.length}
           error={edit.state.error}
-          comments={cmtAll && !(editFile ?? one) ? comments.filter((c) => visibleBoards.includes(c.file)) : comments}
+          comments={comments}
           listAll={cmtAll && !(editFile ?? one) ? "comments" : null}
           titleOf={(f) => board.boards[f]?.title ?? f}
+          pageFiles={visibleBoards}
+          onCommentMenu={commentMenu}
           focusComment={openCmt}
           nameOf={(f, p) => {
             const doc = frames.current.get(f)?.contentDocument;
@@ -3480,6 +3543,52 @@ export function App() {
         />
       )}
       {histOpen && <HistoryMenu steps={act.data?.steps ?? []} me={me} now={act.now} anchor={caretRef.current?.getBoundingClientRect() ?? null} busy={histBusy} onGo={(s) => void goBack(s)} onClose={closeHist} />}
+      {draft && board.boards[draft.file] && (
+        <CommentComposer
+          at={{ x: draft.x, y: draft.y }}
+          crumbs={draft.crumbs}
+          host={req.host}
+          onCancel={() => setDraft(null)}
+          onSubmit={async (text, forAi) => {
+            if (req.host && forAi) await api.post("/api/requests", { action: "create", file: draft.file, path: draft.path, text, author: me, attach: { kind: draft.path ? "element" : "board" } });
+            else await api.post("/api/comments", { file: draft.file, path: draft.path, text, author: author || strings.app.defaultAuthor });
+            setDraft(null);
+          }}
+        />
+      )}
+      {/* never twice: with the column open the thread shows there */}
+      {popCmt && rest && comments.some((c) => c.id === popCmt.id) && (
+        <PinCard at={{ x: popCmt.x, y: popCmt.y }} onClose={closePop}>
+          <Inspector
+            author={author || strings.app.defaultAuthor}
+            onAuthor={() => {}}
+            file={comments.find((c) => c.id === popCmt.id)!.file}
+            selection={null}
+            multi={0}
+            error={null}
+            comments={comments}
+            focusComment={popCmt.id}
+            threadOnly
+            section="comments"
+            host={req.host}
+            reqActions={reqActions}
+            onAskAI={(c) => askAi(() => markComment(c), () => sendCommentToChat(c))}
+            onCommentMenu={commentMenu}
+            nameOf={(f, p) => {
+              const doc = frames.current.get(f)?.contentDocument;
+              const el = doc ? elementAt(doc, p) : null;
+              if (!el) return null;
+              const { kind, label } = kindLabel(el);
+              return label ? `${strings.inspector.kindName(kind)} “${label.slice(0, 24)}”` : strings.inspector.kindName(kind);
+            }}
+            onSelectPath={(p) => {
+              const c = comments.find((x) => x.id === popCmt.id)!;
+              closePop();
+              pickElement(c.file, [p]);
+            }}
+          />
+        </PinCard>
+      )}
       <Dialog state={ask.state} onClose={ask.close} />
     </div>
     </>

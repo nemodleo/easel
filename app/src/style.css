@@ -1466,3 +1466,23 @@ button.danger { color: var(--warn); }
 .oc-right .pp-v .switch.on { background: var(--select); }
 .oc-right .pp-v .switch.on::after { left: 14px; }
 .oc-right .pp-v:has(> .switch) { height: 28px; align-items: center; }
+
+/* Comments as a mode (batch 7): the composer dropped at a press, a thread beside its pin, the list's filters */
+.cmt-pop { position: fixed; z-index: 60; display: flex; flex-direction: column; gap: 8px; max-height: min(60vh, 480px); padding: 12px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); line-height: 16px; }
+.cmt-crumbs { margin: 0; font-size: 13px; line-height: 20px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmt-crumbs .cmt-sep { color: var(--muted); }
+.cmt-composer textarea { width: 100%; min-height: 72px; resize: vertical; padding: 8px; border: 0; border-radius: 8px; background: var(--panel-2); font-size: 13px; line-height: 20px; color: var(--text); outline: none; }
+.cmt-composer textarea:focus { box-shadow: 0 0 0 2px var(--select); }
+.cmt-bar { display: flex; align-items: center; gap: 4px; }
+.cmt-gap { flex: 1; }
+.cmt-bar .btn { height: 28px; padding: 0 10px; border: 0; border-radius: 8px; font-size: 13px; }
+.cmt-thread { padding: 0; overflow: hidden; }
+.cmt-thread .pp { display: flex; flex-direction: column; min-height: 0; }
+.cmt-thread .pp-scroll { overflow-y: auto; padding: 4px 12px 8px; }
+.cmt-thread .oc-cmt .pp-group-h { display: none; }
+.oc-right .cmt-filters, .cmt-pop .cmt-filters { display: flex; align-items: center; gap: 4px; }
+.cmt-filters .pp-seg { flex: 1; }
+.cmt-filters .cmt-resolved { height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; }
+.cmt-filters .cmt-resolved.on { background: var(--pressed); color: var(--text); font-weight: 600; }
+.oc-cmt-bar .c-more { width: 28px; height: 28px; margin-left: auto; color: var(--muted); }
+.oc.oc-cd .canvas-wrap:has(~ .oc-right.is-col .oc-col-title) .board-frame { cursor: crosshair; }
