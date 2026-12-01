@@ -1077,7 +1077,7 @@ export function App() {
     notes: { ...b.notes, ...Object.fromEntries(notes.filter((id) => b.notes[id]).map((id) => [id, { ...b.notes[id], x: b.notes[id].x + dx, y: b.notes[id].y + dy }])) },
     shapes: { ...(b.shapes ?? {}), ...Object.fromEntries(shapeIds.filter((id) => b.shapes?.[id]).map((id) => [id, { ...b.shapes![id], x: b.shapes![id].x + dx, y: b.shapes![id].y + dy }])) },
   });
-  const nudge = (dx: number, dy: number) => update((b) => shifted(b, dx, dy), selected.length ? strings.history.moveBoard : selectedNotes.length ? strings.history.moveNote : strings.history.moveShape);
+  const nudge = (dx: number, dy: number) => update((b) => shifted(b, dx, dy, selected.filter((f) => !b.boards[f]?.locked), selectedNotes.filter((id) => !b.notes[id]?.locked)), selected.length ? strings.history.moveBoard : selectedNotes.length ? strings.history.moveNote : strings.history.moveShape);
 
   /* ---------- Notes ---------- */
   const newNoteId = () => {
@@ -1436,6 +1436,77 @@ export function App() {
     });
   };
 
+  /* ---------- Lock, copy as, properties, flip (batch 8) ---------- */
+  /** ⌘L: the picked boards and notes lock (or, all locked already, unlock); stored in board.json */
+  const lockTargets = (files = selected, notes = selectedNotes) => {
+    if (!board || (!files.length && !notes.length)) return;
+    const all = files.every((f) => board.boards[f]?.locked) && notes.every((id) => board.notes[id]?.locked);
+    const set = <T extends { locked?: boolean }>(o: T): T => {
+      const n = { ...o };
+      if (all) delete n.locked;
+      else n.locked = true;
+      return n;
+    };
+    update((b) => ({
+      ...b,
+      boards: { ...b.boards, ...Object.fromEntries(files.filter((f) => b.boards[f]).map((f) => [f, set(b.boards[f])])) },
+      notes: { ...b.notes, ...Object.fromEntries(notes.filter((id) => b.notes[id]).map((id) => [id, set(b.notes[id])])) },
+    }), all ? strings.history.unlock : strings.history.lock);
+  };
+  const copyPng = async (file: string, path?: string) => {
+    try {
+      const png = await api.blob("/api/screenshot", { file, path: path ?? "", inline: true });
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      toast({ tone: "ok", text: strings.toast.copiedPng });
+    } catch (e) {
+      const err = e as Error & { status?: number };
+      toast({ tone: "error", text: pngFailure(err.status, err.message) === "browser" ? strings.toast.pngNeedsBrowser : strings.toast.pngFailed(shortReason(err.message)) });
+    }
+  };
+  /** A board's own HTML, as the file has it (the canvas's injected probe left out) */
+  const copyBoardHtml = async (file: string) => {
+    const html = (await (await fetch(`/screens/${encodeURIComponent(file)}`)).text()).replace(/<script data-dc-probe[\s\S]*?<\/script>/, "");
+    await navigator.clipboard.writeText(html);
+    toast({ tone: "ok", text: strings.toast.copiedHtml });
+  };
+  /** ⌥⌘C / ⌥⌘V: the element's inline style, to paste onto other elements (each write changes only their style attribute) */
+  const copyProps = () => {
+    const sel = edit.state.selection;
+    const doc = editFile ? frames.current.get(editFile)?.contentDocument : null;
+    const el = sel && doc ? elementAt(doc, sel.path) : null;
+    if (!el) return;
+    try {
+      localStorage.setItem("design-canvas:props", el.getAttribute("style") ?? "");
+    } catch {
+      /* ignore */
+    }
+    toast({ tone: "ok", text: strings.toast.copiedProps });
+  };
+  const pasteProps = async () => {
+    let style: string | null = null;
+    try {
+      style = localStorage.getItem("design-canvas:props");
+    } catch {
+      /* ignore */
+    }
+    if (style == null || !editFile) return;
+    for (const p of edit.state.paths) {
+      const hash = await hashOf(editFile, p).catch(() => null);
+      if (hash) await doEdit({ op: "setStyleText", path: p, hash, text: style }, editFile);
+    }
+  };
+  /** ⇧H / ⇧V: mirror the element (a scale in its inline transform, toggled) */
+  const flip = (axis: "x" | "y") => {
+    const sel = edit.state.selection;
+    const doc = editFile ? frames.current.get(editFile)?.contentDocument : null;
+    const el = sel && doc ? (elementAt(doc, sel.path) as HTMLElement | null) : null;
+    if (!el) return;
+    const word = axis === "x" ? "scaleX(-1)" : "scaleY(-1)";
+    const cur = el.style.transform || "";
+    const next = cur.includes(word) ? cur.replace(word, "").trim() : `${cur} ${word}`.trim();
+    setElementStyle("transform", next);
+  };
+
   /* ---------- Context menus ---------- */
   const boardMenuItems = (file: string): MenuItem[] => {
     const files = selected.includes(file) ? selected : [file];
@@ -1455,6 +1526,9 @@ export function App() {
       { label: strings.menu.rename, shortcut: "F2", disabled: many, run: () => void renameBoard(file) },
       { label: strings.menu.renameFile, disabled: many, run: () => void renameFile(file) },
       { label: strings.menu.duplicate, shortcut: `${mod}D`, disabled: many, run: () => void duplicateBoard(file) },
+      { label: files.every((f) => board?.boards[f]?.locked) ? strings.menu.unlock : strings.menu.lock, shortcut: `${mod}L`, run: () => lockTargets(files, []) },
+      { label: strings.menu.copyPng, shortcut: `⇧${mod}C`, disabled: many || !!data?.missing.includes(file), run: () => void copyPng(file) },
+      { label: strings.menu.copyHtml, disabled: many, run: () => void copyBoardHtml(file) },
       { label: exportingPng.includes(file) ? strings.menu.exportingPng : strings.menu.exportPng, disabled: many || exportingPng.includes(file) || !!data?.missing.includes(file), run: () => void exportPng(file) },
       "sep",
       { label: strings.menu.front, shortcut: `${mod}]`, run: () => reorder(files, "front") },
@@ -1476,6 +1550,7 @@ export function App() {
         title: board.notes[t.id]?.kind === "title" ? strings.menu.title : strings.menu.note,
         items: [
           { label: strings.menu.duplicateInFront, shortcut: `${mod}D`, run: () => { const n = board.notes[t.id]; const id = newNoteId(); update((b) => ({ ...b, notes: { ...b.notes, [id]: { ...n, x: n.x + 40, y: n.y + 40 } } }), strings.history.duplicateNote); setSelectedNote(id); } },
+          { label: board.notes[t.id]?.locked ? strings.menu.unlock : strings.menu.lock, shortcut: `${mod}L`, run: () => lockTargets([], [t.id]) },
           "sep",
           { label: strings.menu.delete, shortcut: "⌫", danger: true, run: () => deleteNotes([t.id]) },
         ],
@@ -1516,6 +1591,11 @@ export function App() {
         { label: strings.menu.elementToAI, run: () => askAi(elementTarget(), () => openChat()) },
         { label: strings.menu.copy, shortcut: `${mod}C`, run: () => void copyElement() },
         { label: strings.menu.pasteAfter, shortcut: `${mod}V`, run: () => void pasteElement() },
+        { label: strings.menu.copyPng, shortcut: `⇧${mod}C`, run: () => void copyPng(editFile, path) },
+        { label: strings.menu.copyProps, shortcut: `⌥${mod}C`, run: copyProps },
+        { label: strings.menu.pasteProps, shortcut: `⌥${mod}V`, run: () => void pasteProps() },
+        { label: strings.menu.flipH, shortcut: "⇧H", run: () => flip("x") },
+        { label: strings.menu.flipV, shortcut: "⇧V", run: () => flip("y") },
         ...(el?.tagName === "IMG" ? [{ label: strings.menu.replaceImage, run: () => replaceImage(path, true) }] : []),
         { label: strings.menu.copyForAI, run: () => void navigator.clipboard.writeText(`${editFile} ${path} <${el?.tagName.toLowerCase()}> "${(el?.textContent ?? "").trim().slice(0, 60)}"`).then(() => toast({ tone: "ok", text: strings.toast.copied })) },
         "sep",
@@ -2131,6 +2211,12 @@ export function App() {
       const kids = parentEl ? Array.from(parentEl.children).filter((c) => !/^(SCRIPT|STYLE)$/.test(c.tagName)).map((c) => pathOf(c)).filter((x): x is string => x != null) : [];
       return run(() => kids.length && void edit.select(kids));
     }
+    if (cmd && k === "l" && (selected.length || selectedNotes.length)) return run(() => lockTargets());
+    if (cmd && e.altKey && e.code === "KeyC" && editFile && edit.state.selection) return run(copyProps);
+    if (cmd && e.altKey && e.code === "KeyV" && editFile && edit.state.paths.length) return run(() => void pasteProps());
+    if (cmd && e.shiftKey && k === "c" && editFile && edit.state.selection) return run(() => void copyPng(editFile, edit.state.selection!.path));
+    if (cmd && e.shiftKey && k === "c" && one && !editFile) return run(() => void copyPng(one));
+    if (!cmd && e.shiftKey && (k === "h" || k === "v") && editFile && edit.state.selection) return run(() => flip(k === "h" ? "x" : "y"));
     if (cmd && k === "c" && editFile && edit.state.selection) return run(() => void copyElement());
     if (cmd && k === "v" && editFile) return run(() => void pasteElement());
     if (cmd && k === "d" && editFile && edit.state.selection) {

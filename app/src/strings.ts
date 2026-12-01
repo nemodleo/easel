@@ -633,6 +633,9 @@ const en = {
 
   toast: {
     linkCopied: "Link copied",
+    copiedPng: "Copied as PNG",
+    copiedHtml: "Copied as HTML",
+    copiedProps: "Properties copied",
     saveFailed: (msg: string) => `Save failed: ${msg}`,
     undoRedoDone: (dir: "undo" | "redo", label: string) => `${dir === "undo" ? "Undo" : "Redo"}: ${label}`,
     nothingToUndo: "Nothing to undo",
@@ -679,6 +682,9 @@ const en = {
 
   /** Undo/redo history labels (shown in Undo/Redo tooltips and toasts) */
   history: {
+    lock: "Lock",
+    unlock: "Unlock",
+    flip: "Flip",
     renameGroup: "Rename group",
     pageFromGroup: "Page from group",
     boardOptions: "Board options",
@@ -737,6 +743,16 @@ const en = {
     playInPlace: "Play in place",
     stopPlay: "Stop Play",
     playFullScreen: "Play full screen",
+    /** Batch 8: lock, copy as, properties, flip */
+    lock: "Lock",
+    unlock: "Unlock",
+    copyPng: "Copy as PNG",
+    copyHtml: "Copy as HTML",
+    copyProps: "Copy properties",
+    pasteProps: "Paste properties",
+    flipH: "Flip horizontal",
+    flipV: "Flip vertical",
+    locked: "Locked",
     askReview: "Ask AI for a review",
     focusView: "Prototype view",
     askAI: "Ask AI",
@@ -1888,6 +1904,9 @@ const ko: Strings = {
 
   toast: {
     linkCopied: "링크를 복사했어요",
+    copiedPng: "PNG로 복사했어요",
+    copiedHtml: "HTML로 복사했어요",
+    copiedProps: "속성을 복사했어요",
     saveFailed: (msg: string) => `저장하지 못했어요: ${msg}`,
     undoRedoDone: (dir: "undo" | "redo", label: string) => `${dir === "undo" ? "실행 취소" : "다시 실행"}: ${label}`,
     nothingToUndo: "되돌릴 작업이 없어요",
@@ -1933,6 +1952,9 @@ const ko: Strings = {
   },
 
   history: {
+    lock: "잠금",
+    unlock: "잠금 해제",
+    flip: "뒤집기",
     renameGroup: "그룹 이름 바꾸기",
     pageFromGroup: "그룹으로 페이지 만들기",
     boardOptions: "보드 옵션",
@@ -1989,6 +2011,15 @@ const ko: Strings = {
     playInPlace: "제자리에서 재생",
     stopPlay: "재생 중지",
     playFullScreen: "전체 화면으로 재생",
+    lock: "잠금",
+    unlock: "잠금 해제",
+    copyPng: "PNG로 복사",
+    copyHtml: "HTML로 복사",
+    copyProps: "속성 복사",
+    pasteProps: "속성 붙여넣기",
+    flipH: "좌우 반전",
+    flipV: "상하 반전",
+    locked: "잠김",
     askReview: "AI에게 리뷰 요청",
     focusView: "프로토타입 보기",
     askAI: "AI",

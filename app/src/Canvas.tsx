@@ -252,9 +252,10 @@ export function Canvas(p: Props) {
       }
       return;
     }
-    const boards = p.visibleBoards.filter((f) => intersects(p.board.boards[f], r));
+    const boards = p.visibleBoards.filter((f) => !p.board.boards[f].locked && intersects(p.board.boards[f], r));
     // Notes size themselves in the DOM, so measure them on screen and map back to world coordinates
     const notes = p.visibleNotes.filter((id) => {
+      if (p.board.notes[id]?.locked) return false;
       const el = rootRef.current?.querySelector(`[data-note="${id}"]`);
       if (!el) return false;
       const b = el.getBoundingClientRect();
@@ -271,7 +272,7 @@ export function Canvas(p: Props) {
   const startGroupDrag = (e: RPointerEvent, file: string) => {
     const sel = p.selected.includes(file) ? p.selected : [file];
     const origins: Record<string, { x: number; y: number }> = {};
-    for (const f of sel) origins[f] = { x: p.board.boards[f].x, y: p.board.boards[f].y };
+    for (const f of sel) if (!p.board.boards[f].locked) origins[f] = { x: p.board.boards[f].x, y: p.board.boards[f].y };
     groupDrag.current = { sx: e.clientX, sy: e.clientY, origins, moved: false };
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
   };
@@ -740,6 +741,11 @@ const BoardView = memo(function BoardView(props: {
               {title}
             </span>
           )}
+          {b.locked && (
+            <span className="board-lock" role="img" aria-label={strings.menu.locked} title={strings.menu.locked}>
+              <Icon name="lock" size={14} />
+            </span>
+          )}
           {b.w * zoom >= 160 && title !== props.file && !(compact && fork) && <span className="board-file">{props.file}</span>}
           {compact && props.selected && (props.buttons || playBtn) && (
             <span className="board-btns pinned">
@@ -804,7 +810,7 @@ const BoardView = memo(function BoardView(props: {
         {props.playing && !props.actions && <div className="playing-badge" style={{ transform: `scale(${1 / Math.max(zoom, 0.25)})` }}>{strings.canvas.playing}</div>}
         {props.overlay}
       </div>
-      {props.single && (
+      {props.single && !b.locked && (
         <div
           className="board-resize"
           role="slider"
@@ -971,7 +977,7 @@ const NoteView = memo(function NoteView(props: { id: string; note: Note; zoom: n
         e.stopPropagation();
         if (e.shiftKey) h.selectNote(id, true);
         else if (!props.selected) h.selectNote(id, false);
-        drag.start(e, { x: n.x, y: n.y }, (d, done) => onMove({ x: Math.round(d.x), y: Math.round(d.y) }, done));
+        if (!n.locked) drag.start(e, { x: n.x, y: n.y }, (d, done) => onMove({ x: Math.round(d.x), y: Math.round(d.y) }, done));
       }}
       onPointerMove={drag.move}
       onPointerUp={drag.end}
@@ -1013,7 +1019,12 @@ const NoteView = memo(function NoteView(props: { id: string; note: Note; zoom: n
       >
         {n.text}
       </div>
-      {props.selected && props.zoom >= 0.2 && !editing && (
+      {n.locked && (
+        <span className="note-lock" role="img" aria-label={strings.menu.locked} title={strings.menu.locked} style={{ transform: `scale(${1 / Math.max(props.zoom, 0.25)})` }}>
+          <Icon name="lock" size={14} />
+        </span>
+      )}
+      {props.selected && props.zoom >= 0.2 && !editing && !n.locked && (
         <div
           className="note-resize"
           role="slider"

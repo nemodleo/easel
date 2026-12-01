@@ -77,6 +77,8 @@ def("link", () => p(`M7.5 11.5H5.5a3 3 0 0 1 0-6h2M10.5 5.5h2a3 3 0 0 1 0 6h-2`,
 def("chevronDown", () => p(`M5.5 7L9 10.5L12.5 7`));
 def("chevronRight", () => p(`M7 5.5L10.5 9L7 12.5`));
 def("chevronLeft", () => p(`M11 5.5L7.5 9L11 12.5`));
+/** locked: a padlock, the shackle over the body */
+def("lock", () => p(RECT(4, 8, 14, 16), `M6.5 8V5.5a2.5 2.5 0 0 1 5 0V8`));
 // element properties
 def("edit", () => p(`M3.5 14.5V11.5L11.5 3.5L14.5 6.5L6.5 14.5Z`, `M9.5 5.5L12.5 8.5`));
 def("radius", () => p(`M3.5 15V9.5a6 6 0 0 1 6-6H15`));

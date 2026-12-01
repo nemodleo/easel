@@ -1486,3 +1486,9 @@ button.danger { color: var(--warn); }
 .cmt-filters .cmt-resolved.on { background: var(--pressed); color: var(--text); font-weight: 600; }
 .oc-cmt-bar .c-more { width: 28px; height: 28px; margin-left: auto; color: var(--muted); }
 .oc.oc-cd .canvas-wrap:has(~ .oc-right.is-col .oc-col-title) .board-frame { cursor: crosshair; }
+
+/* Batch 8: a locked board or note shows a quiet padlock (after a board's title; at a note's corner) on hover and selection */
+.oc .board-lock { flex: none; display: inline-flex; color: var(--muted); opacity: 0; transition: opacity 80ms; }
+.oc .board:is(:hover, .selected, :focus-within) .board-lock { opacity: 1; }
+.note-lock { position: absolute; top: -20px; right: 0; display: inline-flex; color: var(--muted); opacity: 0; transform-origin: 100% 100%; pointer-events: none; }
+.note:is(:hover, .selected) .note-lock { opacity: 1; }
