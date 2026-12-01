@@ -1399,10 +1399,11 @@ button.danger { color: var(--warn); }
 /* ---------------------------------------------------------------- The right column (2026-12-01, batch 5a)
    Open, the right card becomes a column flush to the window's right edge, full height under the app bar, 335 wide, no radius. Its first
    row is the card's own row: the card's buttons stay exactly where they were (right 16, top 12), and the column's tabs (Properties,
-   Code, Tweaks) or the view's name (Comments, AI) take its left. Where the centred dock would reach under it the column stops 8px
-   above the context line (.is-short). One thing at a time */
+   Code, Tweaks) or the view's name (Comments, AI) take its left. The column always runs to the window's foot; where the centred dock
+   reaches over it, the dock floats above the column's foot and the contents end above it (.is-short). One thing at a time */
 .oc.oc-cd .oc-right.oc-right.is-col { top: 0; right: 0; height: auto; border-radius: 0; box-shadow: -1px 0 0 var(--line); transition: none; }
-.oc.oc-cd .oc-right.oc-right.is-col.is-short { box-shadow: -1px 0 0 var(--line), 0 1px 0 var(--line); }
+/* The dock and the context line float over the column's foot where they reach it (the column's contents end above them) */
+.oc.oc-cd .oc-dock { z-index: 22; }
 .oc.oc-cd .oc-right.oc-right.is-col .oc-rhead { flex: none; height: 36px; margin: 12px 0 4px; padding: 0 16px 0 8px; justify-content: flex-end; }
 .oc-col-head { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; }
 .oc.oc-cd .oc-col-tabs { height: 36px; padding: 0; gap: 2px; }
@@ -1455,6 +1456,38 @@ button.danger { color: var(--warn); }
 .oc-right .pp-v .switch.on { background: var(--select); }
 .oc-right .pp-v .switch.on::after { left: 14px; }
 .oc-right .pp-v:has(> .switch) { height: 28px; align-items: center; }
+
+/* Comments as a mode (batch 7): the composer dropped at a press, a thread beside its pin, the list's filters */
+.cmt-pop { position: fixed; z-index: 60; display: flex; flex-direction: column; gap: 8px; max-height: min(60vh, 480px); padding: 12px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); line-height: 16px; }
+.cmt-crumbs { margin: 0; font-size: 13px; line-height: 20px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmt-crumbs .cmt-sep { color: var(--muted); }
+.cmt-composer textarea { width: 100%; min-height: 72px; resize: vertical; padding: 8px; border: 0; border-radius: 8px; background: var(--panel-2); font-size: 13px; line-height: 20px; color: var(--text); outline: none; }
+.cmt-composer textarea:focus { box-shadow: 0 0 0 2px var(--select); }
+.cmt-bar { display: flex; align-items: center; gap: 4px; }
+.cmt-gap { flex: 1; }
+.cmt-bar .btn { height: 28px; padding: 0 10px; border: 0; border-radius: 8px; font-size: 13px; }
+.cmt-thread { padding: 0; overflow: hidden; }
+.cmt-thread .pp { display: flex; flex-direction: column; min-height: 0; }
+.cmt-thread .pp-scroll { overflow-y: auto; padding: 4px 12px 8px; }
+.cmt-thread .oc-cmt .pp-group-h { display: none; }
+.oc-right .cmt-filters, .cmt-pop .cmt-filters { display: flex; align-items: center; gap: 4px; }
+.cmt-filters .pp-seg { flex: 1; }
+.cmt-filters .cmt-resolved { height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; }
+.cmt-filters .cmt-resolved.on { background: var(--pressed); color: var(--text); font-weight: 600; }
+.oc-cmt-bar .c-more { width: 28px; height: 28px; margin-left: auto; color: var(--muted); }
+.oc.oc-cd .canvas-wrap:has(~ .oc-right.is-col .oc-col-title) .board-frame { cursor: crosshair; }
+
+/* Batch 8: a locked board or note shows a quiet padlock (after a board's title; at a note's corner) on hover and selection */
+.oc .board-lock { flex: none; display: inline-flex; color: var(--muted); opacity: 0; transition: opacity 80ms; }
+.oc .board:is(:hover, .selected, :focus-within) .board-lock { opacity: 1; }
+.note-lock { position: absolute; top: -20px; right: 0; display: inline-flex; color: var(--muted); opacity: 0; transform-origin: 100% 100%; pointer-events: none; }
+.note:is(:hover, .selected) .note-lock { opacity: 1; }
+
+/* Batch 9: a board's background (swatch and hex) and print rows, the same controls as the tweaks */
+.oc-right .board-opts .tw-color, .oc-right .pp-group .tw-color { display: grid; grid-template-columns: 28px 1fr; gap: 4px; min-width: 0; width: 100%; }
+.oc-right .pp-group .tw-color .sw-btn { position: relative; width: 28px; height: 28px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--sw-ring); cursor: pointer; overflow: hidden; }
+.oc-right .pp-group .tw-color .sw-btn input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.oc-right .pp-group .tw-hex { width: 100%; min-width: 0; height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background-color: var(--panel-2); color: var(--text); font: 13px var(--mono); }
 
 /* ---------------------------------------------------------------- Boards only: one frame, so nothing is on its way in or out */
 .entering, .toast, .menu.pop, .leaving { animation: none; }
