@@ -146,6 +146,16 @@ const en = {
     shortcuts: "Keyboard shortcuts",
     projectMenu: (title: string) => `${title}: project menu`,
     shareMenu: "Share…",
+    /** The play menu (batch 3): this page's boards, prototypes first */
+    playMenu: "Play",
+    protoHeading: "Prototypes",
+    staticHeading: "Static boards",
+    noBoards: "No boards",
+    /** The prototype view's cards: the board switcher, ← →, Fill / Fit */
+    protoBoard: (name: string) => `Board: ${name}. Switch board`,
+    protoBoards: "Boards",
+    prevBoard: "Previous board (←)",
+    nextBoard: "Next board (→)",
   },
 
   tabs: {
@@ -1349,6 +1359,14 @@ const ko: Strings = {
     shortcuts: "키보드 단축키",
     projectMenu: (title: string) => `${title}: 프로젝트 메뉴`,
     shareMenu: "공유…",
+    playMenu: "재생",
+    protoHeading: "프로토타입",
+    staticHeading: "정적 보드",
+    noBoards: "보드 없음",
+    protoBoard: (name: string) => `보드: ${name}. 다른 보드로`,
+    protoBoards: "보드",
+    prevBoard: "이전 보드 (←)",
+    nextBoard: "다음 보드 (→)",
   },
 
   tabs: {

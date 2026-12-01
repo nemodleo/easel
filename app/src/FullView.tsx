@@ -22,6 +22,8 @@ export function FullView(p: {
   /** After the name (batch 3: ← → between boards) */
   nav?: ReactNode;
   className?: string;
+  /** The prototype view: no bar of its own (the canvas's two cards stay over it and carry its controls) */
+  bare?: boolean;
 }) {
   const b = p.board.boards[p.file];
   const stage = useRef<HTMLDivElement>(null);
@@ -37,14 +39,16 @@ export function FullView(p: {
   }, []);
   // The view opens with focus on its back button, so Esc and Tab start here and not on the canvas behind
   const backRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => backRef.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    if (!p.bare) backRef.current?.focus({ preventScroll: true });
+  }, [p.bare]);
   if (!b) return null;
   const title = b.title ?? p.file;
   const pad = 24;
   const scale = Math.min(1, (box.w - pad * 2) / b.w, (box.h - pad * 2) / b.h);
   return (
-    <div className={`oc-full ${p.className ?? ""}`} role="dialog" aria-label={strings.full.aria(title)}>
-      <div className="oc-full-bar">
+    <div className={`oc-full ${p.bare ? "bare" : ""} ${p.className ?? ""}`} role="dialog" aria-label={strings.full.aria(title)}>
+      {!p.bare && <div className="oc-full-bar">
         <button ref={backRef} className="icon-btn oc-ib" aria-label={strings.full.back} title={strings.full.back} onClick={p.onClose}>
           <Icon name="chevronLeft" />
         </button>
@@ -63,7 +67,7 @@ export function FullView(p: {
             </button>
           ))}
         </div>
-      </div>
+      </div>}
       <div ref={stage} className={`oc-full-stage ${p.mode}`}>
         {p.mode === "fill" ? (
           <iframe key={`${p.file}-fill`} src={`/screens/${p.file}`} title={title} className="oc-full-fill" />

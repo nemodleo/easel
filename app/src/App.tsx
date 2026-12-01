@@ -21,7 +21,7 @@ import { Inspector, type Comment } from "./Inspector";
 import { busyIn, choiceGroup, ForkLinks, listDot, OccTags, shortTitle, UseButton, UseConfirm, writersOn, type Occupancy } from "./occupancy";
 import { Layers } from "./Layers";
 import { applyLive, createEcho, isPatched, shownHash, type EditResult } from "./livePatch";
-import { BoardActions, BoardOptions, FocusView, LeftPanel, MinimapOf } from "./panels";
+import { BoardActions, BoardOptions, LeftPanel, MinimapOf } from "./panels";
 import { Play } from "./Play";
 import { pKey } from "./playKey";
 import { pngFailure, pngName, shortReason } from "./exportPng";
@@ -1288,6 +1288,60 @@ export function App() {
     if (fullFile) setSelected([fullFile]);
     setFullFile(null);
   };
+  /** The prototype view's boards: every page in order, each page's boards in the canvas's order (← → walk them) */
+  const protoList = useMemo(() => {
+    if (!board) return [] as { page: string | null; files: string[] }[];
+    const ids = pages.length ? pages.map((p) => p.id) : [null];
+    return ids.map((id) => ({ page: id, files: board.order.filter((f) => board.boards[f] && (id === null || (board.boards[f].page ?? pages[0]?.id) === id)) }));
+  }, [board, pages]);
+  const openProto = (f: string) => {
+    restRight();
+    setFullFile(null);
+    setFocusFile(f);
+  };
+  /** Back to the canvas: the board selected, the canvas where it was */
+  const closeProto = () => {
+    if (focusFile) setSelected([focusFile]);
+    setFocusFile(null);
+  };
+  const stepProto = (d: number) => {
+    const flat = protoList.flatMap((g) => g.files);
+    const i = flat.indexOf(focusFile ?? "");
+    const n = flat[i + d];
+    if (n) setFocusFile(n);
+  };
+  /** The board switcher in the prototype view's top-left card: every board, grouped by page */
+  const protoBoardsMenu = (at: { clientX: number; clientY: number }) =>
+    setMenu({
+      x: at.clientX,
+      y: at.clientY,
+      title: strings.toolbar.protoBoards,
+      className: "proto-menu",
+      items: protoList.flatMap((g) => [
+        ...(pages.length > 1 ? [{ label: pages.find((p) => p.id === g.page)?.name ?? "", heading: true, run: () => {} }] : []),
+        ...g.files.map((f) => ({ label: board!.boards[f].title ?? f, tip: f, check: f === focusFile, run: () => setFocusFile(f) })),
+      ]),
+    });
+  /** ▷ in the top-right card: this page's prototypes (boards marked playable), then its static boards; a choice opens it in the
+   *  prototype view */
+  const playMenu = (at: { clientX: number; clientY: number }) => {
+    const protos = visibleBoards.filter((f) => board!.boards[f]?.is_interactive);
+    const statics = visibleBoards.filter((f) => !board!.boards[f]?.is_interactive);
+    const row = (f: string) => ({ label: board!.boards[f].title ?? f, tip: f, check: focusFile ? f === focusFile : undefined, run: () => openProto(f) });
+    setMenu({
+      x: at.clientX,
+      y: at.clientY,
+      right: true,
+      className: "play-menu oc-menu",
+      title: strings.toolbar.playMenu,
+      items: [
+        ...(protos.length ? [{ label: strings.toolbar.protoHeading, heading: true, run: () => {} }, ...protos.map(row)] : []),
+        ...(protos.length && statics.length ? ["sep" as const] : []),
+        ...(statics.length ? [{ label: strings.toolbar.staticHeading, heading: true, run: () => {} }, ...statics.map(row)] : []),
+        ...(!visibleBoards.length ? [{ label: strings.toolbar.noBoards, disabled: true, run: () => {} }] : []),
+      ],
+    });
+  };
   /** A board label's own controls (Canvas onBoardAction) */
   const boardAction = (f: string, a: BoardAction, at: { clientX: number; clientY: number }) => {
     if (a === "export") return void exportPng(f);
@@ -1325,7 +1379,7 @@ export function App() {
       { label: inlinePlay === file ? strings.menu.stopPlay : strings.menu.playInPlace, shortcut: "P", disabled: many, run: () => (inlinePlay === file ? stopInline() : setInlinePlay(file)) },
       { label: strings.menu.playFullScreen, disabled: many, run: () => setPlayFile(file) },
       { label: strings.menu.askReview, run: () => askAi(boardTarget(file, "review", strings.prompts.review, files), () => openChat(strings.prompts.review, files)) },
-      { label: strings.menu.focusView, shortcut: "F", disabled: many, run: () => setFocusFile(file) },
+      { label: strings.menu.focusView, shortcut: "F", disabled: many, run: () => openProto(file) },
       { label: strings.menu.askAI, aria: strings.menu.askAIAria, shortcut: `${mod}J`, run: () => askAi(boardTarget(file, "board", undefined, files), () => openChat(undefined, files)) },
       ...(errors[file] || data?.missing.includes(file) ? [{ label: strings.menu.askFixErrors, run: () => askFix([file]) }] : []),
       { label: strings.menu.goToBoard, shortcut: "⇧2", run: () => goTo(files) },
@@ -1954,7 +2008,17 @@ export function App() {
   /* ---------- Shortcuts ---------- */
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = (e: KeyboardEvent) => {
-    if (!board || ask.state || focusFile || playFile) return;
+    if (!board || ask.state || playFile) return;
+    // The prototype view: ← → between boards, Esc back to the canvas where it was; the canvas's keys wait
+    if (focusFile) {
+      if (isTyping(e) || menu || document.activeElement?.closest(".menu")) return;
+      if (e.key === "Escape" || e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        if (e.key === "Escape") closeProto();
+        else stepProto(e.key === "ArrowLeft" ? -1 : 1);
+      }
+      return;
+    }
     // The full window: Esc goes back to the canvas with the board selected; the canvas's keys wait
     if (fullFile) {
       if (e.key === "Escape" && !isTyping(e)) {
@@ -2091,7 +2155,7 @@ export function App() {
       return run(() => nudge(e.key === "ArrowLeft" ? -d : e.key === "ArrowRight" ? d : 0, e.key === "ArrowUp" ? -d : e.key === "ArrowDown" ? d : 0));
     }
     if (e.key === "F2" && one) return run(() => void renameBoard(one));
-    if (k === "f" && one) return run(() => setFocusFile(one));
+    if (k === "f" && one) return run(() => openProto(one));
     if (k === "m") return run(toggleMinimap);
     const t = TOOLS.find((x) => x.key.toLowerCase() === k);
     if (t) return run(() => setTool(t.id));
@@ -2287,9 +2351,6 @@ export function App() {
     setCmtAll(true);
     setRightOpen(true);
   };
-  /** ▷: plays the selected board full screen, else the first board on the page that plays (is_interactive), else the first board.
-   * Batch 3 turns this into the play menu (prototypes and static boards of the page) */
-  const playTarget = one ?? visibleBoards.find((f) => board.boards[f]?.is_interactive) ?? visibleBoards[0] ?? null;
   /** The view toggle: Prototype is the Focus view for now (one board at a time); batch 3 brings the full prototype view */
   const prototypeOf = editFile ?? one ?? visibleBoards[0] ?? null;
   /** Easel's own chat (not the host-mode request list): a conversation, so it keeps the card's full height and stays through pans */
@@ -2344,17 +2405,43 @@ export function App() {
   const paneMap = mapFits && minimapOpen && rects.length > 0 && (!leftOpen || !pane) && !sheet;
   /** The left card ends under its last row; a long list scrolls inside, above the context line (or the map, wider) */
   const leftMax = Math.max(barH, win.h - inset - (paneMap && !pane ? inset + MAP_H + 8 : overBand));
-  const leftCls = `oc-card oc-left ${leftOpen ? "" : "is-collapsed"} ${leftOpen && leftTab !== "boards" ? "is-tall" : ""}`;
+  /** The prototype view keeps the top-left card as its bar: the left panel stays folded under it (and comes back after) */
+  const leftShown = leftOpen && !focusFile;
+  const leftCls = `oc-card oc-left ${leftShown ? "" : "is-collapsed"} ${leftShown && leftTab !== "boards" ? "is-tall" : ""}`;
   /** Room for the resting left card beside the resting inspector (both are headers along the top): under about 420 the two would meet */
   const leftRoom = !leftOpen && restRightW > 0 ? Math.min(240, win.w - inset * 2 - 8 - restRightW) : 240;
   const leftHeader = (
     <>
-      {/* The top-left card: the left panel's button, the page (its count when there are several) ⌄, the view toggle. It stays 36 tall
-          and in place when the panel opens under it */}
+      {/* The top-left card: the left panel's button, the view toggle, then the page (its count when there are several) ⌄, which the
+          prototype view turns into its board switcher. The part that changes width comes last, so the toggle never moves. It stays
+          36 tall and in place when the panel opens under it */}
       <div className="oc-head">
-        <button className={`icon-btn oc-ib ${leftOpen ? "on" : ""}`} aria-label={strings.toolbar.boardsPanel} aria-pressed={leftOpen} title={strings.toolbar.boardsPanel} onClick={() => setLeftOpen((v) => !v)}>
+        <button className={`icon-btn oc-ib ${leftShown ? "on" : ""}`} aria-label={strings.toolbar.boardsPanel} aria-pressed={leftShown} title={strings.toolbar.boardsPanel} disabled={!!focusFile} onClick={() => setLeftOpen((v) => !v)}>
           <Icon name="panel" />
         </button>
+        <div className="oc-views" role="radiogroup" aria-label={strings.toolbar.viewToggle}>
+          <button role="radio" aria-checked={!focusFile} className={`icon-btn oc-vb ${!focusFile ? "on" : ""}`} aria-label={strings.toolbar.viewCanvas} title={strings.toolbar.viewCanvas} onClick={() => focusFile && closeProto()}>
+            <Icon name="canvas" />
+          </button>
+          <button role="radio" aria-checked={!!focusFile} className={`icon-btn oc-vb ${focusFile ? "on" : ""}`} aria-label={strings.toolbar.viewPrototype} title={strings.toolbar.viewPrototypeTitle} disabled={!prototypeOf} onClick={() => !focusFile && prototypeOf && openProto(prototypeOf)}>
+            <Icon name="focus" />
+          </button>
+        </div>
+        {focusFile && board.boards[focusFile] ? (
+          <button
+            className="oc-page oc-proto-board"
+            title={`${board.boards[focusFile].title ?? focusFile} · ${focusFile}`}
+            aria-haspopup="menu"
+            aria-label={strings.toolbar.protoBoard(board.boards[focusFile].title ?? focusFile)}
+            onClick={(e) => {
+              const r = e.currentTarget.closest(".oc-head")!.getBoundingClientRect();
+              protoBoardsMenu({ clientX: r.left, clientY: r.bottom + 8 });
+            }}
+          >
+            <span className="oc-page-name">{board.boards[focusFile].title ?? focusFile}</span>
+            <Icon name="chevronDown" size={16} />
+          </button>
+        ) : (
         <button
           className="oc-page"
           title={pages.find((p) => p.id === currentPage)?.name ?? strings.boardList.mainPage}
@@ -2369,14 +2456,7 @@ export function App() {
           <span className="oc-page-name">{pages.find((p) => p.id === currentPage)?.name ?? strings.boardList.mainPage}</span>
           <Icon name="chevronDown" size={16} />
         </button>
-        <div className="oc-views" role="radiogroup" aria-label={strings.toolbar.viewToggle}>
-          <button role="radio" aria-checked={!focusFile} className={`icon-btn oc-vb ${!focusFile ? "on" : ""}`} aria-label={strings.toolbar.viewCanvas} title={strings.toolbar.viewCanvas} onClick={() => focusFile && (setSelected([focusFile]), setFocusFile(null))}>
-            <Icon name="canvas" />
-          </button>
-          <button role="radio" aria-checked={!!focusFile} className={`icon-btn oc-vb ${focusFile ? "on" : ""}`} aria-label={strings.toolbar.viewPrototype} title={strings.toolbar.viewPrototypeTitle} disabled={!prototypeOf} onClick={() => !focusFile && prototypeOf && setFocusFile(prototypeOf)}>
-            <Icon name="focus" />
-          </button>
-        </div>
+        )}
       </div>
       {(erroredFiles.length > 0 || error) && (
         <div className="oc-status">
@@ -2388,7 +2468,7 @@ export function App() {
           {error && <span className="warn">{error}</span>}
         </div>
       )}
-      {leftOpen && leftTabs}
+      {leftShown && leftTabs}
     </>
   );
   // The element toolbar takes the context line when exactly one element is selected (and it is not being typed in or played)
@@ -2470,17 +2550,17 @@ export function App() {
       </header>
     )}
     <div className={`app oc oc-cd ${narrow ? "oc-n" : ""} ${pane ? "oc-pane" : ""} ${win.w <= 760 ? "narrow" : ""} ${phone ? "oc-phone" : ""} ${clean ? "oc-clean" : ""} ${focusFile ? "is-proto" : ""} ${inlinePlay ? "is-playing" : ""}`}>
-      {leftOpen && leftTab === "tokens" ? (
+      {leftShown && leftTab === "tokens" ? (
         <aside ref={setLeftEl} className={leftCls} style={{ maxHeight: leftMax }} aria-label={strings.app.tokensAside}>
           {leftHeader}
           {tokens ? <TokenPanel tokens={tokens} onSave={(t, label) => void saveTokens(t, label)} /> : <p className="oc-empty">{strings.app.loading}</p>}
         </aside>
-      ) : leftOpen && leftTab === "assets" ? (
+      ) : leftShown && leftTab === "assets" ? (
         <aside ref={setLeftEl} className={leftCls} style={{ maxHeight: leftMax }} aria-label={strings.app.assetsAside}>
           {leftHeader}
           <AssetGrid version={assetsVersion} onError={(m) => toast({ tone: "error", text: m })} onUploaded={(a) => toast({ tone: "ok", text: strings.toast.uploaded(a.map((x) => x.name).join(", ")) })} />
         </aside>
-      ) : !leftOpen ? (
+      ) : !leftShown ? (
         <aside ref={setLeftEl} className={leftCls} style={leftRoom < 240 ? { maxWidth: leftRoom } : undefined} aria-label={strings.boardList.aria}>
           {leftHeader}
         </aside>
@@ -2821,13 +2901,44 @@ export function App() {
         >
           {/* The top-right card: ▷, the panel toggle, the zoom percent ⌄. 36 tall, right-aligned, in place when the panel opens under it */}
           <div className="oc-rhead" ref={rheadRef}>
-            <button className="icon-btn oc-ib oc-play" aria-label={strings.toolbar.play} title={strings.toolbar.playTitle} disabled={!playTarget} onClick={() => playTarget && setPlayFile(playTarget)}>
+            <button
+              className={`icon-btn oc-ib oc-play ${menu?.className?.startsWith("play-menu") ? "on" : ""}`}
+              aria-label={strings.toolbar.playMenu}
+              aria-haspopup="menu"
+              aria-expanded={!!menu?.className?.startsWith("play-menu")}
+              title={strings.toolbar.playMenu}
+              disabled={!visibleBoards.length}
+              onClick={(e) => {
+                const r = e.currentTarget.closest(".oc-rhead")!.getBoundingClientRect();
+                playMenu({ clientX: r.right, clientY: r.bottom + 8 });
+              }}
+            >
               <Icon name="play" />
             </button>
+            {focusFile ? (
+              <>
+                <button className="icon-btn oc-ib oc-prev" aria-label={strings.toolbar.prevBoard} title={strings.toolbar.prevBoard} disabled={protoList.flatMap((g) => g.files)[0] === focusFile} onClick={() => stepProto(-1)}>
+                  <Icon name="chevronLeft" />
+                </button>
+                <button className="icon-btn oc-ib oc-next" aria-label={strings.toolbar.nextBoard} title={strings.toolbar.nextBoard} disabled={protoList.flatMap((g) => g.files).slice(-1)[0] === focusFile} onClick={() => stepProto(1)}>
+                  <Icon name="chevronRight" />
+                </button>
+                <div className="oc-seg oc-full-mode" role="radiogroup" aria-label={strings.full.mode}>
+                  {(["fill", "fit"] as const).map((m) => (
+                    <button key={m} role="radio" aria-checked={fullMode === m} className={fullMode === m ? "on" : ""} title={m === "fill" ? strings.full.fillTitle : strings.full.fitTitle} onClick={() => setFullMode(m)}>
+                      {m === "fill" ? strings.full.fill : strings.full.fit}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+            <>
             <button className={`icon-btn oc-ib oc-ptoggle ${!rest ? "on" : ""}`} aria-label={strings.toolbar.panelToggle} aria-pressed={!rest} title={strings.toolbar.panelToggleTitle(mod)} onClick={togglePanel}>
               <Icon name="panelRight" />
             </button>
             <ZoomButtonOf store={viewStore} expanded={!!menu?.className?.startsWith("zoom")} onOpen={(e) => { const r = e.currentTarget.getBoundingClientRect(); zoomMenu({ clientX: r.right, clientY: r.bottom + 8 }); }} />
+            </>
+            )}
           </div>
           {!rest && (
             <div className="oc-tabs" role="tablist" aria-label={strings.tabs.right} ref={rightTabsRef}>
@@ -2960,7 +3071,7 @@ export function App() {
           }
           footer={
             !editFile && one && board.boards[one] ? (
-              <BoardActions onFocus={() => setFocusFile(one)} onDuplicate={() => void duplicateBoard(one)} onFront={() => reorder([one], "front")} onBack={() => reorder([one], "back")} onDelete={() => void deleteBoards([one])} />
+              <BoardActions onFocus={() => openProto(one)} onDuplicate={() => void duplicateBoard(one)} onFront={() => reorder([one], "front")} onBack={() => reorder([one], "back")} onDelete={() => void deleteBoards([one])} />
             ) : undefined
           }
         >
@@ -3143,15 +3254,7 @@ export function App() {
         <FullView board={board} file={fullFile} mode={fullMode} onMode={setFullMode} onClose={closeFull} onExport={() => void exportPng(fullFile)} />
       )}
       {focusFile && board.boards[focusFile] && (
-        <FocusView
-          board={board}
-          file={focusFile}
-          onClose={() => {
-            setSelected([focusFile]);
-            setFocusFile(null);
-          }}
-          onNav={setFocusFile}
-        />
+        <FullView bare className="is-proto" board={board} file={focusFile} mode={fullMode} onMode={setFullMode} onClose={closeProto} />
       )}
       <AssetPicker open={!!picker} version={assetsVersion} onClose={() => setPicker(null)} onPick={(a) => picker?.(a)} onError={(m) => toast({ tone: "error", text: m })} />
       {clean && (
