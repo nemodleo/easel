@@ -65,11 +65,18 @@ def("comment", () => p(`M2.5 3.5H15.5V12.5H7.5L4.5 15.5V12.5H2.5Z`));
 def("undo", () => p(HEAD(3.5, 6.5, "l"), `M3.5 6.5H11a3.5 3.5 0 0 1 0 7H7.5`));
 def("redo", () => p(HEAD(14.5, 6.5, "r"), `M14.5 6.5H7a3.5 3.5 0 0 0 0 7h3.5`));
 def("share", () => p(V(8, 3, 12), HEAD(8.5, 2.5, "u"), `M3.5 9.5V15.5H13.5V9.5`));
+/** export (download): Share's tray with the arrow coming in */
+def("download", () => p(V(8, 2.5, 11.5), HEAD(8.5, 11.5, "d"), `M3.5 9.5V15.5H13.5V9.5`));
+/** open in full window: two corner arrows pulling apart */
+def("expand", () => (use("head"), p(`M10.5 2.5H15.5V7.5`, `M15.5 2.5L10.5 7.5`, `M7.5 15.5H2.5V10.5`, `M2.5 15.5L7.5 10.5`)));
+/** adjustable values (tweaks): two sliders, each a track with its knob */
+def("sliders", () => p(H(2, 10, 5), H(13, 16, 5), RECT(10, 3, 13, 8), H(2, 5, 12), H(8, 16, 12), RECT(5, 10, 8, 15)));
 def("restore", () => p(`M10.5 4.5A5 5 0 1 1 5.5 9.5V7.5`, HEAD(5.5, 7.5, "u")));
 def("parent", () => p(`M13.5 14.5H7.5V3`, HEAD(7.5, 2.5, "u")));
 def("link", () => p(`M7.5 11.5H5.5a3 3 0 0 1 0-6h2M10.5 5.5h2a3 3 0 0 1 0 6h-2`, H(6, 12, 8)));
 def("chevronDown", () => p(`M5.5 7L9 10.5L12.5 7`));
 def("chevronRight", () => p(`M7 5.5L10.5 9L7 12.5`));
+def("chevronLeft", () => p(`M11 5.5L7.5 9L11 12.5`));
 // element properties
 def("edit", () => p(`M3.5 14.5V11.5L11.5 3.5L14.5 6.5L6.5 14.5Z`, `M9.5 5.5L12.5 8.5`));
 def("radius", () => p(`M3.5 15V9.5a6 6 0 0 1 6-6H15`));
