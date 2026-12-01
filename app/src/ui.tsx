@@ -103,6 +103,8 @@ export type MenuItem =
       /** Full text when the label may be cut short (a page name) */
       tip?: string;
       run: () => void;
+      /** A heading between groups of rows (the play menu's Prototypes / Static boards): not a row, never focused */
+      heading?: boolean;
       /** A ⋯ at the row's end (→ from the keyboard): that item's own menu, opened in place of this one */
       more?: { label: string; open: (at: { clientX: number; clientY: number }) => void };
     }
@@ -152,7 +154,7 @@ export function ContextMenu({ menu, onClose, head }: { menu: MenuState; onClose:
   }, [menu, onClose]);
   if (!menu) return null;
   const items = menu.items;
-  const enabled = items.map((it, i) => (it !== "sep" && !it.disabled ? i : -1)).filter((i) => i >= 0);
+  const enabled = items.map((it, i) => (it !== "sep" && !it.disabled && !it.heading ? i : -1)).filter((i) => i >= 0);
   return (
     <div
       ref={ref}
@@ -162,6 +164,8 @@ export function ContextMenu({ menu, onClose, head }: { menu: MenuState; onClose:
       aria-label={menu.title ?? strings.dialog.menu}
       style={{ left: pos.x, top: pos.y }}
       onKeyDown={(e) => {
+        // The menu's own keys stay in the menu (Esc does not also leave the prototype view, arrows do not also nudge a board)
+        if (["Escape", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Enter"].includes(e.key)) e.stopPropagation();
         if (e.key === "Escape") onClose();
         else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
           e.preventDefault();
@@ -191,6 +195,10 @@ export function ContextMenu({ menu, onClose, head }: { menu: MenuState; onClose:
       {items.map((it, i) =>
         it === "sep" ? (
           <div key={i} className="menu-sep" role="separator" />
+        ) : it.heading ? (
+          <div key={i} className="menu-title menu-heading" role="presentation">
+            {it.label}
+          </div>
         ) : it.more ? (
           <div key={i} className={`menu-row ${active === i ? "active" : ""}`} role="none">
             <MenuButton it={it} icons={!!menu.icons} active={active === i} onHover={() => setActive(i)} onClose={onClose} />
