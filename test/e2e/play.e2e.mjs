@@ -28,7 +28,7 @@ test("an un-flagged board plays via P and the context menu; board.json is untouc
   await openBoard(page, url, F);
   await page.keyboard.press("p");
   await page.locator(`.board.playing[data-file="${F}"]`).waitFor();
-  await page.locator(".playing-badge").waitFor();
+  await page.locator(`.board[data-file="${F}"] .board-play.pressed`).waitFor();
   assert.equal(await page.locator(".canvas.tool-pen").count(), 0, "P did not pick the pen");
   await page.keyboard.press("Escape");
   await page.locator(".board.playing").waitFor({ state: "detached" });
@@ -117,7 +117,7 @@ async function openBoardNoWait(page, file) {
   await wait(600);
 }
 
-test("the label's ▶ shows on a selected un-flagged board, plays it, turns into Stop, and never writes board.json", async () => {
+test("the label's ▶ shows on a selected un-flagged board, plays it from its menu, turns into Edit, and never writes board.json", async () => {
   const { page, url } = env;
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto(url);
@@ -146,9 +146,11 @@ test("the label's ▶ shows on a selected un-flagged board, plays it, turns into
   await wait(300);
   assert.equal(await shown(), true, "visible once selected");
   assert.equal(await play.getAttribute("title"), "Play (P)");
+  // In the editor ▶ opens the play menu (in place, full screen); playing, it reads Edit and stops the board
   await play.click();
+  await page.getByRole("menuitem", { name: /Play in place/ }).click();
   await page.locator(`.board.playing[data-file="${F}"]`).waitFor();
-  assert.equal(await play.getAttribute("aria-label"), "Stop Play");
+  assert.equal(await play.getAttribute("aria-label"), "Edit");
   await play.click();
   await page.locator(".board.playing").waitFor({ state: "detached" });
   await wait(800);

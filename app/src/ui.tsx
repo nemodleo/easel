@@ -343,6 +343,14 @@ export function useDialog() {
 
 /* ---------------- Collapsible section (inspector) ---------------- */
 const openKey = (id: string) => `design-canvas:open:${id}`;
+/** Opens (or closes) a Collapsible before it mounts: the label's adjustable values open their section in the panel */
+export function setCollapsibleOpen(id: string, open: boolean) {
+  try {
+    localStorage.setItem(openKey(id), open ? "1" : "0");
+  } catch {
+    /* ignore */
+  }
+}
 /** A fold in the inspector, closed by default and remembered per section. `row`: a row of a group (label, count, chevron at the right:
  * Token check, Accessibility); `head` (default): a group of its own whose head is the toggle (chevron, title, count: Layout guides, More (CSS)) */
 export function Collapsible({ id, title, count, defaultOpen = false, right, variant = "head", children }: { id: string; title: string; count?: number | string; defaultOpen?: boolean; right?: ReactNode; variant?: "head" | "row"; children: ReactNode }) {
@@ -384,7 +392,7 @@ export function Collapsible({ id, title, count, defaultOpen = false, right, vari
       </div>
     );
   return (
-    <section className={`pp-group collapsible ${open ? "open" : ""}`}>
+    <section className={`pp-group collapsible ${open ? "open" : ""}`} data-collapsible={id}>
       <div className="collapsible-head">
         <button className="pp-fold-h" aria-expanded={open} aria-controls={`sec-${id}`} onClick={toggle}>
           <Icon name="chevronRight" size={14} className="chev" />

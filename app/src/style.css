@@ -1372,3 +1372,27 @@ button.danger { color: var(--warn); }
 /* Prototype (the Focus view for now): under the app bar, the top-left card above it so the view toggle stays at hand */
 .oc.oc-cd .focus { top: 40px; padding-top: 48px; }
 .oc.oc-cd.is-proto .oc-left { z-index: 101; }
+
+/* ---------------------------------------------------------------- Board label controls (2026-12-01, batch 2)
+   At rest the label is its title (the ▷ of a board marked playable stays). On hover, selection or keyboard focus: ↓ export, ⤢ full
+   window, the adjustable values when the board declares them, and ▷ Play as a word where the label has room; ▷ opens the play menu.
+   While the board plays in place ▷ reads Edit, in ink, and the dock steps away */
+.oc .board:focus-within .board-btns, .oc .board:focus-within .board-file { opacity: 1; }
+.oc .board-btns .icon-btn.board-play.pill { width: auto; gap: 4px; padding: 0 8px 0 5px; }
+.oc .board-btns .board-play .pill-label { font-size: 13px; line-height: 16px; font-weight: 500; }
+.oc .board-btns .icon-btn.board-play.pill.pressed { padding: 0 8px; background: var(--text); color: var(--panel); }
+.oc.oc-cd.is-playing .oc-dock { visibility: hidden; }
+
+/* One board in a full window: under the app bar, a flat bar (← name … ↓ Fill Fit) over the board on the canvas grey */
+.oc-full { position: absolute; z-index: 90; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+.oc-full-bar { flex: none; height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 8px; background: var(--panel); box-shadow: inset 0 -1px 0 var(--line); line-height: 16px; }
+.oc-full-bar .oc-ib { flex: none; color: var(--text); }
+.oc-full-name { min-width: 0; padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-full-gap { flex: 1; }
+.oc-full-mode { flex: none; display: flex; gap: 2px; }
+.oc-full-mode button { height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 400; white-space: nowrap; }
+.oc-full-mode button.on, .oc-full-mode button.on:hover:not(:disabled) { background: var(--pressed); color: var(--text); font-weight: 600; }
+.oc-full-stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.oc-full-fill { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+.oc-full-frame { flex: none; overflow: hidden; background: #fff; box-shadow: var(--float); }
+.oc-full-frame iframe { display: block; border: 0; }

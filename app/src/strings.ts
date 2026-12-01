@@ -230,6 +230,17 @@ const en = {
     deleteTitleKey: "Delete (⌫)",
   },
 
+  /** One board filling the area under the app bar (the label's ⤢; batch 3's prototype view builds on it) */
+  full: {
+    aria: (name: string) => `${name}, full window`,
+    back: "Back to the canvas (Esc)",
+    fill: "Fill",
+    fillTitle: "Fill the window",
+    fit: "Fit",
+    fitTitle: "The board's own size, scaled down to fit",
+    mode: "Size",
+  },
+
   focus: {
     aria: (name: string) => `${name} focus view`,
     prev: "Previous board",
@@ -325,6 +336,12 @@ const en = {
     playTitle: "Play (P)",
     stopPlay: "Stop Play",
     stopPlayTitle: "Stop Play (P or Esc)",
+    /** The label's controls (2026-12-01) */
+    playShort: "Play",
+    edit: "Edit",
+    exportBoard: "Export this board (PNG)",
+    fullWindow: "Open in full window",
+    tweaks: "This board's adjustable values",
     boardSize: "Board size",
     titleMaxWidth: "Max width",
     stickySize: "Sticky note size",
@@ -1416,6 +1433,16 @@ const ko: Strings = {
     deleteTitleKey: "삭제 (⌫)",
   },
 
+  full: {
+    aria: (name: string) => `${name} 전체 창`,
+    back: "캔버스로 (Esc)",
+    fill: "채우기",
+    fillTitle: "창 채우기",
+    fit: "맞추기",
+    fitTitle: "보드 원래 크기로, 창에 맞게 축소",
+    mode: "크기",
+  },
+
   focus: {
     aria: (name: string) => `${name} 포커스 보기`,
     prev: "이전 보드",
@@ -1508,6 +1535,11 @@ const ko: Strings = {
     playTitle: "재생 (P)",
     stopPlay: "재생 중지",
     stopPlayTitle: "재생 중지 (P 또는 Esc)",
+    playShort: "재생",
+    edit: "편집",
+    exportBoard: "이 보드 내보내기 (PNG)",
+    fullWindow: "전체 창으로 열기",
+    tweaks: "이 보드의 조정 값",
     boardSize: "보드 크기",
     titleMaxWidth: "최대 너비",
     stickySize: "스티키 노트 크기",

@@ -64,6 +64,11 @@ type Props = {
   onMoveNote: (id: string, patch: Partial<Note>, done: boolean) => void;
   onDeleteNote: (id: string) => void;
   onPlay: (f: string) => void;
+  /** The board label's own controls (2026-12-01): export the board, open it in a full window, its adjustable values, the play menu.
+   * Without it (the view-only copy) the label keeps its ▶ alone */
+  onBoardAction?: (f: string, action: BoardAction, at: { clientX: number; clientY: number }) => void;
+  /** The board declares adjustable values (its label then offers them) */
+  hasTweaks?: (f: string) => boolean;
   /** A click on a live board (select tool): select the element under the pointer. add: Shift-click on the board already in element selection; double: edit its text */
   onPickElement?: (f: string, at: { clientX: number; clientY: number }, how: { add: boolean; double: boolean }) => void;
   /** Pointer over a live board with no button down (hover outline); null when it leaves */
@@ -453,6 +458,7 @@ export function Canvas(p: Props) {
       contextFrame: (e, f, live) => l().picking && live && !!l().p.onElementContext?.(f, e),
       resize: (f, patch, done) => l().p.onMoveBoards({ [f]: patch }, done),
       play: (f) => l().p.onPlay(f),
+      action: (f, a, at) => l().p.onBoardAction?.(f, a, at),
       rename: (f) => l().p.onRename(f),
       context: (f, e) => l().p.onContext({ type: "board", file: f }, e),
       iframeRef: (f, el) => l().p.iframeRef?.(f, el),
@@ -549,6 +555,8 @@ export function Canvas(p: Props) {
               buttons={p.readOnly ? null : p.renderBoardButtons?.(f, view.zoom < COMPACT_LABEL_ZOOM && forkScene.has(f))}
               ring={p.boardRing?.(f) ?? null}
               pick={p.frameInfo?.(f) ?? null}
+              actions={!p.readOnly && !!p.onBoardAction}
+              tweaks={!!p.hasTweaks?.(f)}
             />
           );
         })}
@@ -571,6 +579,8 @@ export function Canvas(p: Props) {
   );
 }
 
+export type BoardAction = "export" | "expand" | "tweaks" | "playMenu";
+
 /** What boards and notes call back with; one object for the canvas's lifetime */
 type ItemHandlers = {
   press: (e: RPointerEvent, f: string, from: "frame" | "label", live: boolean) => void;
@@ -582,6 +592,8 @@ type ItemHandlers = {
   contextFrame: (e: RMouseEvent, f: string, live: boolean) => boolean;
   resize: (f: string, patch: Partial<BoardItem>, done: boolean) => void;
   play: (f: string) => void;
+  /** A label control; false when the canvas has none (the view-only copy) */
+  action: ((f: string, a: BoardAction, at: { clientX: number; clientY: number }) => void) | null;
   rename: (f: string) => void;
   context: (f: string, e: RMouseEvent) => void;
   iframeRef: (f: string, el: HTMLIFrameElement | null) => void;
@@ -625,6 +637,9 @@ const BoardView = memo(function BoardView(props: {
   readOnly?: boolean;
   screens: ScreenSource;
   pick?: { file: string; path?: string; element?: string; label: string } | null;
+  /** The label's controls: export, full window, adjustable values (when declared), and ▷ opening the play menu */
+  actions?: boolean;
+  tweaks?: boolean;
 }) {
   const { item: b, zoom, file, h, live } = props;
   const resize = useDrag(zoom);
@@ -645,21 +660,48 @@ const BoardView = memo(function BoardView(props: {
     h.context(file, e);
   };
   const stop = (e: RPointerEvent) => e.stopPropagation();
-  // ▶ on every board: always shown with Show Play button (is_interactive), otherwise while the board is selected or hovered (CSS).
-  // While the board plays it stops it. Playing is viewing: nothing is written to board.json
-  const playBtn = b.w * zoom >= 110 && (
+  // The label's controls (2026-12-01, the Claude Design arrangement): at rest the label is the title alone; on hover, selection or focus
+  // ↓ export, ⤢ full window, the adjustable values when the board declares them, and ▷ Play. ▷ stays shown with Show Play button
+  // (is_interactive). In the editor ▷ opens the play menu (in place, full screen); while the board plays in place it reads Edit and
+  // stops it. Playing is viewing: nothing is written to board.json
+  const w = b.w * zoom;
+  const pill = !!props.actions && w >= 180;
+  const act = (a: BoardAction) => (e: RMouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    const r = e.currentTarget.getBoundingClientRect();
+    h.action?.(file, a, { clientX: r.left, clientY: r.bottom + 4 });
+  };
+  const playBtn = w >= 110 && (
     <button
-      className={`icon-btn sm board-play ${b.is_interactive ? "always" : ""} ${props.playing ? "pressed" : ""}`}
-      aria-label={props.playing ? strings.canvas.stopPlay : strings.canvas.play}
+      className={`icon-btn sm board-play ${pill ? "pill" : ""} ${b.is_interactive ? "always" : ""} ${props.playing ? "pressed" : ""}`}
+      aria-label={props.playing ? (props.actions ? strings.canvas.edit : strings.canvas.stopPlay) : strings.canvas.play}
+      aria-haspopup={props.actions && !props.playing ? "menu" : undefined}
       title={props.playing ? strings.canvas.stopPlayTitle : strings.canvas.playTitle}
       onPointerDown={stop}
       onClick={(e) => {
         e.stopPropagation();
+        if (props.actions && !props.playing) return act("playMenu")(e);
         h.play(file);
       }}
     >
-      <Icon name={props.playing ? "stop" : "play"} size={14} />
+      {props.playing && pill ? <span className="pill-label">{strings.canvas.edit}</span> : <Icon name={props.playing ? "stop" : "play"} size={14} />}
+      {pill && !props.playing && <span className="pill-label">{strings.canvas.playShort}</span>}
     </button>
+  );
+  const tools = props.actions && w >= 220 && (
+    <>
+      {props.tweaks && (
+        <button className="icon-btn sm board-tool" aria-label={strings.canvas.tweaks} title={strings.canvas.tweaks} onPointerDown={stop} onClick={act("tweaks")}>
+          <Icon name="sliders" size={14} />
+        </button>
+      )}
+      <button className="icon-btn sm board-tool" aria-label={strings.canvas.fullWindow} title={strings.canvas.fullWindow} onPointerDown={stop} onClick={act("expand")}>
+        <Icon name="expand" size={14} />
+      </button>
+      <button className="icon-btn sm board-tool" aria-label={strings.canvas.exportBoard} title={strings.canvas.exportBoard} onPointerDown={stop} onClick={act("export")}>
+        <Icon name="download" size={14} />
+      </button>
+    </>
   );
   return (
     <div
@@ -708,6 +750,7 @@ const BoardView = memo(function BoardView(props: {
           {!compact && b.w * zoom >= 110 && (
             <span className={`board-btns ${props.buttons ? "pinned" : ""}`}>
               {props.buttons}
+              {tools}
               {playBtn}
             </span>
           )}
@@ -757,7 +800,8 @@ const BoardView = memo(function BoardView(props: {
             {props.near && <span className="ph-bar" style={{ height: 3 / Math.max(zoom, 0.05) }} aria-hidden="true" />}
           </div>
         )}
-        {props.playing && <div className="playing-badge" style={{ transform: `scale(${1 / Math.max(zoom, 0.25)})` }}>{strings.canvas.playing}</div>}
+        {/* The editor's label says it already (its ▷ reads Edit); the view-only copy keeps the badge */}
+        {props.playing && !props.actions && <div className="playing-badge" style={{ transform: `scale(${1 / Math.max(zoom, 0.25)})` }}>{strings.canvas.playing}</div>}
         {props.overlay}
       </div>
       {props.single && (

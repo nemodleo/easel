@@ -77,6 +77,19 @@ test("pane width: the dock, the app bar and the two cards stay put through AI, P
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await check("Esc after the pin");
+    // the board label's play menu, and a trip to the full window and back
+    await page.locator(`.board[data-file="${F}"] .board-play`).click({ force: true });
+    await page.getByRole("menuitem", { name: /Play in place/ }).waitFor();
+    await check("the label's play menu");
+    await page.keyboard.press("Escape");
+    await page.locator(`.board[data-file="${F}"] .board-tool`).first().click({ force: true });
+    await page.locator(".oc-full").waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator(".oc-full").waitFor({ state: "detached" });
+    await check("back from the full window");
+    await page.locator(".canvas").focus();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
     await page.locator(".oc-head .oc-ib").click();
     await page.locator(".oc-left:not(.is-collapsed)").waitFor();
     await check("left card open");

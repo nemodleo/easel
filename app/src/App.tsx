@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 
 import { BoardTags, ChangeOutline, HistoryMenu, TagPopover, useActivity, type Step, type Tag } from "./activity";
 import { api, clientId, connectEvents, reportEditing, setAuthorName, type ServerEvent } from "./api";
-import { Canvas, clamp, fitView, isTyping, MAX_ZOOM, MIN_ZOOM, type ContextTarget, type Rect } from "./Canvas";
+import { Canvas, clamp, fitView, isTyping, MAX_ZOOM, MIN_ZOOM, type BoardAction, type ContextTarget, type Rect } from "./Canvas";
 import { AssetGrid, AssetPicker, uploadAssets, type Asset } from "./assets";
 import { ChatPanel, type Attach, type ChatEvent } from "./chat";
 import { Compare, stepBefore } from "./compare";
@@ -28,8 +28,9 @@ import { pngFailure, pngName, shortReason } from "./exportPng";
 import { Properties } from "./Properties";
 import { inClaudeDesktop, IntroCard, isReq, ReqCount, RequestComposer, RequestsPanel, useRequests, waitingOn, WaitingTag, type ComposerTarget, type StatusActions } from "./requests";
 import { ShareButton } from "./share";
+import { FullView, type FullMode } from "./FullView";
 import { useView, useViewStore, useViewValue, useViewWhen, type ViewStore } from "./viewStore";
-import { ContextMenu, Dialog, snapWidths, useCentred, useDialog, useToast, type MenuItem, type MenuState, Collapsible } from "./ui";
+import { ContextMenu, Dialog, snapWidths, useCentred, useDialog, useToast, type MenuItem, type MenuState, Collapsible, setCollapsibleOpen } from "./ui";
 import { elementsInside, elementUnder, kindLabel, useElementSelect } from "./useElementSelect";
 import type { Board, BoardItem, BoardResponse, LayoutGuide, Note, Shape, ShapeKind, Tool, View } from "./types";
 import { lang, LANGUAGES, setLang, strings } from "./strings";
@@ -115,6 +116,9 @@ export function App() {
   const [firstRunHint, setFirstRunHint] = useState(false);
   const [announce, setAnnounce] = useState("");
   const [focusFile, setFocusFile] = useState<string | null>(null);
+  /** The board open in a full window (its label's ⤢), and how it sits there */
+  const [fullFile, setFullFile] = useState<string | null>(null);
+  const [fullMode, setFullMode] = useState<FullMode>("fit");
   const [leftOpen, setLeftOpen] = useState(true);
   /** The window. The app bar (APPBAR tall, outside the canvas) takes its top; `win` below is the canvas area the cards, the dock and
    * the context line are placed in */
@@ -738,13 +742,13 @@ export function App() {
       const vy = -view.y / view.zoom;
       const vw = size.w / view.zoom;
       const vh = size.h / view.zoom;
-      const visibleArtboards = focusFile ? [focusFile] : visibleBoards.filter((f) => {
+      const visibleArtboards = fullFile ? [fullFile] : focusFile ? [focusFile] : visibleBoards.filter((f) => {
         const b = board.boards[f];
         return b.x < vx + vw && b.x + b.w > vx && b.y < vy + vh && b.y + b.h > vy;
       });
       void api
         .put("/api/context", {
-          mode: playFile ? "play" : focusFile ? "focus" : editFile ? "edit" : "canvas",
+          mode: playFile ? "play" : focusFile || fullFile ? "focus" : editFile ? "edit" : "canvas",
           page: currentPage,
           pageName: pages.find((p) => p.id === currentPage)?.name ?? null,
           visibleArtboards,
@@ -760,7 +764,7 @@ export function App() {
       off();
       window.clearTimeout(t);
     };
-  }, [currentPage, selected, editFile, focusFile, playFile, visibleBoards, size.w, size.h]);
+  }, [currentPage, selected, editFile, focusFile, fullFile, playFile, visibleBoards, size.w, size.h]);
 
   useEffect(() => {
     if (!locate || !board || !locate.every((f) => board.boards[f])) return;
@@ -1265,6 +1269,50 @@ export function App() {
       pngBusy.current.delete(file);
       setExportingPng([...pngBusy.current]);
     }
+  };
+
+  /** Whether a board declares adjustable values, read once per loaded page (the canvas asks on every pan step) */
+  const tweakCache = useRef(new WeakMap<Document, boolean>());
+  const hasTweaks = useCallback((f: string) => {
+    const d = frames.current.get(f)?.contentDocument;
+    if (!d) return false;
+    let v = tweakCache.current.get(d);
+    if (v === undefined) {
+      v = !!readTweaks(d);
+      if (d.readyState === "complete") tweakCache.current.set(d, v);
+    }
+    return v;
+  }, []);
+  /** Back from the full window: the board stays selected, the canvas where it was */
+  const closeFull = () => {
+    if (fullFile) setSelected([fullFile]);
+    setFullFile(null);
+  };
+  /** A board label's own controls (Canvas onBoardAction) */
+  const boardAction = (f: string, a: BoardAction, at: { clientX: number; clientY: number }) => {
+    if (a === "export") return void exportPng(f);
+    if (a === "expand") return setFullFile(f);
+    if (a === "tweaks") {
+      // The section opens where the panel shows it
+      setCollapsibleOpen("tweaks", true);
+      setEditFile(null);
+      setSelected([f]);
+      setSelectedNotes([]);
+      setSelectedShapes([]);
+      setRightTab("inspect");
+      setRightOpen(true);
+      window.setTimeout(() => document.querySelector(".oc-right [data-collapsible=tweaks]")?.scrollIntoView({ block: "nearest" }), 120);
+      return;
+    }
+    setMenu({
+      x: at.clientX,
+      y: at.clientY,
+      className: "play-menu",
+      items: [
+        { label: strings.menu.playInPlace, shortcut: "P", run: () => (inlinePlay === f ? stopInline() : setInlinePlay(f)) },
+        { label: strings.menu.playFullScreen, run: () => setPlayFile(f) },
+      ],
+    });
   };
 
   /* ---------- Context menus ---------- */
@@ -1907,6 +1955,14 @@ export function App() {
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = (e: KeyboardEvent) => {
     if (!board || ask.state || focusFile || playFile) return;
+    // The full window: Esc goes back to the canvas with the board selected; the canvas's keys wait
+    if (fullFile) {
+      if (e.key === "Escape" && !isTyping(e)) {
+        e.preventDefault();
+        closeFull();
+      }
+      return;
+    }
     if (isTyping(e) || e.isComposing) return;
     const cmd = e.metaKey || e.ctrlKey;
     const k = e.key.toLowerCase();
@@ -2413,7 +2469,7 @@ export function App() {
         </div>
       </header>
     )}
-    <div className={`app oc oc-cd ${narrow ? "oc-n" : ""} ${pane ? "oc-pane" : ""} ${win.w <= 760 ? "narrow" : ""} ${phone ? "oc-phone" : ""} ${clean ? "oc-clean" : ""} ${focusFile ? "is-proto" : ""}`}>
+    <div className={`app oc oc-cd ${narrow ? "oc-n" : ""} ${pane ? "oc-pane" : ""} ${win.w <= 760 ? "narrow" : ""} ${phone ? "oc-phone" : ""} ${clean ? "oc-clean" : ""} ${focusFile ? "is-proto" : ""} ${inlinePlay ? "is-playing" : ""}`}>
       {leftOpen && leftTab === "tokens" ? (
         <aside ref={setLeftEl} className={leftCls} style={{ maxHeight: leftMax }} aria-label={strings.app.tokensAside}>
           {leftHeader}
@@ -2561,6 +2617,8 @@ export function App() {
             }
             onDeleteNote={(id) => deleteNotes([id])}
             onPlay={(f) => (inlinePlay === f ? stopInline() : setInlinePlay(f))}
+            onBoardAction={boardAction}
+            hasTweaks={hasTweaks}
             playing={inlinePlay}
             typing={typing}
             onPickElement={(f, at, how) => {
@@ -3080,6 +3138,9 @@ export function App() {
             goTo([f]);
           }}
         />
+      )}
+      {fullFile && board.boards[fullFile] && (
+        <FullView board={board} file={fullFile} mode={fullMode} onMode={setFullMode} onClose={closeFull} onExport={() => void exportPng(fullFile)} />
       )}
       {focusFile && board.boards[focusFile] && (
         <FocusView
