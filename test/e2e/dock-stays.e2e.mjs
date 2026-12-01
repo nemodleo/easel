@@ -58,6 +58,9 @@ test("pane width: the dock, the app bar and the two cards stay put through AI, P
     await page.mouse.click(at.x, at.y);
     await page.locator(".pp-name").waitFor();
     await check("Properties by a pick");
+    // the comments are their own view in the column (the app bar's Comments)
+    await page.locator(".oc-cmts").click();
+    await check("the comments view");
     const text = page.locator(".c-open", { hasText: "A thread" });
     await text.scrollIntoViewIfNeeded();
     await text.click();

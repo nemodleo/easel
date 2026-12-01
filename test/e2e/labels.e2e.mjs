@@ -121,7 +121,7 @@ test("↓ downloads the board as a PNG", async () => {
   assert.equal((await download).suggestedFilename(), "scr-02.png");
 });
 
-test("a board that declares adjustable values offers them on its label; they open in the panel", async () => {
+test("a board that declares adjustable values offers them on its label; they open in the column's Tweaks tab", async () => {
   const { page, url } = env;
   const orig = await env.read(`screens/${T}`);
   await env.write(`screens/${T}`, orig.replace("</head>", `<script id="board-tweaks" type="application/json">{"accent":{"type":"color","value":"#ff5500","var":"--accent","label":"Accent"}}</script></head>`));
@@ -134,7 +134,8 @@ test("a board that declares adjustable values offers them on its label; they ope
   const tw = btn(page, T, "This board's adjustable values");
   await tw.waitFor();
   await tw.click();
-  await page.locator('.oc-right [data-collapsible="tweaks"].open').waitFor();
+  await page.locator(".oc-right .oc-tweaks .tweaks, .oc-right .oc-tweaks .pp-scroll").first().waitFor();
+  assert.equal(await page.getByRole("tab", { name: "Tweaks" }).getAttribute("aria-selected"), "true", "the column's Tweaks tab");
   assert.equal(await page.locator(`.board.selected[data-file="${T}"]`).count(), 1);
   await env.write(`screens/${T}`, orig);
   assert.deepEqual(env.errors, []);

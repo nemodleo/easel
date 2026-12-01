@@ -1,7 +1,7 @@
 // AI-generated with Claude Code, 2026-11-30
 // The right card at pane width (1200 or less), driven like a user. At rest it is the 36 px top-right card (play, panel, zoom); a pick opens Properties at
 // once (no extra step), a press on what is already picked opens it again, AI opens the AI panel, a comment's text (and, after #37, a
-// pin) its thread. Open, it is roomy: rows and padding as in a wide window, as tall as what it shows up to the window, no transition.
+// pin) its thread. Open, it is the column (2026-12-01): flush right under the app bar, 335 wide, roomy, no transition.
 // One gesture puts it back: Esc, a press on the empty canvas, a pan or a wheel pan or zoom; a press on a board or an element keeps
 // Properties (it follows the pick) but puts away the request list and a thread; a wheel never does while a field in it has focus.
 // The AI panel lists the requests first, the line to say once while one waits, the setting as one line at the foot. A board's
@@ -42,7 +42,7 @@ const clickIn = async (page, sel) => {
   await page.mouse.click(at.x, at.y);
 };
 
-test("pane width: a pick opens Properties at once, roomy and as tall as it needs; it follows the next pick; Esc and the empty canvas put it back", async () => {
+test("pane width: a pick opens Properties at once in the column; it follows the next pick; Esc and the empty canvas put it back", async () => {
   for (const [w, h] of [[835, 829], [990, 940], [1200, 800]]) {
     const page = await fresh(w, h);
     assert.equal(await isRest(page), true, `${w}: at rest`);
@@ -53,7 +53,9 @@ test("pane width: a pick opens Properties at once, roomy and as tall as it needs
     const r = await card(page).boundingBox();
     // As tall as it needs, down to 8px above the context line (the dock and the line above it keep their place)
     const ctx = (await page.locator(".etb").boundingBox()).y;
-    assert.ok(r.height > 0.5 * h && r.y + r.height <= ctx - 8 + 0.5, `${w}: ${r.height} tall, ends ${r.y + r.height} above the context line at ${ctx}`);
+    // A column flush right from under the app bar: to the window's foot, or 8px above the context line where the dock reaches under it
+    assert.deepEqual([r.x + r.width, r.y, r.width], [w, 40, 335], `${w}: flush right, under the app bar, 335 wide`);
+    assert.ok(r.y + r.height === h || r.y + r.height <= ctx - 8 + 0.5, `${w}: ends at ${r.y + r.height} (window ${h}, context line ${ctx})`);
     // Roomy inside: the wide window's padding and rows
     const pad = await page.locator(".oc-right .pp-scroll").evaluate((e) => getComputedStyle(e).paddingLeft);
     assert.equal(pad, "16px", "16 px padding");
@@ -114,7 +116,7 @@ test("pane width: the AI panel lists the requests first, the line to say once, t
   await page.locator(".oc-appbar .ask-ai").click();
   await page.locator(".req-panel.is-compact").waitFor();
   const r = await card(page).boundingBox();
-  assert.ok(r.height < 360, `short: ${r.height}`);
+  assert.equal(r.width, 335, "the same column");
   assert.equal(await card(page).getByRole("radio").count(), 0, "no radios at rest");
   assert.equal(await page.locator(".req-say1").count(), 1, "the line to say, once");
   const line = page.locator(".req-line");
@@ -148,13 +150,13 @@ test("pane width: a comment's text opens its thread alone; a press on the canvas
   const page = await fresh(835, 829);
   await openBoard(page, env.url, F);
   assert.equal(await isRest(page), false, "the board's pick opened Properties");
+  await page.locator(".oc-cmts").click(); // the comments: their own view in the column
   const text = page.locator(".c-open", { hasText: "Thread to read" });
   await text.scrollIntoViewIfNeeded();
   await text.click();
   await page.locator(".inspector.is-thread").waitFor();
   assert.equal(await page.locator(".pp-head, .board-opts").count(), 0, "the thread alone");
-  const r = await card(page).boundingBox();
-  assert.ok(r.height < 400, `as tall as the thread: ${r.height}`);
+  assert.equal(await page.locator(".inspector.is-thread .oc-cmt-item").count(), 1, "one thread");
   await page.locator(".canvas").focus();
   await page.keyboard.press("Escape");
   assert.equal(await isRest(page), true);
@@ -209,7 +211,7 @@ test("resting chrome at every width (Claude Design's arrangement): the app bar 4
   const zoomAt = await page.locator(".oc-zoom-btn").boundingBox();
   await pickHeading(page);
   await page.locator(".oc-right .oc-tabs").waitFor();
-  assert.equal(Math.round((await card(page).boundingBox()).height), 860 - 24);
+  assert.equal(Math.round((await card(page).boundingBox()).height), 860, "the column, full height");
   assert.deepEqual(await page.locator(".oc-zoom-btn").boundingBox(), zoomAt, "the zoom percent stays put");
   await page.mouse.move(700, 500);
   await page.mouse.wheel(0, 120);

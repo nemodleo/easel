@@ -19,7 +19,7 @@ import { elementAt, inlineStyles, pathOf, rectOf } from "./editor";
 import { Icon, type IconName } from "./icons";
 import { Inspector, type Comment } from "./Inspector";
 import { busyIn, choiceGroup, ForkLinks, listDot, OccTags, shortTitle, UseButton, UseConfirm, writersOn, type Occupancy } from "./occupancy";
-import { Layers } from "./Layers";
+import { Layers, PageOutline } from "./Layers";
 import { applyLive, createEcho, isPatched, shownHash, type EditResult } from "./livePatch";
 import { BoardActions, BoardOptions, LeftPanel, MinimapOf } from "./panels";
 import { Play } from "./Play";
@@ -30,7 +30,7 @@ import { inClaudeDesktop, IntroCard, isReq, ReqCount, RequestComposer, RequestsP
 import { ShareButton } from "./share";
 import { FullView, type FullMode } from "./FullView";
 import { useView, useViewStore, useViewValue, useViewWhen, type ViewStore } from "./viewStore";
-import { ContextMenu, Dialog, snapWidths, useCentred, useDialog, useToast, type MenuItem, type MenuState, Collapsible, setCollapsibleOpen } from "./ui";
+import { ContextMenu, Dialog, snapWidths, useCentred, useDialog, useToast, type MenuItem, type MenuState, Collapsible } from "./ui";
 import { elementsInside, elementUnder, kindLabel, useElementSelect } from "./useElementSelect";
 import type { Board, BoardItem, BoardResponse, LayoutGuide, Note, Shape, ShapeKind, Tool, View } from "./types";
 import { lang, LANGUAGES, setLang, strings } from "./strings";
@@ -46,6 +46,8 @@ type Saved = { view?: View; page?: string | null; left?: boolean; leftPane?: boo
 export const PANE_MAX = 1200;
 /** The app bar above the canvas: the project's title menu on the left, Comments, AI and Share on the right */
 export const APPBAR = 40;
+/** The right column's width (Claude Design's panel measures 335 at 835 and at 1003 wide) */
+export const COL_W = 335;
 const stateKey = (title: string) => `design-canvas:${title}`;
 /** This tab's own copy comes first: localStorage is shared by every tab, so a reload would otherwise land on the view another tab
  * (another window size) saved last, often an empty area */
@@ -655,7 +657,7 @@ export function App() {
     const inset = edge;
     if (clean) return { x: 0, y: 0, w: size.w, h: size.h };
     const x = !pane && leftOpen ? inset + 240 + inset : 0;
-    const right = !pane && rightOpen ? size.w - inset - 288 : size.w;
+    const right = !pane && rightOpen ? size.w - COL_W : size.w;
     const y = inset + barH;
     const bottom = size.h - ctxBottom - ctxH;
     return { x, y, w: right - x, h: bottom - y };
@@ -1411,15 +1413,14 @@ export function App() {
     if (a === "export") return void exportPng(f);
     if (a === "expand") return setFullFile(f);
     if (a === "tweaks") {
-      // The section opens where the panel shows it
-      setCollapsibleOpen("tweaks", true);
+      setPanelTab("tweaks");
+      setCmtAll(false);
       setEditFile(null);
       setSelected([f]);
       setSelectedNotes([]);
       setSelectedShapes([]);
       setRightTab("inspect");
       setRightOpen(true);
-      window.setTimeout(() => document.querySelector(".oc-right [data-collapsible=tweaks]")?.scrollIntoView({ block: "nearest" }), 120);
       return;
     }
     setMenu({
@@ -1574,6 +1575,11 @@ export function App() {
   const [panelForced, setPanelForced] = useState(false);
   /** The app bar's Comments: the panel lists every comment on the page (until a pick, a toggle or Esc) */
   const [cmtAll, setCmtAll] = useState(false);
+  /** The right column's tab (2026-12-01, as Claude Design): Properties, Code, Tweaks; Layers too in the phone sheet. Comments and AI
+   * are views of their own, opened from the app bar */
+  const [panelTab, setPanelTab] = useState<"props" | "code" | "tweaks" | "layers">("props");
+  /** A pin or the element toolbar's Comment picks something and opens the comments view in one step: that pick keeps the view */
+  const keepCmt = useRef(0);
   const wideRight = useRef(true);
   const prevPaneR = useRef(pane);
   useEffect(() => {
@@ -1628,6 +1634,7 @@ export function App() {
   }, [pane, rightTab, editFile, selected, selectedNotes, selectedShapes]);
   // A pick turns the page's comment list back into Properties
   useEffect(() => {
+    if (Date.now() - keepCmt.current < 600) return;
     if (editFile || selected.length || selectedNotes.length || selectedShapes.length) setCmtAll(false);
   }, [editFile, selected, selectedNotes, selectedShapes]);
   // Narrow windows: only one drawer is open at a time
@@ -2093,6 +2100,8 @@ export function App() {
       return;
     }
     if (isTyping(e) || e.isComposing) return;
+    // Enter or Space on a focused button is that button's (a pin, a label control), not the canvas's
+    if ((e.key === "Enter" || e.key === " ") && e.target instanceof Element && e.target.closest("button, a[href], [role=button]")) return;
     const cmd = e.metaKey || e.ctrlKey;
     const k = e.key.toLowerCase();
     const one = selected.length === 1 ? selected[0] : null;
@@ -2139,7 +2148,8 @@ export function App() {
       // At pane width the open left card lies over the canvas: Esc puts it away first
       if (pane && leftOpen) return run(() => setLeftOpen(false));
       // ...and the open right card goes back to its header (the selection stays; the next Esc lets go of it)
-      if (pane && !rest) return run(restRight);
+      // ...wider, the column the toggle, Comments or AI opened goes back too (not while you work inside it: an Esc there is its own)
+      if (!rest && (pane || ((panelForced || cmtAll || rightTab === "chat") && !document.activeElement?.closest(".oc-right")))) return run(restRight);
       // Esc lets go of the element (the board stays selected), the next Esc of the board
       if (editFile) return run(() => setEditFile(null));
       if (tool !== "select") return run(() => setTool("select"));
@@ -2252,6 +2262,8 @@ export function App() {
     setOpenCmt(c.id);
     setRightOpen(true);
     setRightTab("inspect");
+    keepCmt.current = Date.now();
+    setCmtAll(true);
     if (c.path) pickElement(c.file, [c.path]);
     else {
       setEditFile(null);
@@ -2453,11 +2465,13 @@ export function App() {
     if (pan || t.matches(".canvas, .pan-capture") || reading) restRight();
   };
   /** The open card's width (the context line and the dock keep left of it in narrow windows) */
-  const rightW = 288;
+  const rightW = COL_W;
   /** Pane width: resting bars keep their place, open panels fit around them. The open card is as tall as what it shows, down to 8px
    * above the context line (so the dock and the line above it never move for it); short content, a short card */
-  const fitMax = win.h - inset - (ctxBottom + ctxH + 8);
-  const fit = pane && !rest && !sheet && !easelChat;
+  /** The open right column: flush right and full height under the app bar. Where the dock (centred on the window, it never moves)
+   * would reach under it, the column ends 8px above the context line instead */
+  const colOpen = !rest && !sheet;
+  const colBottom = dockW > 0 && (win.w + Math.max(dockW, hintW)) / 2 > win.w - COL_W ? ctxBottom + ctxH + 8 : 0;
   /** overBand: from the canvas area's foot to 8px above the context line (the dock, 8, the context line or the stacked first-run hints, 8) */
   const overBand = ctxBottom + Math.max(ctxH, hintH) + 8;
   /** The minimap, at every width: a compact card at the bottom left (144 × 96 at pane width, 192 × 128 wider), the −, percent, +, fit
@@ -2555,7 +2569,8 @@ export function App() {
     return Math.round(clamp(bottom + 8, inset + barH + inset, win.h - (rightTab === "chat" ? 480 : 280)));
   })();
   const elSel = editFile && edit.state.selection?.file === editFile ? edit.state.selection : null;
-  const checks = lintTarget && board.boards[lintTarget] && (
+  /** Token check and accessibility stay quiet until they have findings */
+  const checks = lintTarget && board.boards[lintTarget] && (lint?.length ?? 0) + (a11y?.length ?? 0) > 0 && (
     <section className="pp-group">
       <h3 className="pp-group-h">{strings.sections.checks}</h3>
       {tokens && !tokens.registered ? (
@@ -2946,6 +2961,8 @@ export function App() {
               onComment={() => {
                 setRightTab("inspect");
                 setOpenCmt(null);
+                keepCmt.current = Date.now();
+                setCmtAll(true);
                 setRightOpen(true);
                 setTimeout(() => commentRef.current?.focus(), 0);
               }}
@@ -2960,12 +2977,30 @@ export function App() {
           </nav>
         )}
         <aside
-          className={`oc-card oc-right ${rest ? "is-rest" : ""} ${sheet ? "oc-sheet" : ""} ${fit ? "is-fit" : ""}`}
+          className={`oc-card oc-right ${rest ? "is-rest" : ""} ${sheet ? "oc-sheet" : ""} ${colOpen ? "is-col" : ""} ${colOpen && colBottom ? "is-short" : ""}`}
           aria-label={strings.app.inspectorAside}
-          style={sheet ? { top: sheetTop, height: win.h - sheetTop - 8 } : fit ? { maxHeight: fitMax } : pane && !rest ? { height: fitMax } : undefined}
+          style={sheet ? { top: sheetTop, height: win.h - sheetTop - 8 } : colOpen ? { width: COL_W, bottom: colBottom } : undefined}
         >
           {/* The top-right card: ▷, the panel toggle, the zoom percent ⌄. 36 tall, right-aligned, in place when the panel opens under it */}
           <div className="oc-rhead" ref={rheadRef}>
+            {/* Open, the card's row is also the column's: its tabs (or the view's name) on the left, the card's buttons where they were */}
+            {!rest && !sheet && (
+              <div className="oc-col-head">
+                {rightTab === "chat" ? (
+                  <h2 className="oc-col-title">{strings.tabs.ai}</h2>
+                ) : cmtAll ? (
+                  <h2 className="oc-col-title">{strings.comments.title}</h2>
+                ) : (
+                  <div className="oc-tabs oc-col-tabs" role="tablist" aria-label={strings.tabs.right} ref={rightTabsRef}>
+                    {(sheet ? (["props", "layers", "code", "tweaks"] as const) : (["props", "code", "tweaks"] as const)).map((t) => (
+                      <button key={t} role="tab" aria-selected={panelTab === t} className={panelTab === t ? "on" : ""} onClick={() => setPanelTab(t)}>
+                        {t === "props" ? strings.tabs.properties : t === "code" ? strings.tabs.code : t === "tweaks" ? strings.tabs.tweaks : strings.tabs.layers}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             <button
               className={`icon-btn oc-ib oc-play ${menu?.className?.startsWith("play-menu") ? "on" : ""}`}
               aria-label={strings.toolbar.playMenu}
@@ -3005,21 +3040,24 @@ export function App() {
             </>
             )}
           </div>
-          {!rest && (
-            <div className="oc-tabs" role="tablist" aria-label={strings.tabs.right} ref={rightTabsRef}>
-              <button role="tab" aria-selected={rightTab === "inspect"} className={rightTab === "inspect" ? "on" : ""} onClick={() => setRightTab("inspect")}>
-                {strings.tabs.properties}
-              </button>
-              <button role="tab" aria-selected={rightTab === "chat"} className={rightTab === "chat" ? "on" : ""} onClick={() => openChat()}>
-                {strings.tabs.ai} {req.host && waitingOn(comments) > 0 ? <ReqCount n={waitingOn(comments)} /> : <kbd>{mod}J</kbd>}
-              </button>
-              {narrow && (
-                <button className="icon-btn oc-close" aria-label={strings.tabs.closePanel} title={`${strings.tabs.closePanel} (${mod}\\)`} onClick={() => setRightOpen(false)}>
-                  <Icon name="close" size={16} />
-                </button>
-              )}
-            </div>
-          )}
+          {/* The phone sheet: its own tab row; the card stays at the top of the window */}
+          {!rest && sheet && (
+              <div className="oc-col-head">
+                {rightTab === "chat" ? (
+                  <h2 className="oc-col-title">{strings.tabs.ai}</h2>
+                ) : cmtAll ? (
+                  <h2 className="oc-col-title">{strings.comments.title}</h2>
+                ) : (
+                  <div className="oc-tabs oc-col-tabs" role="tablist" aria-label={strings.tabs.right} ref={rightTabsRef}>
+                    {(sheet ? (["props", "layers", "code", "tweaks"] as const) : (["props", "code", "tweaks"] as const)).map((t) => (
+                      <button key={t} role="tab" aria-selected={panelTab === t} className={panelTab === t ? "on" : ""} onClick={() => setPanelTab(t)}>
+                        {t === "props" ? strings.tabs.properties : t === "code" ? strings.tabs.code : t === "tweaks" ? strings.tabs.tweaks : strings.tabs.layers}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           {rightTab === "chat" && !rest && req.host && !chatOnce && (
             <RequestsPanel
               req={req}
@@ -3058,8 +3096,59 @@ export function App() {
               open={rightTab === "chat" && !rest}
             />
           </div>
-          {rightTab === "inspect" && !rest && (
+          {rightTab === "inspect" && !rest && !cmtAll && panelTab === "code" && (
+            <div className="pp inspector oc-code">{!elSel && <p className="oc-empty oc-col-empty">{strings.tabs.codeEmpty}</p>}</div>
+          )}
+          {rightTab === "inspect" && !rest && !cmtAll && panelTab === "tweaks" && (() => {
+            const tf = editFile ?? one;
+            const doc = tf ? frames.current.get(tf)?.contentDocument : null;
+            return (
+              <div className="pp inspector oc-tweaks">
+                {tf && readTweaks(doc) ? (
+                  <div className="pp-scroll">
+                    <TweaksPanel
+                      key={`${tf}-${versions[tf] ?? 0}-${frameTick}`}
+                      doc={doc!}
+                      onSave={async (values) => {
+                        try {
+                          await api.post("/api/edit", { file: tf, op: "setTweaks", values });
+                          toast({ tone: "ok", text: strings.toast.tweaksSaved, action: undoAction });
+                        } catch (e) {
+                          toast({ tone: "error", text: String((e as Error).message) });
+                        }
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <p className="oc-empty oc-col-empty">{strings.tabs.tweaksEmpty}</p>
+                )}
+              </div>
+            );
+          })()}
+          {rightTab === "inspect" && !rest && !cmtAll && panelTab === "layers" && sheet && (
+            <div className="pp inspector oc-layers-tab">
+              <div className="pp-scroll">
+                {(editFile ?? one) ? (
+                  <Layers
+                    file={(editFile ?? one)!}
+                    version={versions[(editFile ?? one)!] ?? 0}
+                    selected={editFile ? edit.state.paths : []}
+                    onSelect={(p, add) => {
+                      const lf = (editFile ?? one)!;
+                      const cur = editFile ? edit.state.paths : [];
+                      pickElement(lf, add ? (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]) : [p]);
+                    }}
+                    onMove={() => {}}
+                  />
+                ) : (
+                  <PageOutline boards={visibleBoards.map((f) => ({ file: f, title: board.boards[f].title ?? f }))} versions={versions} onPickBoard={(f) => select([f])} onPickElement={(f, path) => pickElement(f, [path])} />
+                )}
+              </div>
+            </div>
+          )}
+          {rightTab === "inspect" && !rest && (cmtAll || panelTab === "props" || (panelTab === "layers" && !sheet)) && (
         <Inspector
+          section={cmtAll ? "comments" : "props"}
           author={author || strings.app.defaultAuthor}
           onAuthor={async () => {
             const r = await ask.prompt({ title: strings.dialog.authorTitle, label: strings.dialog.name, value: author, ok: strings.dialog.save });
@@ -3107,8 +3196,8 @@ export function App() {
           commentRef={commentRef}
           multi={edit.state.paths.length}
           error={edit.state.error}
-          comments={cmtAll || nothingPicked ? comments.filter((c) => visibleBoards.includes(c.file)) : comments}
-          listAll={cmtAll ? "comments" : nothingPicked ? "empty" : null}
+          comments={cmtAll && !(editFile ?? one) ? comments.filter((c) => visibleBoards.includes(c.file)) : comments}
+          listAll={cmtAll && !(editFile ?? one) ? "comments" : null}
           titleOf={(f) => board.boards[f]?.title ?? f}
           focusComment={openCmt}
           nameOf={(f, p) => {
@@ -3120,7 +3209,7 @@ export function App() {
           }}
           compact={pane}
           threadOnly={threadOnly}
-          onOpenThread={(c) => (cmtAll || nothingPicked ? openPin(c) : setOpenCmt(c.id))}
+          onOpenThread={(c) => (cmtAll && !(editFile ?? one) ? openPin(c) : setOpenCmt(c.id))}
           onAllComments={() => setOpenCmt(null)}
           onSelectPath={(p) => {
             const f = editFile ?? one;
@@ -3140,6 +3229,33 @@ export function App() {
             ) : undefined
           }
         >
+          {nothingPicked && (
+            <PageOutline
+              boards={visibleBoards.map((f) => ({ file: f, title: board.boards[f].title ?? f }))}
+              versions={versions}
+              onPickBoard={(f) => select([f])}
+              onPickElement={(f, path) => pickElement(f, [path])}
+            />
+          )}
+          {!sheet && (editFile ?? (selectedShapes.length || selectedNotes.length ? null : one)) && (() => {
+            // Layers of the selected board: picking a row selects that element
+            const lf = (editFile ?? one)!;
+            return (
+              <Layers
+                file={lf}
+                version={versions[lf] ?? 0}
+                selected={editFile ? edit.state.paths : []}
+                onSelect={(p, add) => {
+                  const cur = editFile ? edit.state.paths : [];
+                  pickElement(lf, add ? (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]) : [p]);
+                }}
+                onMove={async (path, toParentPath, index) => {
+                  const hash = await hashOf(lf, path);
+                  if (await doEdit({ op: "move", path, hash, toParentPath, index }, lf)) pickElement(lf, [toParentPath ? `${toParentPath}/${index}` : String(index)]);
+                }}
+              />
+            );
+          })()}
           {!editFile && selectedShape && shapes[selectedShape] && (
             <ShapeOptions shape={shapes[selectedShape]} onPatch={(pt) => patchShape(selectedShape, pt, strings.history.shapeStyle)} onDelete={() => deleteShapes([selectedShape])} onFront={() => shapeZ(selectedShape, "front")} onBack={() => shapeZ(selectedShape, "back")} />
           )}
@@ -3177,22 +3293,7 @@ export function App() {
             />
             </Collapsible>
           )}
-          {!editFile && one && board.boards[one] && readTweaks(frames.current.get(one)?.contentDocument) && (
-            <Collapsible id="tweaks" title={strings.sections.tweaks}>
-              <TweaksPanel
-              key={`${one}-${versions[one] ?? 0}-${frameTick}`}
-              doc={readTweaks(frames.current.get(one)?.contentDocument) ? frames.current.get(one)!.contentDocument : null}
-              onSave={async (values) => {
-                try {
-                  await api.post("/api/edit", { file: one, op: "setTweaks", values });
-                  toast({ tone: "ok", text: strings.toast.tweaksSaved, action: undoAction });
-                } catch (e) {
-                  toast({ tone: "error", text: String((e as Error).message) });
-                }
-              }}
-            />
-            </Collapsible>
-          )}
+
           {!editFile && selectedShapes.length > 1 && (
             <section className="pp-group">
               <h3 className="pp-group-h">{strings.shapes.selectedN(selectedShapes.length)}</h3>
@@ -3260,25 +3361,6 @@ export function App() {
               >
                 {checks}
               </Properties>
-            );
-          })()}
-          {(editFile ?? (selectedShapes.length || selectedNotes.length ? null : one)) && (() => {
-            // Layers of the selected board: picking a row selects that element
-            const lf = (editFile ?? one)!;
-            return (
-              <Layers
-                file={lf}
-                version={versions[lf] ?? 0}
-                selected={editFile ? edit.state.paths : []}
-                onSelect={(p, add) => {
-                  const cur = editFile ? edit.state.paths : [];
-                  pickElement(lf, add ? (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]) : [p]);
-                }}
-                onMove={async (path, toParentPath, index) => {
-                  const hash = await hashOf(lf, path);
-                  if (await doEdit({ op: "move", path, hash, toParentPath, index }, lf)) pickElement(lf, [toParentPath ? `${toParentPath}/${index}` : String(index)]);
-                }}
-              />
             );
           })()}
         </Inspector>

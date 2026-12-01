@@ -64,12 +64,12 @@ test("the chat fills the inspector card: Ask AI grey, Send the one orange, head 
   const { page } = env;
   await openChat();
   const card = await box(page, ".oc-right");
-  assert.equal(card.y + card.height, 888, "full height");
+  assert.equal(card.y + card.height, 900, "the column's full height, to the window's foot");
   assert.equal(await page.locator(".oc-appbar .ask-ai.on").count(), 1);
   assert.deepEqual(await page.locator(".chat-head .oc-field .pp-l").allTextContents(), ["Agent", "Model"]);
   // The action row on the card's foot, 48 high; the text box focused with the 2px --select ring, not orange
   const bar = await box(page, ".composer-bar");
-  assert.equal(bar.y + bar.height, 888);
+  assert.equal(bar.y + bar.height, 900);
   assert.equal(bar.height, 48);
   const ring = await page.getByRole("textbox", { name: "Message to AI" }).evaluate((t) => getComputedStyle(t).boxShadow);
   assert.ok(ring.includes(await color(page, "--select")), ring);
@@ -102,7 +102,7 @@ test("running: Cancel stands where Send stood with no orange, Agent, Model and N
   assert.deepEqual(spin, { d: "0.8s", n: "infinite", w: 12 });
   assert.deepEqual(await orange(page), []);
   const cancel = page.locator(".composer-bar .oc-cancel");
-  assert.equal((await cancel.boundingBox()).x + (await cancel.boundingBox()).width, 1420, "Cancel's right edge where Send's was");
+  assert.equal((await cancel.boundingBox()).x + (await cancel.boundingBox()).width, 1432, "Cancel's right edge where Send's was");
   await cancel.click();
   await page.locator(".msg-head", { hasText: "Cancelled" }).waitFor({ timeout: 5000 });
   await page.emulateMedia({ reducedMotion: "no-preference" });

@@ -168,6 +168,11 @@ const en = {
     closePanel: "Close panel",
     properties: "Properties",
     ai: "AI",
+    code: "Code",
+    tweaks: "Tweaks",
+    layers: "Layers",
+    codeEmpty: "Pick an element to edit its code",
+    tweaksEmpty: "No adjustable values yet. Ask the AI to add some",
   },
 
   boardList: {
@@ -371,10 +376,19 @@ const en = {
     size: "Size",
   },
 
+  /** The right column's Code tab (batch 5b) */
+  code: {
+    inline: "Inline style",
+    placeholder: "property: value;",
+    bad: (list: string) => `Not understood: ${list}`,
+    computed: "Computed",
+  },
+
   layers: {
     collapse: "Collapse",
     expand: "Expand",
     title: "Layers",
+    outline: "Page outline",
     hint: "Drop an item on another to move it in front of that item. Shift+click to select several (for wrapping). Click the list, then use ↑↓ to move and ←→ to collapse or expand.",
   },
 
@@ -1381,6 +1395,11 @@ const ko: Strings = {
     closePanel: "패널 닫기",
     properties: "속성",
     ai: "AI",
+    code: "코드",
+    tweaks: "조정",
+    layers: "레이어",
+    codeEmpty: "요소를 고르면 코드를 고칠 수 있어요",
+    tweaksEmpty: "아직 조정 값이 없어요. AI에게 추가해 달라고 하세요",
   },
 
   boardList: {
@@ -1579,10 +1598,18 @@ const ko: Strings = {
     size: "크기",
   },
 
+  code: {
+    inline: "인라인 스타일",
+    placeholder: "속성: 값;",
+    bad: (list: string) => `읽을 수 없는 선언: ${list}`,
+    computed: "계산값",
+  },
+
   layers: {
     collapse: "접기",
     expand: "펼치기",
     title: "레이어",
+    outline: "페이지 개요",
     hint: "항목을 다른 항목 위에 놓으면 그 앞으로 옮겨요. Shift+클릭으로 여러 개를 골라 감쌀 수 있어요. 목록을 클릭한 뒤 ↑↓로 옮기고 ←→로 접고 펼쳐요.",
   },
 

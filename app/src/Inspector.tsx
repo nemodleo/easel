@@ -35,6 +35,9 @@ export function Inspector(props: {
   /** Nothing picked (the panel opened from its toggle) or the app bar's Comments: every comment on the page, each opening its thread.
    * empty adds the one "Nothing selected" line above them */
   listAll?: "empty" | "comments" | null;
+  /** The right column shows one thing at a time (2026-12-01): "props" leaves the comments to their own view; "comments" is that view
+   * (the selection's composer and comments, or the page's list with nothing picked) */
+  section?: "props" | "comments";
   /** A board's title, for where each comment of the whole list sits */
   titleOf?: (file: string) => string;
   onAllComments?: () => void;
@@ -261,8 +264,8 @@ export function Inspector(props: {
         )}
         {props.error && <p className="pp-note warn">{props.error}</p>}
         {shot && <p className="pp-note muted shot">{shot}</p>}
-        {props.children}
-        {props.file && (
+        {props.section !== "comments" && props.children}
+        {props.file && props.section !== "props" && (
           <section className="pp-group oc-cmt" aria-label={strings.comments.title}>
             <h3 className="pp-group-h">
               {strings.comments.title}
@@ -303,7 +306,7 @@ export function Inspector(props: {
           </section>
         )}
       </div>
-      {onEl ? (
+      {props.section === "comments" ? null : onEl ? (
         <footer className="pp-actions" aria-label={strings.inspector.actions} ref={footRef}>
           {props.onDuplicate && (
             <button className="btn" onClick={props.onDuplicate}>

@@ -49,7 +49,12 @@ export function Compare({ before, boards, onClose, notBefore = strings.compare.n
   const enc = (f: string) => f.split("/").map(encodeURIComponent).join("/");
   return (
     <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="dialog cmp" role="dialog" aria-modal="true" aria-label={strings.compare.title(b.title)} onKeyDown={(e) => e.key === "Escape" && onClose()}>
+      <div className="dialog cmp" role="dialog" aria-modal="true" aria-label={strings.compare.title(b.title)} onKeyDown={(e) => {
+        // Esc closes the comparison only (not also the column behind it)
+        if (e.key !== "Escape") return;
+        e.stopPropagation();
+        onClose();
+      }}>
         <div className="cmp-head">
           <h2>{strings.compare.title(b.title)}</h2>
           <button className="icon-btn sm" aria-label={strings.compare.close} title={strings.compare.close} autoFocus onClick={onClose}>

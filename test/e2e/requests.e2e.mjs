@@ -109,7 +109,7 @@ test("host mode · Send to AI on a comment marks that comment For AI; All / For 
   const { page } = env;
   await env.api("POST", "/api/comments", { file: "scr-02.html", path: "0/1/1", text: "Bigger tap area", author: "Mara" });
   await selectElement();
-  await page.locator(".oc-tabs [role=tab]", { hasText: "Properties" }).click();
+  await page.locator(".oc-cmts").click(); // the selection's comments: their own view in the column
   const item = page.locator(".oc-cmt-item", { hasText: "Bigger tap area" });
   await item.getByRole("button", { name: "Send to AI" }).click();
   await item.locator(".req-badge").waitFor();

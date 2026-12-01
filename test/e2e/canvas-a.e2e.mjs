@@ -35,7 +35,8 @@ test("at rest the inspector is its header; picking a board grows it without movi
   }, F);
   await page.locator(".oc-right:not(.is-rest)").waitFor();
   await wait(300);
-  assert.equal((await box(page, ".oc-right")).height, 860 - 24, "the canvas area's height, 12 from top and bottom");
+  const col = await box(page, ".oc-right");
+  assert.deepEqual([col.x, col.y, col.width, col.height], [1440 - 335, 40, 335, 860], "a column flush right, full height under the app bar, 335 wide");
   assert.deepEqual(await box(page, `.board[data-file="${F}"] .board-frame`), before, "the board stays where it was");
   // Board properties and the board's footer of icons
   await page.getByRole("heading", { name: "Position and size" }).waitFor();
@@ -86,7 +87,7 @@ test("Fit all keeps the boards inside the clear area between the cards", async (
   assert.ok(bottom <= 900 - 68 - 36, `above the context line (${bottom})`);
 });
 
-test("440 wide: tools and shapes fold (Shapes stays), the inspector opens as a sheet that hides the dock; × and ⌘\\ close it", async () => {
+test("440 wide: tools and shapes fold (Shapes stays), the inspector opens as a sheet that hides the dock; the panel toggle and ⌘\\ close it", async () => {
   const { page, url } = env;
   await page.setViewportSize({ width: 440, height: 700 });
   await page.keyboard.press("Escape");
@@ -105,7 +106,10 @@ test("440 wide: tools and shapes fold (Shapes stays), the inspector opens as a s
   const s = await sheet.boundingBox();
   assert.deepEqual([s.x, s.x + s.width, s.y + s.height], [8, 432, 692], "8px from left, right and bottom");
   assert.equal(await page.locator(".oc-dock, .etb").count(), 0, "the dock and the context line step aside");
-  await sheet.getByRole("button", { name: "Close panel" }).click();
+  assert.deepEqual(await sheet.getByRole("tab").allTextContents(), ["Properties", "Layers", "Code", "Tweaks"], "the sheet's tabs, Layers among them");
+  const card = await page.locator(".oc-rhead").boundingBox();
+  assert.ok(card.y < 100, "the top-right card stays at the top");
+  await page.getByRole("button", { name: "Properties panel" }).click();
   await page.locator(".oc-right.is-rest").waitFor();
   await page.locator(".oc-dock").waitFor();
   // Pick again, then ⌘\ closes it too
