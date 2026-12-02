@@ -183,9 +183,21 @@ export function App() {
     setHintW(w);
   }, []);
   const [dockW, setDockW] = useState(0);
+  /** Where the minimap would be (set while rendering, below) and whether what is on the context line now reaches over it: measured,
+   *  the map yields only while that is on screen */
+  const mapRect = useRef<{ left: number; right: number; top: number; bottom: number } | null>(null);
+  const [ctxOverMap, setCtxOverMap] = useState(false);
   useLayoutEffect(() => {
     const w = document.querySelector<HTMLElement>(".oc .oc-dock")?.offsetWidth ?? 0;
     if (w !== dockW) setDockW(w);
+    const m = mapRect.current;
+    const over =
+      !!m &&
+      [...document.querySelectorAll<HTMLElement>(".oc .etb.oc-context, .oc .canvas-hint, .oc .req-composer")].some((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && r.left < m.right + 8 && r.right > m.left - 8 && r.top < m.bottom + 8 && r.bottom > m.top - 8;
+      });
+    if (over !== ctxOverMap) setCtxOverMap(over);
   });
   const [menu, setMenu] = useState<MenuState>(null);
   const [hist, setHist] = useState({ canUndo: false, canRedo: false, undo: [] as string[], redo: [] as string[] });
@@ -2742,16 +2754,22 @@ export function App() {
   const colOpen = !rest && !sheet;
   /** overBand: from the canvas area's foot to 8px above the context line (the dock, 8, the context line or the stacked first-run hints, 8) */
   const overBand = ctxBottom + Math.max(ctxH, hintH) + 8;
-  /** The minimap, at every width: a compact card at the bottom left (144 × 96 at pane width, 192 × 128 wider), the −, percent, +, fit
-   * over its foot, on unless switched off. The dock stays centred whatever shows, so the map appears only where it fits left of the dock
-   * with 8px between; it steps away while the left card is open over it */
+  /** The minimap, on by default at every width that can hold it: a compact card at the bottom left (144 × 96 at pane width, 192 × 128
+   * wider), the −, percent, +, fit over its foot. Beside the dock where it fits left of it with 8 between; else directly above the
+   * dock row (8 over the dock's top). Which of the two depends only on the window and the dock (which never moves), so it never
+   * jumps while panels open and close. It steps away while the left card is open over it (pane width), under the phone sheet, in the
+   * prototype view, where the window is too short to hold it under the top-left card, and while the context line (the element
+   * toolbar, a hint, the request composer) reaches over it */
   const MAP_W = pane ? 144 : 192;
   const MAP_H = pane ? 96 : 128;
-  const mapFits = dockW > 0 && Math.round((win.w - Math.max(dockW, hintW)) / 2) >= inset + MAP_W + 8 && win.h - inset - MAP_H >= inset + barH + 8;
+  const mapBeside = dockW > 0 && Math.floor((win.w - dockW) / 2) >= inset + MAP_W + 8;
+  const mapBottom = mapBeside ? inset : ctxBottom;
+  const mapRoom = dockW > 0 && win.h - mapBottom - MAP_H >= inset + barH + 8;
+  mapRect.current = mapRoom ? { left: inset, right: inset + MAP_W, top: win.h - mapBottom - MAP_H, bottom: win.h - mapBottom } : null;
   /** At pane width the open left card lies over the map's corner (the map steps away); wider, the left card ends 8px above the map */
-  const paneMap = mapFits && minimapOpen && rects.length > 0 && (!leftOpen || !pane) && !sheet;
+  const paneMap = mapRoom && minimapOpen && rects.length > 0 && (!leftOpen || !pane) && !sheet && !focusFile && !ctxOverMap;
   /** The left card ends under its last row; a long list scrolls inside, above the context line (or the map, wider) */
-  const leftMax = Math.max(barH, win.h - inset - (paneMap && !pane ? inset + MAP_H + 8 : overBand));
+  const leftMax = Math.max(barH, win.h - inset - (paneMap && !pane ? mapBottom + MAP_H + 8 : overBand));
   /** The prototype view keeps the top-left card as its bar: the left panel stays folded under it (and comes back after) */
   const leftShown = leftOpen && !focusFile;
   const leftCls = `oc-card oc-left ${leftShown ? "" : "is-collapsed"} ${leftShown && leftTab !== "boards" ? "is-tall" : ""}`;
@@ -3275,7 +3293,7 @@ export function App() {
             hintOn && <CanvasHint win={win} first={firstHint} onSize={onHintSize} />
           ))}
         {paneMap && (
-          <nav className="oc-card oc-nav oc-nav-c" style={{ left: inset, bottom: inset, width: MAP_W }} aria-label={strings.app.navigation}>
+          <nav className="oc-card oc-nav oc-nav-c" style={{ left: inset, bottom: mapBottom, width: MAP_W }} aria-label={strings.app.navigation}>
             <MinimapOf store={viewStore} className="oc-map" w={MAP_W} h={MAP_H} inset={6} reserve={32} rects={rects} selected={selected} size={size} onJump={centreOn} />
             <ZoomRowOf store={viewStore} onZoom={zoomBy} onPct={(e) => { const r = e.currentTarget.getBoundingClientRect(); zoomMenu({ clientX: r.left, clientY: r.top - 8 }, true); }} onFit={fitAll} over />
           </nav>

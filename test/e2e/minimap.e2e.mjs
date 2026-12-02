@@ -1,7 +1,7 @@
 // AI-generated with Claude Code, 2026-11-29, reviewed by Hyun Park (2026-11-30: the compact strip at pane width)
 // The minimap never covers another card. At pane width (1200 or less) it is a compact strip at the bottom left (the map over the zoom
-// row), on by default (an explicit "off" is kept), shown only where it fits left of the dock, which stays centred on the window; it
-// steps away while the left card is open over it. Wider windows (2026-11-30) have the same card, 192 × 128, under the open left card.
+// row), on by default (an explicit "off" is kept), left of the dock where it fits, else right above the dock row (2026-12-02); the dock
+// stays centred on the window. It steps away while the left card is open over it, and yields while the context line reaches over it. Wider windows (2026-11-30) have the same card, 192 × 128, under the open left card.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -84,11 +84,44 @@ test("pane width: with an element picked, its toolbar and the open inspector sta
   assert.deepEqual(env.errors, []);
 });
 
-test("pane width: where the strip cannot sit left of the dock it is not shown; M and the zoom menu's Minimap switch it, and an explicit off is kept", async () => {
-  let page = await open(700, 800, { left: false, map: false });
-  await page.waitForTimeout(400);
-  assert.equal(await page.locator(".oc-nav").count(), 0, "700: no room beside the dock");
-  page = await open(990, 940, { left: false });
+test("on by default at 751 and 835: beside the dock where it fits, else right above the dock row; the dock never moves", async () => {
+  for (const [w, h, beside] of [[835, 829, true], [751, 829, false], [600, 829, false]]) {
+    const page = await open(w, h, { left: false });
+    const b = await boxes(page);
+    assertClear(b, `${w}×${h}`);
+    const dock = b.others.find((o) => o.cls.includes("oc-dock"));
+    assert.ok(Math.abs(dock.x + dock.w / 2 - w / 2) <= 1, `${w}: the dock stays centred`);
+    const foot = Math.round(h - b.nav.y - b.nav.h);
+    if (beside) assert.equal(foot, 12, `${w}: beside the dock, 12 from the foot`);
+    else assert.equal(Math.round(dock.y - (b.nav.y + b.nav.h)), 8, `${w}: 8 above the dock's top`);
+    assert.equal(b.nav.x, 12, `${w}: at the left`);
+  }
+  assert.deepEqual(env.errors, []);
+});
+
+test("raised above the dock row, the map yields while the element toolbar reaches over it, and comes back with it gone", async () => {
+  const page = await open(600, 829, { left: false });
+  const at = await page.locator(".oc-nav").boundingBox();
+  await page.evaluate(() => { const l = document.querySelector('.board[data-file="scr-02.html"] .board-label'); for (const t of ["pointerdown", "pointerup"]) l.dispatchEvent(new PointerEvent(t, { bubbles: true, button: 0, pointerId: 1 })); });
+  await page.keyboard.press("Shift+Digit2");
+  await page.waitForTimeout(600);
+  // The board's left part (the open column covers its right at 600), clear of the cards at the top: a click picks the element under it
+  const bb = await page.locator('.board[data-file="scr-02.html"] .board-frame').boundingBox();
+  await page.mouse.click(bb.x + 24, bb.y + bb.height / 2);
+  await page.locator(".etb.oc-context").waitFor();
+  await settled(page);
+  const etb = await page.locator(".etb.oc-context").boundingBox();
+  if (etb.x < at.x + at.width + 8) assert.equal(await page.locator(".oc-nav").count(), 0, "yields to the toolbar over it");
+  else assertClear(await boxes(page), "600 element picked");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.locator(".oc-nav .oc-map").waitFor();
+  assert.deepEqual(await page.locator(".oc-nav").boundingBox(), at, "back in the same place");
+  assert.deepEqual(env.errors, []);
+});
+
+test("pane width: M and the zoom menu's Minimap switch the strip, and an explicit off is kept", async () => {
+  let page = await open(990, 940, { left: false });
   await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
   await page.keyboard.press("m");
   await page.locator(".oc-nav").waitFor({ state: "detached" });
