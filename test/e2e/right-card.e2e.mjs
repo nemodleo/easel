@@ -54,7 +54,7 @@ test("pane width: a pick opens Properties at once in the column; it follows the 
     // As tall as it needs, down to 8px above the context line (the dock and the line above it keep their place)
     const ctx = (await page.locator(".etb").boundingBox()).y;
     // A column flush right from under the app bar: to the window's foot, or 8px above the context line where the dock reaches under it
-    assert.deepEqual([r.x + r.width, r.y, r.width], [w, 40, 335], `${w}: flush right, under the app bar, 335 wide`);
+    assert.deepEqual([r.x + r.width, r.y, r.width], [w, 0, 335], `${w}: flush right, from the window's top, 335 wide`);
     assert.equal(r.y + r.height, h, `${w}: to the window's foot (the dock and the context line float over it at ${ctx})`);
     // Roomy inside: the wide window's padding and rows
     const pad = await page.locator(".oc-right .pp-scroll").evaluate((e) => getComputedStyle(e).paddingLeft);
@@ -113,7 +113,7 @@ test("pane width: the AI panel lists the requests first, the line to say once, t
   await env.api("POST", "/api/requests/settings", { mode: "host", intro: true });
   await env.api("POST", "/api/requests", { action: "create", file: F, path: "", text: "Tighter header", author: "Hyun" });
   const page = await fresh(835, 829);
-  await page.locator(".oc-appbar .ask-ai").click();
+  await page.locator(".oc-rhead .ask-ai").click();
   await page.locator(".req-panel.is-compact").waitFor();
   const r = await card(page).boundingBox();
   assert.equal(r.width, 335, "the same column");
@@ -137,9 +137,9 @@ test("pane width: the AI panel lists the requests first, the line to say once, t
   await page.keyboard.press("Escape");
   assert.equal(await isRest(page), true);
   // AI again, then the AI button puts it away
-  await page.locator(".oc-appbar .ask-ai").click();
+  await page.locator(".oc-rhead .ask-ai").click();
   await page.locator(".req-panel").waitFor();
-  await page.locator(".oc-appbar .ask-ai").click();
+  await page.locator(".oc-rhead .ask-ai").click();
   assert.equal(await isRest(page), true);
   assert.deepEqual(env.errors, []);
 });
@@ -186,20 +186,20 @@ test("a waiting tag on a narrow board label keeps its icon and count; hover brin
   assert.deepEqual(env.errors, []);
 });
 
-test("resting chrome at every width (Claude Design's arrangement): the app bar 40 above the canvas, the two cards 36 at 12 from its edges and hugging their content, the dock 40 with 32 px buttons", async () => {
+test("resting chrome at every width (headerless): no bar above the canvas, the two cards 36 at 12 from its edges, 8 apart at least, the dock 40 with 32 px buttons", async () => {
   for (const [w, hh] of [[835, 829], [990, 940], [1440, 900]]) {
     const page = await fresh(w, hh);
     await wait(400);
     const r = (sel) => page.locator(sel).first().evaluate((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; });
-    assert.deepEqual(await r(".oc-appbar"), [0, 0, w, 40], `${w}: the app bar`);
+    assert.equal(await page.locator(".oc-appbar").count(), 0, `${w}: no bar above the canvas`);
     const [lx, ly, lw, lh] = await r(".oc-left .oc-head");
-    assert.deepEqual([lx, ly, lh], [12, 52, 36], `${w}: the top-left card`);
+    assert.deepEqual([lx, ly, lh], [12, 12, 36], `${w}: the top-left card`);
     const [rx, ry, rw, rh] = await r(".oc-right");
-    assert.deepEqual([w - (rx + rw), ry, rh], [12, 52, 36], `${w}: the top-right card`);
-    assert.ok(lw <= 240 && rw < 160, `${w}: both hug their content (${lw}, ${rw})`);
+    assert.deepEqual([w - (rx + rw), ry, rh], [12, 12, 36], `${w}: the top-right card`);
+    assert.ok(lx + lw + 8 <= rx, `${w}: the two cards keep 8 apart (${lx + lw}, ${rx})`);
     const [, dy, , dh] = await r(".oc-dock");
     assert.deepEqual([dh, hh - (dy + dh)], [40, 12], `${w}: the dock`);
-    assert.equal(await page.locator(".oc-appbar .share-btn").getAttribute("aria-label"), "Share");
+    assert.equal(await page.locator(".oc-rhead .share-btn").getAttribute("aria-label"), "Share");
     const btns = await page.locator(".oc-dock .icon-btn:not(.caret-btn)").evaluateAll((els) => els.filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()).map((b) => [b.x, b.width, b.height]));
     assert.ok(btns.every(([, bw, bh]) => bh === 32 && bw >= 32), JSON.stringify(btns));
     const gaps = btns.slice(1).map(([x], i) => x - (btns[i][0] + btns[i][1]));
@@ -211,7 +211,7 @@ test("resting chrome at every width (Claude Design's arrangement): the app bar 4
   const zoomAt = await page.locator(".oc-zoom-btn").boundingBox();
   await pickHeading(page);
   await page.locator(".oc-right .oc-tabs").waitFor();
-  assert.equal(Math.round((await card(page).boundingBox()).height), 860, "the column, full height");
+  assert.equal(Math.round((await card(page).boundingBox()).height), 900, "the column, full height");
   assert.deepEqual(await page.locator(".oc-zoom-btn").boundingBox(), zoomAt, "the zoom percent stays put");
   await page.mouse.move(700, 500);
   await page.mouse.wheel(0, 120);

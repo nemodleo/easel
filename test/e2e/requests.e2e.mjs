@@ -59,7 +59,7 @@ test("Easel-chat mode (the default) is as before: Ask AI opens Easel's chat, no 
 
 test("the setting is chosen in the project menu, saved for the project and kept across a reload", async () => {
   const { page } = env;
-  await page.locator(".oc-appbar .oc-project").click();
+  await page.locator(".oc-head .oc-project").click();
   await page.getByRole("menuitemcheckbox", { name: /AI requests: your agent/ }).click();
   await wait(300);
   assert.equal(JSON.parse(await env.read(".easel/requests.json")).mode, "host");

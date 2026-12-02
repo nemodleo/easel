@@ -30,7 +30,7 @@ test("pane width: the dock, the app bar and the two cards stay put through AI, P
     // The dock, the app bar's controls and both canvas cards' controls, each as drawn
     const dock = () =>
       page.evaluate(() =>
-        [".oc-dock", ".oc-appbar .oc-project", ".oc-cmts", ".oc-appbar .ask-ai", ".oc-appbar .share-btn", ".oc-head .oc-ib", ".oc-page", ".oc-views", ".oc-play", ".oc-ptoggle", ".oc-zoom-btn"].map((q) => {
+        [".oc-dock", ".oc-head .oc-project", ".oc-cmts", ".oc-rhead .ask-ai", ".oc-rhead .share-btn", ".oc-head .oc-ib", ".oc-page", ".oc-views", ".oc-play", ".oc-ptoggle", ".oc-zoom-btn"].map((q) => {
           const r = document.querySelector(q)?.getBoundingClientRect();
           return r ? `${q} ${r.x},${r.y},${r.width},${r.height}` : `${q} missing`;
         }),
@@ -38,10 +38,10 @@ test("pane width: the dock, the app bar and the two cards stay put through AI, P
     const home = await dock();
     const seen = [];
     const check = async (label) => seen.push([label, await dock()]);
-    await page.locator(".oc-appbar .ask-ai").click();
+    await page.locator(".oc-rhead .ask-ai").click();
     await page.locator(".oc-right:not(.is-rest)").waitFor();
     await check("AI open");
-    await page.locator(".oc-appbar .ask-ai").click();
+    await page.locator(".oc-rhead .ask-ai").click();
     await check("AI closed");
     await page.locator(".oc-ptoggle").click();
     await page.locator(".oc-right:not(.is-rest)").waitFor();

@@ -65,7 +65,7 @@ test("the chat fills the inspector card: Ask AI grey, Send the one orange, head 
   await openChat();
   const card = await box(page, ".oc-right");
   assert.equal(card.y + card.height, 900, "the column's full height, to the window's foot");
-  assert.equal(await page.locator(".oc-appbar .ask-ai.on").count(), 1);
+  assert.equal(await page.locator(".oc-rhead .ask-ai.on").count(), 1);
   assert.deepEqual(await page.locator(".chat-head .oc-field .pp-l").allTextContents(), ["Agent", "Model"]);
   // The action row on the card's foot, 48 high; the text box focused with the 2px --select ring, not orange
   const bar = await box(page, ".composer-bar");

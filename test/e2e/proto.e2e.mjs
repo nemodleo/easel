@@ -88,7 +88,7 @@ test("the prototype view: the cards stay in place over it, the board switcher, â
   await page.getByRole("radio", { name: "Fill" }).click();
   await view.locator("iframe.oc-full-fill").waitFor();
   const fill = await view.locator("iframe.oc-full-fill").boundingBox();
-  assert.ok(fill.y >= 40 + 60 - 0.5, "the board starts under the cards");
+  assert.ok(fill.y >= 60 - 0.5, "the board starts under the cards");
   // Esc: the canvas where it was, the board selected
   await page.keyboard.press("Escape");
   await view.waitFor({ state: "detached" });
@@ -126,7 +126,7 @@ test("the prototype view's own controls: Share opens over it, the board refits b
   await wait(800);
   assert.notEqual(await view.locator("iframe").evaluate((f) => f.contentWindow.performance.timeOrigin), before, "a fresh page");
   // Share opens over the view
-  await page.locator(".oc-appbar .share-btn").click();
+  await page.locator(".oc-rhead .share-btn").click();
   const pop = page.locator(".share-pop.oc-share");
   await pop.waitFor();
   const r = await pop.boundingBox();

@@ -266,12 +266,12 @@ test("the page switcher: the current page beside the project, also at rest; swit
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.querySelector(".oc-page .oc-page-name")?.textContent.trim() === "Archive");
   assert.deepEqual((await env.api("GET", "/api/board")).body.board.pages.map((p) => p.name), [first, "User flows", "Proposals", "Archive"]);
-  // Narrow and phone widths: the resting header keeps 8px from the resting inspector
+  // Narrow and phone widths: the resting header keeps 8px from the resting inspector (beside it, or under it at the last fold)
   for (const w of [400, 440, 600]) {
     page = await fresh(w, 760);
     const l = await page.locator(".oc-left").boundingBox();
     const r = await page.locator(".oc-right").boundingBox();
-    assert.ok(l.x + l.width + 8 <= r.x + 0.5, `${w}: ${l.x + l.width} vs ${r.x}`);
+    assert.ok(l.x + l.width + 8 <= r.x + 0.5 || l.y + l.height + 8 <= r.y + 0.5, `${w}: ${l.x + l.width}×${l.y + l.height} vs ${r.x}×${r.y}`);
     assert.ok(await sw.isVisible(), `${w}: the page shows`);
   }
   assert.deepEqual(env.errors, []);

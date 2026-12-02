@@ -23,11 +23,11 @@ test("at rest the inspector is its header; picking a board grows it without movi
   await page.locator(".oc-right.is-rest").waitFor();
   await wait(300);
   assert.equal((await box(page, ".oc-right")).height, 36, "the top-right card only");
-  // Play, the panel toggle and the zoom percent make the card; Comments, AI and Share sit in the app bar above the canvas, which
-  // reaches every other edge
+  // Comments, AI, Share, then Play, the panel toggle and the zoom percent make the card (headerless: no bar above the canvas, which
+  // reaches every edge)
   assert.equal(await page.locator(".oc-rhead .oc-play, .oc-rhead .oc-ptoggle, .oc-rhead .oc-zoom-btn").count(), 3);
-  assert.equal(await page.locator(".oc-appbar .oc-cmts, .oc-appbar .ask-ai, .oc-appbar .share-btn").count(), 3);
-  assert.deepEqual(await box(page, ".canvas"), { x: 0, y: 40, width: 1440, height: 860 });
+  assert.equal(await page.locator(".oc-rhead .oc-cmts, .oc-rhead .ask-ai, .oc-rhead .share-btn").count(), 3);
+  assert.deepEqual(await box(page, ".canvas"), { x: 0, y: 0, width: 1440, height: 900 });
   const before = await box(page, `.board[data-file="${F}"] .board-frame`);
   await page.evaluate((file) => {
     const label = document.querySelector(`.board[data-file="${file}"] .board-label`);
@@ -36,7 +36,7 @@ test("at rest the inspector is its header; picking a board grows it without movi
   await page.locator(".oc-right:not(.is-rest)").waitFor();
   await wait(300);
   const col = await box(page, ".oc-right");
-  assert.deepEqual([col.x, col.y, col.width, col.height], [1440 - 335, 40, 335, 860], "a column flush right, full height under the app bar, 335 wide");
+  assert.deepEqual([col.x, col.y, col.width, col.height], [1440 - 335, 0, 335, 900], "a column flush right, full height from the window's top, 335 wide");
   assert.deepEqual(await box(page, `.board[data-file="${F}"] .board-frame`), before, "the board stays where it was");
   // Board properties and the board's footer of icons
   await page.getByRole("heading", { name: "Position and size" }).waitFor();
