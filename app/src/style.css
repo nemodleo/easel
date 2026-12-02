@@ -1533,9 +1533,6 @@ button.danger { color: var(--warn); }
 .menu.pop .pop-gap { width: 8px; }
 .menu.pop .pop-tog { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; }
 .menu.pop .pop-tog.on { background: var(--pressed); }
-.menu.pop .pop-tog.bold { font-weight: 700; }
-.menu.pop .pop-tog.italic { font-style: italic; font-family: Georgia, serif; }
-.menu.pop .pop-tog.underline { text-decoration: underline; text-underline-offset: 2px; }
 /* The AI composer: what it is about in a quiet line, one growing field and Send */
 .oc .oc-ask { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); line-height: 20px; }
 .oc-ask-top { display: flex; align-items: center; gap: 8px; min-height: 20px; padding: 0 4px; }

@@ -300,12 +300,12 @@ export function ElementBar(p: {
         {/* Style and alignment: one row each, the common text controls (2026-12-02) */}
         <div className="pop-row" role="group" aria-label={S.textStyle}>
           {([
-            ["bold", S.bold, "B", Number(cur("font-weight")) >= 600, () => set("font-weight", Number(cur("font-weight")) >= 600 ? "400" : "700")],
-            ["italic", S.italic, "I", cur("font-style") === "italic", () => set("font-style", cur("font-style") === "italic" ? "normal" : "italic")],
-            ["underline", S.underline, "U", /underline/.test(cur("text-decoration-line") || cur("text-decoration")), () => set("text-decoration-line", /underline/.test(cur("text-decoration-line") || cur("text-decoration")) ? "none" : "underline")],
+            ["bold", S.bold, "bold", Number(cur("font-weight")) >= 600, () => set("font-weight", Number(cur("font-weight")) >= 600 ? "400" : "700")],
+            ["italic", S.italic, "italic", cur("font-style") === "italic", () => set("font-style", cur("font-style") === "italic" ? "normal" : "italic")],
+            ["underline", S.underline, "underline", /underline/.test(cur("text-decoration-line") || cur("text-decoration")), () => set("text-decoration-line", /underline/.test(cur("text-decoration-line") || cur("text-decoration")) ? "none" : "underline")],
           ] as const).map(([id, label, glyph, on, run]) => (
-            <button key={id} className={`pop-tog ${id} ${on ? "on" : ""}`} aria-pressed={on} aria-label={label} title={label} onClick={run}>
-              {glyph}
+            <button key={id} className={`pop-tog ${on ? "on" : ""}`} aria-pressed={on} aria-label={label} title={label} onClick={run}>
+              <Icon name={glyph} size={14} />
             </button>
           ))}
           <span className="pop-gap" />
@@ -343,14 +343,14 @@ export function ElementBar(p: {
               tabIndex={i === tab ? 0 : -1}
               disabled={it.disabled}
               title={it.title}
-              aria-label={it.id === "fill" ? S.fill : it.aria && it.aria !== it.label ? it.aria : at.icons ? it.label : undefined}
+              aria-label={it.id === "fill" ? S.fill : it.id === "more" ? S.more : it.aria && it.aria !== it.label ? it.aria : at.icons ? it.label : undefined}
               aria-haspopup={it.pop ? "dialog" : undefined}
               aria-expanded={it.pop ? pop === it.pop : undefined}
               onFocus={() => setFocus(i)}
               onClick={() => toggle(it)}
             >
               {it.id === "fill" ? <span className="sw" style={{ background: fillHex ?? "transparent" }} /> : <Icon name={it.icon!} size={14} />}
-              {it.id !== "fill" && !at.icons && it.label}
+              {it.id !== "fill" && it.id !== "more" && !at.icons && it.label}
               {(it.id === "text" || it.id === "fill") && <Icon name="chevronDown" size={14} />}
             </button>
           </span>

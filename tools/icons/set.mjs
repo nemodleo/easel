@@ -51,6 +51,13 @@ def("folder", () => p(`M2.5 14.5V3.5H7.5V5.5H15.5V14.5Z`));
 def("select", () => p(`M4.5 3V14L7.6 11.2L9.8 15L11.4 14.1L9.3 10.4H13Z`));
 def("hand", () => p(`M6.5 10V4.5a1 1 0 0 1 2 0V9V3a1 1 0 0 1 2 0V9V4a1 1 0 0 1 2 0V9.5V6a1 1 0 0 1 2 0V11a4.5 4.5 0 0 1-4.5 4.5H9.5a4 4 0 0 1-3-1.4L3.5 10.5L5 9.5L6.5 11`));
 def("title", () => p(H(3, 14, 3), V(8, 3.5, 15)));
+// text style (the text popover): letterforms drawn on the grid, the weight told by the letter, not by a heavier stroke
+/** bold: B, a stem with two bowls, the lower one wider */
+def("bold", () => p(`M5.5 3.5H9.5a2.5 2.5 0 0 1 0 5H5.5Z`, `M5.5 8.5H10.5a3 3 0 0 1 0 6H5.5Z`));
+/** italic: I with its serifs, the stem slanted */
+def("italic", () => p(H(8, 14, 3), H(4, 10, 14), `M11.5 3.5L6.5 14.5`));
+/** underline: U over a rule */
+def("underline", () => p(`M5.5 2.5V8a3.5 3.5 0 0 0 7 0V2.5`, H(3, 15, 15)));
 def("rect", () => p(RECT(2, 5, 16, 13)));
 def("oval", () => p(`M9 4.5c3.6 0 6.5 2 6.5 4.5S12.6 13.5 9 13.5 2.5 11.5 2.5 9 5.4 4.5 9 4.5Z`));
 def("line", () => p(`M3.5 14.5L14.5 3.5`));

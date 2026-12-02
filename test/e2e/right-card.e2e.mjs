@@ -2,7 +2,7 @@
 // The right card at pane width (1200 or less), driven like a user. At rest it is the 36 px top-right card; since 2026-12-02 (actions on
 // the element) a pick leaves it at rest and the panel toggle opens it, AI's Conversation opens the AI panel, a comment's text (and a
 // pin) its thread. Open, it is the column (2026-12-01): flush right under the app bar, 335 wide, roomy, no transition.
-// One gesture puts it back: Esc, a press on the empty canvas, a pan or a wheel pan or zoom; a press on a board or an element keeps
+// One gesture puts it back: Esc, a press on the empty canvas or a pan (a wheel pan or zoom no longer, 2026-12-02); a press on a board or an element keeps
 // Properties (it follows the pick) but puts away the request list and a thread; a wheel never does while a field in it has focus.
 // The AI panel lists the requests first, the line to say once while one waits, the setting as one line at the foot. A board's
 // waiting tag keeps its count on a narrow label. Resting bars are the same at every width since 2026-11-30.
@@ -83,32 +83,22 @@ test("pane width: a pick leaves the column closed; the toggle opens Properties a
   assert.deepEqual(env.errors, []);
 });
 
-test("pane width: a wheel pan or zoom puts the card away, except while a field in it has focus", async () => {
+test("pane width: a wheel pan or zoom leaves the column open (it is opened by hand, and put away by hand)", async () => {
   const page = await fresh(990, 940);
   await pickHeading(page);
   await page.locator(".oc-ptoggle").click();
   await page.mouse.move(200, 500);
   await page.mouse.wheel(0, 120);
   await wait(200);
-  assert.equal(await isRest(page), true, "wheel pan");
-  await clickIn(page, "h1");
-  await page.locator(".oc-ptoggle").click();
-  await wait(200);
-  assert.equal(await isRest(page), false);
-  await page.mouse.move(200, 500);
+  assert.equal(await isRest(page), false, "wheel pan");
   await page.keyboard.down("Control");
-  await page.mouse.wheel(0, 40); // zoom out a little, the heading stays in view
+  await page.mouse.wheel(0, 40);
   await page.keyboard.up("Control");
   await wait(200);
-  assert.equal(await isRest(page), true, "wheel zoom");
-  await clickIn(page, "h1");
+  assert.equal(await isRest(page), false, "wheel zoom");
+  // Put away by hand: the toggle
   await page.locator(".oc-ptoggle").click();
-  await wait(200);
-  await page.locator(".oc-right .pp-row input").first().focus();
-  await page.mouse.move(200, 500);
-  await page.mouse.wheel(0, 120);
-  await wait(200);
-  assert.equal(await isRest(page), false, "a field in the card has focus: it stays");
+  assert.equal(await isRest(page), true);
   assert.deepEqual(env.errors, []);
 });
 
