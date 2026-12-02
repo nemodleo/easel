@@ -1325,19 +1325,19 @@ button.danger { color: var(--warn); }
 /* Folding as the window narrows (App's rightStep, measured): 1 Share's icon only; 2 Ask AI reads AI; 3 the counts step out; 4 ▷; 5 the prototype view's three into ⋯; 6 the card under the left one */
 .oc.oc-cd:not(.rs-0) .oc-rhead .share-btn { width: 28px; padding: 0; gap: 0; }
 .oc.oc-cd:not(.rs-0) .oc-rhead .share-label { display: none; }
-.oc.oc-cd:is(.rs-2, .rs-3, .rs-4, .rs-5, .rs-6) .oc-rhead .ask-ai-label { display: none; }
-.oc.oc-cd:is(.rs-2, .rs-3, .rs-4, .rs-5, .rs-6) .oc-rhead .ask-ai-short { display: inline; }
-.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6) .oc-rhead .oc-cmts { width: 28px; padding: 0; }
-.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6) .oc-rhead .oc-acount { display: none; }
-.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6) .oc-head .oc-pcount { display: none; }
-.oc.oc-cd:is(.rs-4, .rs-5, .rs-6) .oc-rhead .oc-play { display: none; }
+.oc.oc-cd:is(.rs-2, .rs-3, .rs-4, .rs-5, .rs-6, .rs-7) .oc-rhead .ask-ai-label { display: none; }
+.oc.oc-cd:is(.rs-2, .rs-3, .rs-4, .rs-5, .rs-6, .rs-7) .oc-rhead .ask-ai-short { display: inline; }
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6, .rs-7) .oc-rhead .oc-cmts { width: 28px; padding: 0; }
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6, .rs-7) .oc-rhead .oc-acount { display: none; }
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6, .rs-7) .oc-head .oc-pcount { display: none; }
+.oc.oc-cd:is(.rs-4, .rs-5, .rs-6, .rs-7) .oc-rhead .oc-play { display: none; }
 /* The last step: the right card under the left one (8 between), never over it */
-.oc.oc-cd.rs-6 .oc-right.oc-right.is-rest { top: 56px; }
-.oc.oc-cd.oc-phone.rs-6 .oc-right.oc-right.is-rest { top: 52px; }
-.oc.oc-cd.rs-6 .oc-full.bare .oc-full-stage { margin-top: 104px; }
-.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6) .oc-head .oc-page:has(.oc-pcount) { padding-left: 6px; }
-.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6) .oc-head .oc-page { flex-shrink: 1; } /* the page's name is cut only once the right card has folded all it can */
-.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6) .oc-rhead .oc-zoom-btn { min-width: 0; }
+.oc.oc-cd.rs-7 .oc-right.oc-right.is-rest { top: 56px; }
+.oc.oc-cd.oc-phone.rs-7 .oc-right.oc-right.is-rest { top: 52px; }
+.oc.oc-cd.rs-7 .oc-full.bare .oc-full-stage { margin-top: 104px; }
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6, .rs-7) .oc-head .oc-page:has(.oc-pcount) { padding-left: 6px; }
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6, .rs-7) .oc-head .oc-page { flex-shrink: 1; } /* the page's name is cut only once the right card has folded all it can */
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6, .rs-7) .oc-rhead .oc-zoom-btn { min-width: 0; }
 
 /* The top-left card: [canvas] [prototype] [left panel] | project ⌄ › [count page ⌄] (the page, or the prototype view's board, comes last: its width changes, the toggle stays) */
 .oc.oc-cd .oc-left { left: 12px; top: 12px; }
