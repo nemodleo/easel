@@ -1346,8 +1346,8 @@ button.danger { color: var(--warn); }
 .oc.oc-cd .oc-head .oc-page svg { color: var(--muted); }
 .oc.oc-cd .oc-head .oc-page:has(.oc-pcount) { padding-left: 4px; }
 .oc-pcount { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--pressed); color: var(--text); font-size: 13px; line-height: 20px; font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
-.oc-views { flex: none; position: relative; display: flex; gap: 2px; margin-right: 9px; }
-.oc-views::after { content: ""; position: absolute; right: -6px; top: 6px; bottom: 6px; width: 1px; background: var(--line); }
+.oc-views { flex: none; display: flex; gap: 2px; }
+.oc-hsep { flex: none; width: 1px; height: 16px; margin: 0 2px 0 4px; background: var(--line); } /* after the view toggle and the panel button: then the name */
 .oc.oc-cd .oc-left .oc-status { padding: 0 8px 4px; }
 
 /* The top-right card: ▷ · panel · 100% ⌄, right-aligned so the open panel's card grows to the left and down, away from them */

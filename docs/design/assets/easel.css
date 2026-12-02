@@ -1297,12 +1297,15 @@ button.danger { color: var(--warn); }
    grows away from them). Accent only for a count or a pressed state. The exported viewer keeps its own cards (.oc without .oc-cd) */
 .oc.oc-cd { --bar-h: 36px; --rest-h: 36px; --dock-h: 40px; --dock-btn: 32px; --dock-pad: 4px; --dock-gap: 2px; --ctx-h: 36px; --ctx-bottom: 60px; }
 .oc.oc-cd.oc-pane { --ctx-h: 32px; }
-.oc.oc-cd.oc-phone { --ctx-bottom: 56px; }
+/* #38's narrow pane value (52) is older than the 40 px dock: the context line keeps 8 above the dock at every width */
+.oc.oc-cd.oc-pane.oc-n { --ctx-bottom: 60px; }
+.oc.oc-cd.oc-phone.oc-phone { --ctx-bottom: 56px; }
 .app.oc.oc-cd { position: absolute; top: 40px; left: 0; right: 0; bottom: 0; height: auto; }
 .app.oc.oc-cd.oc-clean { top: 0; }
 
 /* The app bar */
-.oc-appbar { position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--panel); line-height: 16px; }
+/* Above the prototype view and its cards (101), so its popovers (Share) open over them; menus are higher still */
+.oc-appbar { position: fixed; z-index: 105; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--panel); line-height: 16px; }
 .oc-appbar .oc-project { flex: 0 1 auto; min-width: 0; height: 28px; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); }
 .oc-appbar .oc-project .app-title { min-width: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oc-appbar .oc-project svg { flex: none; color: var(--muted); }
@@ -1333,8 +1336,8 @@ button.danger { color: var(--warn); }
 .oc.oc-cd .oc-head .oc-page svg { color: var(--muted); }
 .oc.oc-cd .oc-head .oc-page:has(.oc-pcount) { padding-left: 4px; }
 .oc-pcount { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--pressed); color: var(--text); font-size: 13px; line-height: 20px; font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
-.oc-views { flex: none; position: relative; display: flex; gap: 2px; margin-right: 9px; }
-.oc-views::after { content: ""; position: absolute; right: -6px; top: 6px; bottom: 6px; width: 1px; background: var(--line); }
+.oc-views { flex: none; display: flex; gap: 2px; }
+.oc-hsep { flex: none; width: 1px; height: 16px; margin: 0 2px 0 4px; background: var(--line); } /* after the view toggle and the panel button: then the name */
 .oc.oc-cd .oc-left .oc-status { padding: 0 8px 4px; }
 
 /* The top-right card: ▷ · panel · 100% ⌄, right-aligned so the open panel's card grows to the left and down, away from them */

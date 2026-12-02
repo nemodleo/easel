@@ -2642,14 +2642,10 @@ export function App() {
   const leftRoom = !leftOpen && restRightW > 0 ? Math.min(240, win.w - inset * 2 - 8 - restRightW) : 240;
   const leftHeader = (
     <>
-      {/* The top-left card: the left panel's button, the view toggle, then the page (its count when there are several) ⌄, which the
+      {/* The top-left card: the view toggle, the left panel's button, then the page (its count when there are several) ⌄, which the
           prototype view turns into its board switcher. The part that changes width comes last, so the toggle never moves. It stays
           36 tall and in place when the panel opens under it */}
       <div className="oc-head">
-        {/* In the prototype view there is no left panel: the button steps out of sight but keeps its place, so the view toggle does not move */}
-        <button className={`icon-btn oc-ib oc-lp ${leftShown ? "on" : ""}`} aria-label={strings.toolbar.boardsPanel} aria-pressed={leftShown} title={strings.toolbar.boardsPanel} aria-hidden={focusFile ? true : undefined} tabIndex={focusFile ? -1 : undefined} style={focusFile ? { visibility: "hidden" } : undefined} onClick={() => setLeftOpen((v) => !v)}>
-          <Icon name="panel" />
-        </button>
         <div className="oc-views" role="radiogroup" aria-label={strings.toolbar.viewToggle}>
           <button role="radio" aria-checked={!focusFile} className={`icon-btn oc-vb ${!focusFile ? "on" : ""}`} aria-label={strings.toolbar.viewCanvas} title={strings.toolbar.viewCanvas} onClick={() => focusFile && closeProto()}>
             <Icon name="canvas" />
@@ -2658,6 +2654,13 @@ export function App() {
             <Icon name="focus" />
           </button>
         </div>
+        {/* The left panel's button follows the view toggle; the prototype view has no left panel, so it leaves (the toggle, first, stays put) */}
+        {!focusFile && (
+        <button className={`icon-btn oc-ib oc-lp ${leftShown ? "on" : ""}`} aria-label={strings.toolbar.boardsPanel} aria-pressed={leftShown} title={strings.toolbar.boardsPanel} onClick={() => setLeftOpen((v) => !v)}>
+          <Icon name="panel" />
+        </button>
+        )}
+        <span className="oc-hsep" aria-hidden="true" />
         {focusFile && board.boards[focusFile] ? (
           <button
             className="oc-page oc-proto-board"

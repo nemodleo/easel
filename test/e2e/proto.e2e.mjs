@@ -112,8 +112,10 @@ test("the prototype view's own controls: Share opens over it, the board refits b
   const view = page.locator(".oc-full.is-proto");
   await view.waitFor();
   await wait(800);
-  // the left panel's button is out of sight (its place kept), ▷ gives way to restart, export, link
-  assert.equal(await page.locator(".oc-head .oc-lp").evaluate((e) => getComputedStyle(e).visibility), "hidden");
+  // no left panel here: its button leaves, the view toggle (first) stays at the card's start and no empty slot remains; ▷ gives way to restart, export, link
+  assert.equal(await page.locator(".oc-head .oc-lp").count(), 0);
+  const gap = await page.evaluate(() => { const h = document.querySelector(".oc-head").getBoundingClientRect(); const v = document.querySelector(".oc-views").getBoundingClientRect(); const s = document.querySelector(".oc-hsep").getBoundingClientRect(); return [Math.round(v.left - h.left), Math.round(s.left - v.right)]; });
+  assert.ok(gap[0] <= 6 && gap[1] <= 8, `the toggle opens the card and the divider follows it: ${gap}`);
   assert.equal(await page.locator(".oc-rhead .oc-play").count(), 0, "no second board list");
   for (const name of ["Restart", "Export this board (PNG)", "Copy link"]) await page.locator(".oc-rhead").getByRole("button", { name }).waitFor();
   await page.locator(".oc-rhead").getByRole("button", { name: "Copy link" }).click();
