@@ -66,6 +66,12 @@
 
     "board-print-korean.html": {"x":20935,"y":0,"w":1440,"h":900,"title":"Board print and background · Korean"},
 
+    "element-toolbar-korean.html": {"x":22455,"y":0,"w":1440,"h":900,"title":"Element toolbar at the element · Korean"},
+
+    "inline-ask-korean.html": {"x":23975,"y":0,"w":1440,"h":900,"title":"AI at the element · Korean"},
+
+    "inline-ask-canvas-korean.html": {"x":25495,"y":0,"w":1440,"h":900,"title":"AI for the boards in view · Korean"},
+
     "narrow-600.html": {"x":3040,"y":0,"w":600,"h":700,"title":"Narrow window · 600"},
 
     "new-board-menu.html": {"x":0,"y":11280,"w":1440,"h":900,"title":"New board · templates"},
@@ -118,6 +124,9 @@
     "column-tweaks-korean.html",
     "comment-mode-korean.html",
     "board-print-korean.html",
+    "element-toolbar-korean.html",
+    "inline-ask-korean.html",
+    "inline-ask-canvas-korean.html",
     "ai-not-ready.html",
     "ai-run-failed.html",
     "share-export.html",

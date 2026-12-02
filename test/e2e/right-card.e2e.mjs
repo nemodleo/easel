@@ -1,15 +1,15 @@
 // AI-generated with Claude Code, 2026-11-30
-// The right card at pane width (1200 or less), driven like a user. At rest it is the 36 px top-right card (play, panel, zoom); a pick opens Properties at
-// once (no extra step), a press on what is already picked opens it again, AI opens the AI panel, a comment's text (and, after #37, a
+// The right card at pane width (1200 or less), driven like a user. At rest it is the 36 px top-right card; since 2026-12-02 (actions on
+// the element) a pick leaves it at rest and the panel toggle opens it, AI's Conversation opens the AI panel, a comment's text (and a
 // pin) its thread. Open, it is the column (2026-12-01): flush right under the app bar, 335 wide, roomy, no transition.
-// One gesture puts it back: Esc, a press on the empty canvas, a pan or a wheel pan or zoom; a press on a board or an element keeps
+// One gesture puts it back: Esc or a press on the empty canvas (a pan or a zoom no longer, 2026-12-02); a press on a board or an element keeps
 // Properties (it follows the pick) but puts away the request list and a thread; a wheel never does while a field in it has focus.
 // The AI panel lists the requests first, the line to say once while one waits, the setting as one line at the foot. A board's
 // waiting tag keeps its count on a narrow label. Resting bars are the same at every width since 2026-11-30.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { openBoard, pointOf, startEnv, wait } from "./helpers.mjs";
+import { openBoard, openConversation, pointOf, startEnv, wait } from "./helpers.mjs";
 
 let env;
 before(async () => (env = await startEnv()));
@@ -42,13 +42,16 @@ const clickIn = async (page, sel) => {
   await page.mouse.click(at.x, at.y);
 };
 
-test("pane width: a pick opens Properties at once in the column; it follows the next pick; Esc and the empty canvas put it back", async () => {
+test("pane width: a pick leaves the column closed; the toggle opens Properties at once; it follows the next pick; Esc puts it back", async () => {
   for (const [w, h] of [[835, 829], [990, 940], [1200, 800]]) {
     const page = await fresh(w, h);
     assert.equal(await isRest(page), true, `${w}: at rest`);
     assert.equal(Math.round((await card(page).boundingBox()).height), 36, "the 36 px top-right card");
     await pickHeading(page);
-    assert.equal(await isRest(page), false, `${w}: the pick opened it, no extra step`);
+    await wait(300);
+    assert.equal(await isRest(page), true, `${w}: a pick leaves it closed`);
+    await page.locator(".oc-ptoggle").click();
+    assert.equal(await isRest(page), false, `${w}: the toggle opens it`);
     await page.locator(".oc-right .oc-tabs").waitFor();
     const r = await card(page).boundingBox();
     // As tall as it needs, down to 8px above the context line (the dock and the line above it keep their place)
@@ -62,58 +65,63 @@ test("pane width: a pick opens Properties at once in the column; it follows the 
     assert.equal(await page.locator(".oc-right .pp-actions").evaluate((e) => e.getBoundingClientRect().height), 48, "a 48 px footer");
     assert.equal(await card(page).evaluate((e) => getComputedStyle(e).transitionDuration), "0s", "opens at once");
     const name = await page.locator(".pp-name").innerText();
-    await clickIn(page, "a");
+    // The next pick, from the column's layers (the toolbar, flipped under the heading near the top, sits over the links)
+    await page.locator(".oc-right .layer", { hasText: "효돈 하우스농원" }).first().click();
     await wait(300);
     assert.equal(await isRest(page), false, `${w}: a pick on the board keeps it`);
     assert.notEqual(await page.locator(".pp-name").innerText(), name, "and it shows the new pick");
-    // Esc: back to its header, the element still picked; a press on it opens it again
+    // Esc at pane width: back to its header, the element still picked; a press on it does not open it again
     await page.locator(".canvas").focus();
     await page.keyboard.press("Escape");
     assert.equal(await isRest(page), true, "Esc");
     await page.locator(".etb").waitFor();
-    await clickIn(page, "a");
+    await clickIn(page, 'a[href="scr-32.html"]');
     await wait(200);
-    assert.equal(await isRest(page), false, "a press on what is picked opens it again");
-    // The empty canvas: back to the resting header
-    await page.mouse.click(w / 2 - 200, h - 120);
-    await wait(200);
-    assert.equal(await isRest(page), true, "a press on the empty canvas");
+    assert.equal(await isRest(page), true, "a press on what is picked leaves it closed");
     assert.equal(Math.round((await card(page).boundingBox()).height), 36);
   }
   assert.deepEqual(env.errors, []);
 });
 
-test("pane width: a wheel pan or zoom puts the card away, except while a field in it has focus", async () => {
+test("pane width: a wheel pan, a zoom or a drag pan leaves the column open (it is opened by hand, and put away by hand)", async () => {
   const page = await fresh(990, 940);
   await pickHeading(page);
+  await page.locator(".oc-ptoggle").click();
   await page.mouse.move(200, 500);
   await page.mouse.wheel(0, 120);
   await wait(200);
-  assert.equal(await isRest(page), true, "wheel pan");
-  await clickIn(page, "h1");
-  await wait(200);
-  assert.equal(await isRest(page), false);
-  await page.mouse.move(200, 500);
+  assert.equal(await isRest(page), false, "wheel pan");
   await page.keyboard.down("Control");
-  await page.mouse.wheel(0, 40); // zoom out a little, the heading stays in view
+  await page.mouse.wheel(0, 40);
   await page.keyboard.up("Control");
   await wait(200);
-  assert.equal(await isRest(page), true, "wheel zoom");
-  await clickIn(page, "h1");
+  assert.equal(await isRest(page), false, "wheel zoom");
+  // A drag pan (middle button, then the hand tool) leaves it too
+  await page.mouse.move(200, 600);
+  await page.mouse.down({ button: "middle" });
+  await page.mouse.move(260, 640, { steps: 4 });
+  await page.mouse.up({ button: "middle" });
   await wait(200);
-  await page.locator(".oc-right .pp-row input").first().focus();
-  await page.mouse.move(200, 500);
-  await page.mouse.wheel(0, 120);
+  assert.equal(await isRest(page), false, "middle-button pan");
+  await page.keyboard.press("h");
+  await page.mouse.move(200, 600);
+  await page.mouse.down();
+  await page.mouse.move(240, 620, { steps: 4 });
+  await page.mouse.up();
+  await page.keyboard.press("v");
   await wait(200);
-  assert.equal(await isRest(page), false, "a field in the card has focus: it stays");
+  assert.equal(await isRest(page), false, "hand-tool pan");
+  // Put away by hand: the toggle
+  await page.locator(".oc-ptoggle").click();
+  assert.equal(await isRest(page), true);
   assert.deepEqual(env.errors, []);
 });
 
-test("pane width: the AI panel lists the requests first, the line to say once, the setting as one line; a press on a board shows that board's Properties", async () => {
+test("pane width: the AI panel lists the requests first, the line to say once, the setting as one line; Esc and the AI button put it away", async () => {
   await env.api("POST", "/api/requests/settings", { mode: "host", intro: true });
   await env.api("POST", "/api/requests", { action: "create", file: F, path: "", text: "Tighter header", author: "Hyun" });
   const page = await fresh(835, 829);
-  await page.locator(".oc-rhead .ask-ai").click();
+  await openConversation(page);
   await page.locator(".req-panel.is-compact").waitFor();
   const r = await card(page).boundingBox();
   assert.equal(r.width, 335, "the same column");
@@ -128,16 +136,11 @@ test("pane width: the AI panel lists the requests first, the line to say once, t
   await line.click();
   assert.equal(await card(page).getByRole("radio").count(), 2, "the setting card opens from the line");
   await line.click();
-  // A press on a board: the list goes, that board's Properties shows (one action, one result)
-  const f = await page.locator(`.board[data-file="${F}"] .board-frame`).boundingBox();
-  await page.mouse.click(Math.min(f.x + 20, 500), Math.min(f.y + 20, 600));
-  await wait(300);
-  assert.equal(await page.locator(".req-panel").count(), 0);
-  assert.equal(await isRest(page), false);
+  await page.locator(".canvas").focus();
   await page.keyboard.press("Escape");
   assert.equal(await isRest(page), true);
-  // AI again, then the AI button puts it away
-  await page.locator(".oc-rhead .ask-ai").click();
+  // The conversation again, then the AI button puts it away
+  await openConversation(page);
   await page.locator(".req-panel").waitFor();
   await page.locator(".oc-rhead .ask-ai").click();
   assert.equal(await isRest(page), true);
@@ -149,7 +152,7 @@ test("pane width: a comment's text opens its thread alone; a press on the canvas
   assert.equal(c.status, 200);
   const page = await fresh(835, 829);
   await openBoard(page, env.url, F);
-  assert.equal(await isRest(page), false, "the board's pick opened Properties");
+  assert.equal(await isRest(page), true, "the board's pick leaves the column closed");
   await page.locator(".oc-cmts").click(); // the comments: their own view in the column
   const text = page.locator(".c-open", { hasText: "Thread to read" });
   await text.scrollIntoViewIfNeeded();
@@ -205,11 +208,12 @@ test("resting chrome at every width (headerless): no bar above the canvas, the t
     const gaps = btns.slice(1).map(([x], i) => x - (btns[i][0] + btns[i][1]));
     assert.ok(gaps.every((g) => g >= 2), `gaps ${gaps}`);
   }
-  // Wide: a pick opens the full-height card with its tabs, the top-right card's controls where they were
+  // Wide: the toggle opens the full-height column with its tabs, the top-right card's controls where they were
   const page = await fresh(1440, 900);
   await wait(400);
   const zoomAt = await page.locator(".oc-zoom-btn").boundingBox();
   await pickHeading(page);
+  await page.locator(".oc-ptoggle").click();
   await page.locator(".oc-right .oc-tabs").waitFor();
   assert.equal(Math.round((await card(page).boundingBox()).height), 900, "the column, full height");
   assert.deepEqual(await page.locator(".oc-zoom-btn").boundingBox(), zoomAt, "the zoom percent stays put");

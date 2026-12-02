@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { startEnv, wait } from "./helpers.mjs";
+import { openConversation, startEnv, wait } from "./helpers.mjs";
 
 let env;
 before(async () => (env = await startEnv()));
@@ -65,7 +65,7 @@ test("one thing at a time: Comments and AI are views of their own; Code and Twea
   assert.equal(await page.locator(".oc-right").getByRole("tab").count(), 0, "no tabs in the comments view");
   await page.keyboard.press("Escape");
   await page.locator(".oc-right.is-rest").waitFor();
-  await page.locator(".oc-rhead .ask-ai").click();
+  await openConversation(page);
   await page.locator(".oc-col-title", { hasText: "AI" }).waitFor();
   await page.keyboard.press("Meta+Backslash");
   await page.locator(".oc-right.is-rest").waitFor();

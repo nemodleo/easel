@@ -1,14 +1,17 @@
 // AI-generated with Claude Code, 2026-11-12, reviewed by Hyun Park
-// The element toolbar (Text · Fill · Radius · Spacing · Ask AI · Comment) in the context line above the dock, with its popovers, the Fill picker
+// The element toolbar (Text · Fill · Radius · Spacing · Ask AI · Comment · ⋯) at the element: 8px above it, below when there is no room
+// (2026-12-02, actions on the element; it sat in the context line above the dock before), with its popovers, the Fill picker
 // (tokens first, then a custom hex) it shares with the Properties panel, and the breadcrumb board › parents › element.
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from "react";
 
-import { designNumber, designSpacing, designWeight, fillProp, hexOf, matchToken, placeContext, stepNumber, stepSpacing, tokenRef, type TokenColor } from "./directSelect";
+import { ELEMENT_GAP, useAnchored, type Bounds, type Box, type Gap } from "./anchor";
+import { designNumber, designSpacing, designWeight, fillProp, hexOf, matchToken, stepNumber, stepSpacing, tokenRef, type TokenColor } from "./directSelect";
 import { themeColors, type Tokens } from "./ds";
 import { Icon, type IconName } from "./icons";
 import type { Selection } from "./types";
 import { strings } from "./strings";
 import { snapWidths } from "./ui";
+import type { ViewStore } from "./viewStore";
 
 type Pop = "text" | "fill" | "radius" | "spacing";
 const S = strings.select;
@@ -150,11 +153,10 @@ function Stepper(p: { label: string; css: string; value: string; placeholder?: s
 const px = (t: string) => (/^-?\d+(?:\.\d+)?$/.test(t) ? `${Number(t)}px` : t);
 
 export function ElementBar(p: {
-  /** The window: the bar sits in the context line, centred, `bottom` px from the foot (8px above the dock) */
-  win: { w: number; h: number };
-  bottom: number;
-  /** Where an open inspector card begins: the bar keeps left of it */
-  room?: number;
+  /** The canvas's view (the bar moves with it), the element's box in window px, and where the bar may go */
+  store: ViewStore;
+  target: () => Box | null;
+  bounds: Bounds;
   selection: Selection;
   inline: Record<string, string>;
   tokens: Tokens | null;
@@ -162,6 +164,8 @@ export function ElementBar(p: {
   onStyle: (prop: string, value: string) => void;
   onAskAi: () => void;
   onComment: () => void;
+  /** ⋯: the element's menu (the same as its right-click menu), at a point of the window */
+  onMore: (at: { clientX: number; clientY: number }) => void;
 }) {
   const s = p.selection;
   const barRef = useRef<HTMLDivElement>(null);
@@ -181,7 +185,8 @@ export function ElementBar(p: {
     setLocal((l) => ({ ...l, [prop]: value }));
     p.onStyle(prop, value);
   };
-  const at = placeContext(p.win.w, { w: size.w, full: full.current || size.w }, 8, p.room ?? p.win.w);
+  // Labels while they fit between the bounds, icons only (with their names for assistive tech) when not
+  const at = { icons: (full.current || size.w) > p.bounds.right - p.bounds.left };
   useLayoutEffect(() => {
     const el = barRef.current;
     if (!el) return;
@@ -189,17 +194,22 @@ export function ElementBar(p: {
     if (!at.icons) full.current = el.offsetWidth;
     if (el.offsetWidth !== size.w || el.offsetHeight !== size.h) setSize({ w: el.offsetWidth, h: el.offsetHeight });
   });
-  const top = p.win.h - p.bottom - size.h;
-  // A popover opens above the bar, under the pointer's button, inside the window
+  // At the element, through pan and zoom; a popover that is open closes when the view moves (it would hang in the air)
+  useAnchored(barRef, p.store, p.target, p.bounds, ELEMENT_GAP);
+  useEffect(() => (pop ? p.store.subscribe(() => setPop(null)) : undefined), [pop, p.store]);
+  // A popover opens on the bar's far side from the element (above a bar that is above it), under the pointer's button, inside the window
   useLayoutEffect(() => {
     if (!pop) return setPopAt(null);
     const el = popRef.current;
     const b = btns.current[ITEMS.findIndex((i) => i.pop === pop)];
-    if (!el || !b || !barRef.current) return;
+    const bar = barRef.current;
+    if (!el || !b || !bar) return;
+    const r = bar.getBoundingClientRect();
     const w = el.offsetWidth;
     const h = el.offsetHeight;
-    const x = Math.round(Math.max(8, Math.min(at.x + b.offsetLeft, p.win.w - w - 8)));
-    const y = Math.round(Math.max(8, top - h - 8));
+    const x = Math.round(Math.max(8, Math.min(r.left + b.offsetLeft, window.innerWidth - w - 8)));
+    const below = bar.dataset.below === "true";
+    const y = Math.round(below ? Math.min(r.bottom + 8, window.innerHeight - h - 8) : Math.max(8, r.top - h - 8));
     if (!popAt || popAt.x !== x || popAt.y !== y) setPopAt({ x, y });
   });
   // A press anywhere else closes the popover
@@ -227,6 +237,10 @@ export function ElementBar(p: {
     { id: "spacing", label: S.spacing, icon: "spacing", pop: "spacing", title: `${D.padding} · ${D.gap}` },
     { id: "ask", label: S.askAi, aria: S.askAiAria, icon: "ai", cls: "accent", title: S.askAiTitle, run: p.onAskAi },
     { id: "comment", label: S.comment, icon: "comment", title: S.commentTitle, run: p.onComment },
+    { id: "more", label: S.more, icon: "more", title: S.more, run: () => {
+      const r = btns.current[ITEMS.length - 1]?.getBoundingClientRect();
+      if (r) p.onMore({ clientX: r.left, clientY: r.bottom + 8 });
+    } },
   ];
   const enabled = ITEMS.map((it, i) => (it.disabled ? -1 : i)).filter((i) => i >= 0);
   const tab = enabled.includes(focus) ? focus : enabled[0];
@@ -275,7 +289,7 @@ export function ElementBar(p: {
         <Stepper label={D.size} css="font-size" value={designNumber(cur("font-size"))} chips={sizes} onStep={(d) => set("font-size", `${stepNumber(cur("font-size"), d, 1, 1)}px`)} onCommit={(t) => set("font-size", px(t))} />
         <label className="pop-field">
           <span className="pop-h" title="font-weight">{D.weight}</span>
-          <select value={String(Number(cur("font-weight")) || "")} onChange={(e) => set("font-weight", e.target.value)}>
+          <select className="pop-select" value={String(Number(cur("font-weight")) || "")} onChange={(e) => set("font-weight", e.target.value)}>
             {weights.map((w) => (
               <option key={w} value={String(w)}>
                 {designWeight(w, D.weights)}
@@ -283,6 +297,28 @@ export function ElementBar(p: {
             ))}
           </select>
         </label>
+        {/* Style and alignment: one row each, the common text controls (2026-12-02) */}
+        <div className="pop-row" role="group" aria-label={S.textStyle}>
+          {([
+            ["bold", S.bold, "bold", Number(cur("font-weight")) >= 600, () => set("font-weight", Number(cur("font-weight")) >= 600 ? "400" : "700")],
+            ["italic", S.italic, "italic", cur("font-style") === "italic", () => set("font-style", cur("font-style") === "italic" ? "normal" : "italic")],
+            ["underline", S.underline, "underline", /underline/.test(cur("text-decoration-line") || cur("text-decoration")), () => set("text-decoration-line", /underline/.test(cur("text-decoration-line") || cur("text-decoration")) ? "none" : "underline")],
+          ] as const).map(([id, label, glyph, on, run]) => (
+            <button key={id} className={`pop-tog ${on ? "on" : ""}`} aria-pressed={on} aria-label={label} title={label} onClick={run}>
+              <Icon name={glyph} size={14} />
+            </button>
+          ))}
+          <span className="pop-gap" />
+          {([
+            ["left", "textLeft"],
+            ["center", "textCenter"],
+            ["right", "textRight"],
+          ] as const).map(([v, icon]) => (
+            <button key={v} className={`pop-tog ${cur("text-align") === v || (v === "left" && /^(start|left|)$/.test(cur("text-align"))) ? "on" : ""}`} aria-pressed={cur("text-align") === v} aria-label={S.align(v)} title={S.align(v)} onClick={() => set("text-align", v)}>
+              <Icon name={icon} size={14} />
+            </button>
+          ))}
+        </div>
       </>
     );
   else if (pop === "fill") body = <FillPicker title={S.fill} value={fillNow} colors={colors} vars={p.vars} autoFocus onPick={(css) => set(fill.css, css)} />;
@@ -297,7 +333,7 @@ export function ElementBar(p: {
 
   return (
     <>
-      <div ref={barRef} className={`etb oc-context ${at.icons ? "is-icons" : ""}`} role="toolbar" aria-label={S.toolbar} aria-orientation="horizontal" style={{ left: at.x }} onKeyDown={(e) => { onKey(e); onBarKey(e); }} onPointerDown={(e) => e.stopPropagation()}>
+      <div ref={barRef} className={`etb oc-anchored ${at.icons ? "is-icons" : ""}`} role="toolbar" aria-label={S.toolbar} aria-orientation="horizontal" onKeyDown={(e) => { onKey(e); onBarKey(e); }} onPointerDown={(e) => e.stopPropagation()}>
         {ITEMS.map((it, i) => (
           <span key={it.id} className="etb-item">
             {it.id === "ask" && <span className="sep" aria-hidden="true" />}
@@ -307,14 +343,14 @@ export function ElementBar(p: {
               tabIndex={i === tab ? 0 : -1}
               disabled={it.disabled}
               title={it.title}
-              aria-label={it.id === "fill" ? S.fill : it.aria && it.aria !== it.label ? it.aria : at.icons ? it.label : undefined}
+              aria-label={it.id === "fill" ? S.fill : it.id === "more" ? S.more : it.aria && it.aria !== it.label ? it.aria : at.icons ? it.label : undefined}
               aria-haspopup={it.pop ? "dialog" : undefined}
               aria-expanded={it.pop ? pop === it.pop : undefined}
               onFocus={() => setFocus(i)}
               onClick={() => toggle(it)}
             >
               {it.id === "fill" ? <span className="sw" style={{ background: fillHex ?? "transparent" }} /> : <Icon name={it.icon!} size={14} />}
-              {it.id !== "fill" && !at.icons && it.label}
+              {it.id !== "fill" && it.id !== "more" && !at.icons && it.label}
               {(it.id === "text" || it.id === "fill") && <Icon name="chevronDown" size={14} />}
             </button>
           </span>

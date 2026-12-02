@@ -5,7 +5,7 @@ import path from "node:path";
 import { after, before, test } from "node:test";
 
 import { ko } from "../fixtures/ko-strings.mjs";
-import { startEnv, TOOL, wait } from "./helpers.mjs";
+import { startEnv, TOOL, wait, openConversation } from "./helpers.mjs";
 
 let env;
 before(async () => {
@@ -23,7 +23,7 @@ test("select a board, Cmd+J -> Send -> streamed text and tool line shown, source
   await page.waitForSelector(".board");
   await page.getByRole("button", { name: ko.scr02Title }).first().click();
   await wait(300);
-  await page.keyboard.press("Meta+j");
+  await openConversation(page);
   const box = page.getByRole("textbox", { name: "Message to AI" });
   await box.waitFor();
   await box.fill(ko.addTitleRequest);

@@ -22,7 +22,7 @@ const boxes = (page) =>
     };
     const shown = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden";
     const nav = document.querySelector(".oc-nav");
-    const others = [...document.querySelectorAll(".oc-left, .oc-right, .oc-dock, .canvas-hint, .etb.oc-context, .req-composer, .calm-handle")].filter(shown).map((e) => ({ cls: String(e.className), ...box(e) }));
+    const others = [...document.querySelectorAll(".oc-left, .oc-right, .oc-dock, .canvas-hint, .etb, .oc-ask, .oc-result, .calm-handle")].filter(shown).map((e) => ({ cls: String(e.className), ...box(e) }));
     return { nav: nav && box(nav), map: !!document.querySelector(".oc-nav .oc-map"), others };
   });
 const meets = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -78,6 +78,7 @@ test("pane width: with an element picked, its toolbar and the open inspector sta
   const bb = await fr.boundingBox();
   await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
   await page.locator(".etb").waitFor();
+  await page.locator(".oc-ptoggle").click();
   await page.locator(".oc-right:not(.is-rest)").waitFor();
   await settled(page);
   assertClear(await boxes(page), "990 element picked");
@@ -108,10 +109,11 @@ test("raised above the dock row, the map yields while the element toolbar reache
   // The board's left part (the open column covers its right at 600), clear of the cards at the top: a click picks the element under it
   const bb = await page.locator('.board[data-file="scr-02.html"] .board-frame').boundingBox();
   await page.mouse.click(bb.x + 24, bb.y + bb.height / 2);
-  await page.locator(".etb.oc-context").waitFor();
+  await page.locator(".etb").waitFor();
   await settled(page);
-  const etb = await page.locator(".etb.oc-context").boundingBox();
-  if (etb.x < at.x + at.width + 8) assert.equal(await page.locator(".oc-nav").count(), 0, "yields to the toolbar over it");
+  const etb = await page.locator(".etb").boundingBox();
+  const over = etb.x < at.x + at.width + 8 && etb.x + etb.width > at.x - 8 && etb.y < at.y + at.height + 8 && etb.y + etb.height > at.y - 8;
+  if (over) assert.equal(await page.locator(".oc-nav").count(), 0, "yields to the toolbar over it");
   else assertClear(await boxes(page), "600 element picked");
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");

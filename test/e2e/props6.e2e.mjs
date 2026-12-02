@@ -19,6 +19,8 @@ const bare = (s) => s.replace(/ style="[^"]*"/g, "").replace(/ target="[^"]*"/g,
 async function pick(page, sel) {
   const at = await pointOf(page, F, sel);
   await page.mouse.click(at.x, at.y);
+  // A pick does not open the column (2026-12-02): its toggle does, once, and it stays open through the next picks
+  if (await page.locator(".oc-right.is-rest").count()) await page.locator(".oc-ptoggle").click();
   await page.getByRole("heading", { name: "Size" }).waitFor();
 }
 

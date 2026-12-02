@@ -1115,7 +1115,7 @@ button.danger { color: var(--warn); }
    whole-pixel left from the window (App.tsx useCentred, ElementBar placeContext). Popovers open above it */
 .oc .etb.oc-context { position: absolute; top: auto; bottom: var(--ctx-bottom); z-index: 21; justify-content: center; }
 .oc .etb { display: flex; align-items: center; gap: 2px; height: var(--ctx-h); padding: 0 4px; background: var(--panel); border-radius: 12px; box-shadow: var(--float); white-space: nowrap; }
-.oc .etb button { height: 28px; padding: 0 8px; gap: 4px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 12px; font-weight: 400; }
+.oc .etb button { height: 28px; padding: 0 8px; gap: 4px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; font-weight: 400; }
 .oc .etb button svg { }
 .oc .etb button.on { background: var(--pressed); }
 .oc .etb .sw { width: 16px; height: 16px; border: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--sw-ring); display: inline-block; }
@@ -1511,6 +1511,41 @@ button.danger { color: var(--warn); }
 .oc-right .pp-group .tw-color .sw-btn { position: relative; width: 28px; height: 28px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--sw-ring); cursor: pointer; overflow: hidden; }
 .oc-right .pp-group .tw-color .sw-btn input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .oc-right .pp-group .tw-hex { width: 100%; min-width: 0; height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background-color: var(--panel-2); color: var(--text); font: 13px var(--mono); }
+
+/* ---------------------------------------------------------------- Actions on the element (2026-12-02)
+   The element toolbar, the AI composer and a run's result sit at the element: 8px above it (below when there is no room), inside the
+   canvas area between the top cards and the dock, left of an open column. anchor.ts writes left / top on every view change */
+.oc .etb.oc-anchored, .oc .oc-ask, .oc .oc-result { position: absolute; left: 0; top: 0; z-index: 23; }
+.oc .etb.oc-anchored { height: 36px; }
+.oc-clean :is(.etb.oc-anchored, .oc-ask, .oc-result) { display: none; }
+/* Text ⌄: bold, italic, underline, then alignment, one row */
+.menu.pop .pop-row { display: flex; align-items: center; gap: 2px; padding: 4px 0 0; }
+.menu.pop .pop-gap { width: 8px; }
+.menu.pop .pop-tog { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; }
+.menu.pop .pop-tog.on { background: var(--pressed); }
+.menu.pop .pop-tog.bold { font-weight: 700; }
+.menu.pop .pop-tog.italic { font-style: italic; font-family: Georgia, serif; }
+.menu.pop .pop-tog.underline { text-decoration: underline; text-underline-offset: 2px; }
+/* The AI composer: what it is about in a quiet line, one growing field and Send */
+.oc .oc-ask { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); line-height: 20px; }
+.oc-ask-top { display: flex; align-items: center; gap: 8px; min-height: 20px; padding: 0 4px; }
+.oc-ask-about { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-ask-history { flex: none; font-size: 13px; }
+.oc-ask-row { display: flex; align-items: flex-end; gap: 8px; }
+.oc-ask textarea { flex: 1; min-width: 0; min-height: 32px; padding: 6px 8px; border: 0; border-radius: 8px; background: var(--panel-2); color: var(--text); font: 13px/20px var(--font, inherit); resize: none; outline: none; }
+.oc-ask textarea:focus { box-shadow: 0 0 0 2px var(--select); }
+.oc-ask-send { flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--hover); color: var(--muted); font-size: 13px; font-weight: 600; }
+.oc-ask-send.is-ready { background: var(--accent); color: var(--accent-text); }
+.oc-ask-err { margin: 0; padding: 0 4px; display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--warn-text, var(--text)); }
+/* A run's result: the reply in a few lines, Undo and the conversation */
+.oc .oc-result { width: 320px; padding: 10px 8px 8px 12px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); line-height: 20px; }
+.oc-result-head { display: flex; align-items: flex-start; gap: 8px; }
+.oc-result-head .dot { margin-top: 6px; }
+.oc-result-head .dot.ok { background: var(--ok); }
+.oc-result-head .dot.bad { background: var(--warn); }
+.oc-result-text { flex: 1; min-width: 0; margin: 0; font-size: 13px; color: var(--text); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
+.oc-result-acts { display: flex; gap: 6px; margin-top: 8px; }
+.oc-result-acts .btn { height: 28px; padding: 0 10px; font-size: 13px; }
 
 /* ---------------------------------------------------------------- Boards only: one frame, so nothing is on its way in or out */
 .entering, .toast, .menu.pop, .leaving { animation: none; }
