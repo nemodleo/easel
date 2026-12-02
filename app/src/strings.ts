@@ -148,6 +148,8 @@ const en = {
     shortcuts: "Keyboard shortcuts",
     projectMenu: (title: string) => `${title}: project menu`,
     shareMenu: "Share…",
+    otherProjects: "Running projects",
+    protoMore: "More",
     /** The play menu (batch 3): this page's boards, prototypes first */
     playMenu: "Play",
     protoHeading: "Prototypes",
@@ -1440,6 +1442,8 @@ const ko: Strings = {
     shortcuts: "키보드 단축키",
     projectMenu: (title: string) => `${title}: 프로젝트 메뉴`,
     shareMenu: "공유…",
+    otherProjects: "실행 중인 프로젝트",
+    protoMore: "더 보기",
     playMenu: "재생",
     protoHeading: "프로토타입",
     staticHeading: "정적 보드",

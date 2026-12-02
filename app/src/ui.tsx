@@ -424,7 +424,8 @@ export function snapWidths(root: HTMLElement | null, sel = "button") {
   const els = Array.from(root.querySelectorAll<HTMLElement>(sel));
   // Callers run this after every render, and a pan or zoom renders the app on each wheel event. Unchanged buttons keep their
   // widths: clearing and measuring them forced a layout of the whole page per button, every frame
-  const key = `${window.innerWidth}|${document.fonts?.status}|${els.map((b) => `${b.className}\u0001${b.textContent}`).join("\u0002")}`;
+  // The app's classes too: a fold step there (rs-1…) changes which labels show without changing the buttons themselves
+  const key = `${window.innerWidth}|${document.fonts?.status}|${root.closest(".app")?.className ?? ""}|${els.map((b) => `${b.className}\u0001${b.textContent}`).join("\u0002")}`;
   const last = snapped.get(root);
   if (last && last.key === key && last.els.length === els.length && last.els.every((b, i) => b === els[i])) return;
   // Clear all, measure all, then write: one layout for the row, not one per button
