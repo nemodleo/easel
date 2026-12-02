@@ -97,7 +97,7 @@ test("as the window narrows: the project's name is cut first, then Share keeps i
     await fresh(page, url, w);
     return {
       step: await page.locator(".app.oc").evaluate((e) => [...e.classList].find((c) => c.startsWith("rs-"))),
-      cut: await page.locator(".oc-head .oc-project .app-title").evaluate((e) => e.scrollWidth > e.clientWidth),
+      cut: (await page.locator(".oc-head .oc-project").count()) ? await page.locator(".oc-head .oc-project .app-title").evaluate((e) => e.scrollWidth > e.clientWidth) : "out",
       share: await page.locator(".oc-rhead .share-label").isVisible(),
       count: await page.locator(".oc-rhead .oc-acount").isVisible(),
       play: await page.locator(".oc-rhead .oc-play").isVisible(),
@@ -115,6 +115,24 @@ test("as the window narrows: the project's name is cut first, then Share keeps i
   // Share and Comments stay reachable as icons, with their names for assistive tech
   await page.locator(".oc-rhead").getByRole("button", { name: "Share" }).waitFor();
   await page.locator(".oc-rhead").getByRole("button", { name: /^Comments/ }).waitFor();
+});
+
+test("at 480 the project's name leaves the card rather than both names going under four letters; the page's menu opens with it", async () => {
+  const { page, url } = env;
+  for (const hash of ["", "#play-scr-15.html"]) {
+    await fresh(page, url, 480, 900, hash);
+    // Every name shown keeps four letters and … at least: its button is never narrower than its min-width
+    const names = await page.locator(".oc-head :is(.oc-project, .oc-page)").evaluateAll((els) => els.map((e) => [e.getBoundingClientRect().width, parseFloat(e.style.minWidth) || 0]));
+    assert.ok(names.every(([w, m]) => m > 0 && w >= m - 0.5), `480${hash}: ${JSON.stringify(names)}`);
+    if (await page.locator(".oc-head .oc-project").count()) continue; // the right card went under the left: the name is back
+    assert.equal(await page.locator(".oc-head .oc-crumb").count(), 0, "› goes with it");
+    await page.locator(".oc-head :is(.oc-page, .oc-proto-board)").click();
+    const row = page.locator(".menu").getByRole("menuitem", { name: /project menu$/ });
+    await row.click();
+    await page.locator(".project-menu").waitFor();
+    await page.keyboard.press("Escape");
+  }
+  assert.deepEqual(env.errors, []);
 });
 
 test("the project menu lists the other Easel canvases running on this machine, opens one, and has no section when there are none", async () => {

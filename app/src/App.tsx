@@ -49,8 +49,10 @@ export const PANE_MAX = 1200;
 /** The top-right card's folding steps, first to last: 1 Share keeps its icon only (it is opened rarely and its icon is the common one);
  * 2 Ask AI reads AI (the same in Korean); 3 the comment count and the page count step out (the column and the page list
  * have them); 4 ▷ steps out (each board's label has its own ▷, which opens the same menu); 5 the prototype view's restart, export and
- * link fold into one ⋯ menu; 6, the last, the right card moves under the left one instead of reaching it */
-const RIGHT_STEPS = 6;
+ * link fold into one ⋯ menu; 6 the project's name and › leave the top-left card (rather than both names cut under four letters): the
+ * page's menu opens with the project's; 7, the last, the right card moves under the left one instead of reaching it (the left card
+ * has the row to itself, and the project's name comes back) */
+const RIGHT_STEPS = 7;
 /** How much of the project's name (its button) the top-left card keeps before the right card folds; under that, and at the last
  * step, the name is cut short first (to 56, then the page's name) */
 const PROJECT_KEEP = 120;
@@ -367,16 +369,47 @@ export function App() {
     if (!head || !lcard) return;
     // Each name as wide as it would be uncut (the button less its cut text plus the text's own width); the project's counted up to
     // PROJECT_KEEP, the page's whole: the right card folds before the page's name is cut, and before the project's goes under that
+    // A name's button less its text: from the button's left to its last part's right, and its right padding (not the button's own
+    // width, which its min-width may stretch past its contents)
+    const chromeOf = (e: HTMLElement, x: HTMLElement) => {
+      const end = [...e.children].filter((c) => c.getClientRects().length).pop()!.getBoundingClientRect().right;
+      return end - e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingRight) - x.getBoundingClientRect().width;
+    };
     const natural = (e: HTMLElement | null, t: string) => {
       const x = e?.querySelector<HTMLElement>(t);
-      return e && x ? e.offsetWidth - x.clientWidth + x.scrollWidth : 0;
+      return e && x ? Math.ceil(chromeOf(e, x) + x.scrollWidth) : 0;
     };
     const proj = head.querySelector<HTMLElement>(".oc-project");
     const page = head.querySelector<HTMLElement>(".oc-page");
-    const named = (proj?.offsetWidth ?? 0) + (page?.offsetWidth ?? 0);
-    // Steps 3 and 4 (the counts, ▷) wait until both names are down to 56: a count says more than the rest of a name
-    const want = (step: number) => (step < 2 ? Math.min(natural(proj, ".app-title"), PROJECT_KEEP) + natural(page, ".oc-page-name") : 56 * 2);
-    const fixed = head.scrollWidth - named; // scrollWidth: the row as long as its contents, also when the card cuts it
+    const named = (proj?.getBoundingClientRect().width ?? 0) + (page?.getBoundingClientRect().width ?? 0);
+    // The least a name is cut to: its first four letters and … (a shorter name whole). Held as the button's min-width, so no name
+    // ever shows less
+    const least = (e: HTMLElement | null, t: string) => {
+      const x = e?.querySelector<HTMLElement>(t);
+      if (!e || !x) return 0;
+      // Four letters that show: spaces do not count ("02 영…" is three)
+      const letters = [...(x.textContent ?? "")];
+      let n = 0;
+      const cut = letters.findIndex((ch) => /\S/.test(ch) && ++n > 4);
+      if (cut < 0) return natural(e, t);
+      const c = (measureCtx.current ??= document.createElement("canvas").getContext("2d"));
+      if (!c) return 0;
+      c.font = getComputedStyle(x).font;
+      return Math.ceil(chromeOf(e, x) + c.measureText(letters.slice(0, cut).join("").trimEnd() + "…").width);
+    };
+    const projLeast = least(proj, ".app-title");
+    const pageLeast = least(page, ".oc-page-name");
+    if (proj && proj.style.minWidth !== `${projLeast}px`) proj.style.minWidth = `${projLeast}px`;
+    if (page && page.style.minWidth !== `${pageLeast}px`) page.style.minWidth = `${pageLeast}px`;
+    // Steps 3 to 5 (the counts, ▷, the prototype view's three) wait until both names are down to four letters: a count says more than
+    // the rest of a name. From step 6 the project's name is out of the card (its menu opens from the top of the page's): the page's
+    // name alone
+    const want = (step: number) =>
+      step < 2 ? Math.min(natural(proj, ".app-title"), PROJECT_KEEP) + natural(page, ".oc-page-name") : step < 6 ? projLeast + pageLeast : pageLeast;
+    // The row as long as its contents (from the card's left to its last part's right, and the padding), also when the card cuts it
+    // or is wider than it; less the names
+    const rowEnd = [...head.children].filter((c) => c.getClientRects().length).pop()?.getBoundingClientRect().right ?? 0;
+    const fixed = rowEnd - head.getBoundingClientRect().left + parseFloat(getComputedStyle(head).paddingRight) - named;
     const collapsed = lcard.classList.contains("is-collapsed");
     // The row's whole width, names uncut: the resting card is that (up to its room), and so is the open panel when wider than 240, so
     // the row (the same row) does not change when the panel opens
@@ -408,6 +441,7 @@ export function App() {
   /** How far the top-right card has folded its labels to keep clear of the top-left card (0: all labels; see RIGHT_STEPS) */
   const [rightStep, setRightStep] = useState(0);
   const stepKey = useRef("");
+  const measureCtx = useRef<CanvasRenderingContext2D | null>(null);
   const [restLeftW, setRestLeftW] = useState(240);
 
   useEffect(() => {
@@ -1443,13 +1477,22 @@ export function App() {
     setMenu({
       x: at.clientX,
       y: at.clientY,
-      title: strings.toolbar.protoBoards,
+      title: titled(strings.toolbar.protoBoards, at).title,
       className: "proto-menu",
-      items: protoList.flatMap((g) => [
+      items: [...titled(strings.toolbar.protoBoards, at).items, ...protoList.flatMap((g) => [
         ...(pages.length > 1 ? [{ label: pages.find((p) => p.id === g.page)?.name ?? "", heading: true, run: () => {} }] : []),
         ...g.files.map((f) => ({ label: board!.boards[f].title ?? f, tip: f, check: f === focusFile, run: () => setFocusFile(f) })),
-      ]),
+      ])],
     });
+  /** At the narrowest the project's name leaves the top-left card: the page's (or the board's) menu opens with a row for it, which opens
+   *  the project menu in its place */
+  const projectRow = (at: { clientX: number; clientY: number }): MenuItem[] =>
+    rightStep === 6 && board
+      ? [{ label: board.title ?? "", shortcut: "›", aria: strings.toolbar.projectMenu(board.title ?? ""), tip: data?.dir ?? board.title, run: () => window.setTimeout(() => projectMenu(at), 0) }, "sep"]
+      : [];
+  /** A menu's title, or, with the project's row on top, a heading after that row (the title would read as the project's) */
+  const titled = (title: string, at: { clientX: number; clientY: number }) =>
+    projectRow(at).length ? { items: [...projectRow(at), { label: title, heading: true, run: () => {} } as MenuItem] } : { title, items: [] as MenuItem[] };
   /** ▷ in the top-right card: this page's prototypes (boards marked playable), then its static boards; a choice opens it in the
    *  prototype view */
   const playMenu = (at: { clientX: number; clientY: number }) => {
@@ -2040,9 +2083,10 @@ export function App() {
     setMenu({
       x: at.clientX,
       y: at.clientY,
-      title: strings.boardList.pages,
+      title: titled(strings.boardList.pages, at).title,
       className: "pages-menu",
       items: [
+        ...titled(strings.boardList.pages, at).items,
         ...(pages.length
           ? pages.map((pg) => ({
               label: pg.name,
@@ -2738,6 +2782,7 @@ export function App() {
         <span className="oc-hsep" aria-hidden="true" />
         {/* The project's name opens the project menu; then › and the page (or, in the prototype view, the board). The project's name
             only changes with the project, so the page after it stays put while pages are switched; it is the first to be cut short */}
+        {rightStep !== 6 && (
         <button
           className="oc-project"
           title={data?.dir ?? board.title}
@@ -2752,7 +2797,8 @@ export function App() {
           <span className="app-title">{board.title}</span>
           <Icon name="chevronDown" size={16} />
         </button>
-        <span className="oc-crumb" aria-hidden="true"><Icon name="chevronRight" size={14} /></span>
+        )}
+        {rightStep !== 6 && <span className="oc-crumb" aria-hidden="true"><Icon name="chevronRight" size={14} /></span>}
         {focusFile && board.boards[focusFile] ? (
           <button
             className="oc-page oc-proto-board"
