@@ -2378,6 +2378,11 @@ export function App() {
       }
       return;
     }
+    // ⌘\ puts the column away from inside it too (its text fields included): \ typed with ⌘ writes nothing
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === "\\" && !e.isComposing && isTyping(e)) {
+      e.preventDefault();
+      return togglePanel();
+    }
     if (isTyping(e) || e.isComposing) return;
     // Enter or Space on a focused button is that button's (a pin, a label control), not the canvas's
     if ((e.key === "Enter" || e.key === " ") && e.target instanceof Element && e.target.closest("button, a[href], [role=button]")) return;
