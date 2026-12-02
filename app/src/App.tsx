@@ -377,7 +377,8 @@ export function App() {
     };
     const natural = (e: HTMLElement | null, t: string) => {
       const x = e?.querySelector<HTMLElement>(t);
-      return e && x ? Math.ceil(chromeOf(e, x) + x.scrollWidth) : 0;
+      // scrollWidth is rounded (down, too): an uncut name's own fractional width is the larger
+      return e && x ? Math.ceil(chromeOf(e, x) + Math.max(x.scrollWidth, x.getBoundingClientRect().width)) : 0;
     };
     const proj = head.querySelector<HTMLElement>(".oc-project");
     const page = head.querySelector<HTMLElement>(".oc-page");
