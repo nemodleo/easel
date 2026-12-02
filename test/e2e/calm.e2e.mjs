@@ -277,7 +277,7 @@ test("the page switcher: the current page beside the project, also at rest; swit
   assert.deepEqual(env.errors, []);
 });
 
-test("1000 wide: the open column's contents end 8px above the context line; the dock and the element toolbar keep their place", async () => {
+test("1000 wide: with the column open the toolbar stays at the element, left of the column; the column runs to the foot; the dock keeps its place", async () => {
   const page = await fresh(1000, 900);
   await pressLabel(page, "scr-32.html");
   await page.keyboard.press("Shift+Digit2");
@@ -286,16 +286,14 @@ test("1000 wide: the open column's contents end 8px above the context line; the 
   await page.mouse.click(at.x, at.y);
   const bar = page.getByRole("toolbar", { name: "Element" });
   await bar.waitFor();
+  await page.locator(".oc-ptoggle").click();
   await page.locator(".oc-right:not(.is-rest)").waitFor();
   await wait(300);
   const b = await bar.boundingBox();
   const r = await page.locator(".oc-right").boundingBox();
-  // the column runs to the window's foot; its contents end 8px above the toolbar, which floats over its foot
-  const pad = await page.locator(".oc-right").evaluate((e) => parseFloat(getComputedStyle(e).paddingBottom));
   assert.equal(r.y + r.height, 900, "to the window's foot");
-  assert.ok(900 - pad <= b.y - 8 + 0.5, `the column's contents end ${900 - pad}, the toolbar starts ${b.y}`);
+  assert.ok(b.x + b.width <= r.x - 12 + 0.5, `the toolbar keeps left of the column (${b.x + b.width}, ${r.x})`);
   const d = await page.locator(".oc-dock").boundingBox();
   assert.ok(Math.abs(d.x + d.width / 2 - 500) <= 1, "the dock stays centred on the window");
-  assert.ok(Math.abs(b.x + b.width / 2 - 500) <= 1, "so does the toolbar");
   assert.deepEqual(env.errors, []);
 });

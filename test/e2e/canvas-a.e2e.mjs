@@ -14,7 +14,7 @@ after(async () => env?.close());
 const F = "scr-32.html";
 const box = (page, sel) => page.locator(sel).first().boundingBox();
 
-test("at rest the inspector is its header; picking a board grows it without moving the board; Esc rests it again", async () => {
+test("at rest the inspector is its header; picking a board leaves it so; its toggle opens the column without moving the board; Esc rests it again", async () => {
   const { page, url } = env;
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(url);
@@ -33,6 +33,9 @@ test("at rest the inspector is its header; picking a board grows it without movi
     const label = document.querySelector(`.board[data-file="${file}"] .board-label`);
     for (const type of ["pointerdown", "pointerup"]) label.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1 }));
   }, F);
+  await wait(400);
+  assert.equal(await page.locator(".oc-right.is-rest").count(), 1, "a pick does not open the column (2026-12-02)");
+  await page.locator(".oc-ptoggle").click();
   await page.locator(".oc-right:not(.is-rest)").waitFor();
   await wait(300);
   const col = await box(page, ".oc-right");
@@ -41,11 +44,12 @@ test("at rest the inspector is its header; picking a board grows it without movi
   // Board properties and the board's footer of icons
   await page.getByRole("heading", { name: "Position and size" }).waitFor();
   assert.equal(await page.locator('.oc-right footer[aria-label="Board actions"] button').count(), 5);
-  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape"); // lets go of the board
+  await page.keyboard.press("Escape"); // nothing picked: the column goes
   await page.locator(".oc-right.is-rest").waitFor();
 });
 
-test("the context line: the first-run hint, or the element toolbar 8px above the dock on a whole pixel, never both; its popover opens above it", async () => {
+test("the element toolbar sits at the element (not the context line, which keeps the first-run hint); its popover opens on its far side", async () => {
   const { page, url } = env;
   // The first-run hints share this slot; they go on the first key after the page has settled
   await wait(1600);
@@ -59,16 +63,21 @@ test("the context line: the first-run hint, or the element toolbar 8px above the
   await bar.waitFor();
   assert.equal(await page.locator(".canvas-hint").count(), 0, "never both");
   const b = await bar.boundingBox();
-  const dock = await box(page, ".oc-dock");
-  assert.equal(dock.y - (b.y + b.height), 8, "8px above the dock");
-  assert.ok(Number.isInteger(b.x) && Math.abs(b.x + b.width / 2 - 720) <= 1, `centred on a whole pixel (${b.x})`);
-  // The element's footer: Duplicate, Copy, Screenshot, Delete in one row
+  const el = await box(page, `.board[data-file="${F}"] .overlay .sel`);
+  const above = Math.abs(b.y + b.height - (el.y - 28)) <= 1.5;
+  const below = Math.abs(b.y - (el.y + el.height + 12)) <= 1.5;
+  assert.ok(above || below, `at the element (${b.y}, ${b.height} vs ${el.y}, ${el.height})`);
+  assert.ok(Number.isInteger(b.x) && Number.isInteger(b.y), `on whole pixels (${b.x}, ${b.y})`);
+  // The element's footer in the column (opened from its toggle): Duplicate, Copy, Screenshot, Delete in one row
+  await page.locator(".oc-ptoggle").click();
   assert.deepEqual(await page.locator('.oc-right footer[aria-label="Element actions"] button').evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? e.textContent.trim())), ["Duplicate", "Copy", "Screenshot", "Delete"]);
   await bar.getByRole("button", { name: "Fill" }).click();
   const pop = page.getByRole("dialog", { name: "Fill" });
   await pop.waitFor();
   const p = await pop.boundingBox();
-  assert.ok(p.y + p.height <= b.y, "the popover opens above the bar");
+  assert.ok(above ? p.y + p.height <= b.y : p.y >= b.y + b.height, "the popover opens on the bar's far side from the element");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
 });
@@ -83,7 +92,7 @@ test("Fit all keeps the boards inside the clear area between the cards", async (
   const right = Math.max(...frames.map((f) => f.r));
   const bottom = Math.max(...frames.map((f) => f.b));
   assert.ok(left >= 264, `clear of the left card (${left})`);
-  assert.ok(right <= 1440 - 12 - 288, `clear of the inspector (${right})`);
+  assert.ok(right <= 1440, `inside the window: the column is closed (${right})`);
   assert.ok(bottom <= 900 - 68 - 36, `above the context line (${bottom})`);
 });
 
@@ -100,6 +109,7 @@ test("440 wide: tools and shapes fold (Shapes stays), the inspector opens as a s
   await openBoard(page, url, F);
   const at = await pointOf(page, F, "a.btn");
   await page.mouse.click(at.x, at.y);
+  await page.locator(".oc-ptoggle").click(); // the sheet opens from the panel toggle, not from the pick
   const sheet = page.locator(".oc-right.oc-sheet");
   await sheet.waitFor();
   await wait(300); // it grows in height, 180ms
@@ -120,6 +130,7 @@ test("440 wide: tools and shapes fold (Shapes stays), the inspector opens as a s
     const label = document.querySelector(`.board[data-file="${file}"] .board-label`);
     for (const type of ["pointerdown", "pointerup"]) label.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1 }));
   }, F);
+  await page.keyboard.press("Meta+Backslash");
   await sheet.waitFor();
   await page.keyboard.press("Meta+Backslash");
   await page.locator(".oc-right.is-rest").waitFor();

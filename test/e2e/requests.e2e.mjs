@@ -11,7 +11,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { after, before, test } from "node:test";
 
-import { clickIn, openBoard, startEnv, wait } from "./helpers.mjs";
+import { clickIn, openBoard, openConversation, startEnv, wait } from "./helpers.mjs";
 
 let env;
 before(async () => {
@@ -41,13 +41,16 @@ async function selectElement(size = { width: 1440, height: 900 }) {
   await page.locator(".etb").waitFor();
 }
 
-test("Easel-chat mode (the default) is as before: Ask AI opens Easel's chat, no composer, no request marks", async () => {
+test("Easel-chat mode (the default): Ask AI asks at the element (Send, not Leave), no request marks", async () => {
   const { page } = env;
   assert.equal((await env.api("GET", "/api/requests/settings")).body.mode, "chat");
   await selectElement();
   await page.locator(".etb button", { hasText: "Ask AI" }).click();
-  await page.getByRole("textbox", { name: "Message to AI" }).waitFor();
-  assert.equal(await page.locator(".req-composer").count(), 0);
+  const ask = page.getByRole("dialog", { name: "Ask AI" });
+  await ask.waitFor();
+  await ask.getByRole("button", { name: "Send" }).waitFor();
+  assert.equal(await page.locator(".oc-right.is-rest").count(), 1, "the column stays closed");
+  await ask.getByRole("textbox").press("Escape");
   assert.equal(await page.locator(".req-panel, .req-count, .req-filter, .req-tag").count(), 0);
   // The board frame tells a host's picker which file and element it is
   const frame = await page.locator('.board[data-file="scr-02.html"] .board-frame').evaluate((e) => ({ file: e.dataset.easelFile, path: e.dataset.easelPath, el: e.dataset.easelElement, label: e.getAttribute("aria-label") }));
@@ -65,7 +68,7 @@ test("the setting is chosen in the project menu, saved for the project and kept 
   assert.equal(JSON.parse(await env.read(".easel/requests.json")).mode, "host");
   await page.reload();
   await page.waitForSelector(".board");
-  await page.locator(".ask-ai").click();
+  await openConversation(page);
   await page.locator(".req-mode").waitFor();
   assert.equal(await page.getByRole("radio", { name: /The agent you're talking to/ }).getAttribute("aria-checked"), "true");
   // Nobody connected: the card says so in three words; the line to say shows only while a request waits
@@ -73,19 +76,17 @@ test("the setting is chosen in the project menu, saved for the project and kept 
   assert.equal(await page.locator(".req-say1").count(), 0);
 });
 
-test("host mode · Ask AI on an element: the composer sits where the element toolbar sits, clear of the inspector at 1000 px, and saves a For AI comment", async () => {
+test("host mode · Ask AI on an element: the composer at the element (the toolbar steps aside), the column closed, and Leave saves a For AI comment", async () => {
   const { page } = env;
   await selectElement({ width: 1000, height: 940 });
   await page.locator(".etb button", { hasText: "Ask AI" }).click();
-  const comp = page.locator(".req-composer");
+  const comp = page.getByRole("dialog", { name: "Ask AI" });
   await comp.waitFor();
   assert.equal(await page.locator(".etb").count(), 0, "the composer takes the toolbar's place");
-  assert.match(await comp.locator(".req-comp-target").innerText(), /Text “농가”/);
-  // At pane width a pick leaves the inspector at rest (its header): the composer stays clear of it
-  const c = await box(page, ".req-composer");
-  const card = await box(page, ".oc-right");
-  assert.ok(c.y >= card.y + card.height + 8 || c.x + c.width <= card.x - 8 + 0.5, `composer ${JSON.stringify(c)} clear of the inspector ${JSON.stringify(card)}`);
-  assert.ok(Math.abs(c.y + c.height - (940 - 60)) < 1, "its foot is on the context line (12 + the 40 dock + 8 above the canvas area's foot)");
+  assert.match(await comp.locator(".oc-ask-about").innerText(), /Text “농가”/);
+  assert.equal(await page.locator(".oc-right.is-rest").count(), 1, "the column stays closed");
+  const c = await box(page, ".oc-ask");
+  assert.ok(c.y >= 56 - 0.5 && c.y + c.height <= 940 - 60 + 0.5, `between the top cards and the dock (${JSON.stringify(c)})`);
   await comp.getByRole("textbox").fill("Make the heading say 농가 목록");
   // Clean view takes the composer away with the rest of the chrome and brings it back, text kept
   await page.locator(".oc-zoom-btn").click();
@@ -148,12 +149,13 @@ test("host mode · Ask AI to fix (token check) opens the composer with the issue
   await page.reload();
   await page.waitForSelector(".board");
   await openBoard(page, env.url, "scr-02.html");
+  await page.locator(".oc-ptoggle").click(); // the column opens from its toggle only
   await page.locator(".oc-tabs [role=tab]", { hasText: "Properties" }).click();
   await page.locator(".pp-group button", { hasText: /^Token check/ }).first().click();
   await page.getByRole("button", { name: "Ask AI to fix" }).first().click();
-  const comp = page.locator(".req-composer");
+  const comp = page.getByRole("dialog", { name: "Ask AI" });
   await comp.waitFor();
-  assert.match(await comp.locator(".req-comp-target").innerText(), /SCR-02 농가 목록 · Token check/);
+  assert.match(await comp.locator(".oc-ask-about").innerText(), /SCR-02 농가 목록 · Token check/);
   assert.match(await comp.getByRole("textbox").inputValue(), /#C94F0C|#c94f0c/i);
   await comp.getByRole("button", { name: "Leave" }).click();
   await comp.waitFor({ state: "detached" });
@@ -163,7 +165,7 @@ test("host mode · Ask AI to fix (token check) opens the composer with the issue
 
 test("host mode · an agent takes and finishes: took it, is editing…, then the reply, the changed-board chip and Undo the change", async () => {
   const { page } = env;
-  await page.locator(".ask-ai").click();
+  await openConversation(page);
   await page.locator(".req-list").waitFor();
   const target = (await comments()).find((x) => x.request?.attach?.kind === "element");
   // An agent connects: it is listed
@@ -198,7 +200,7 @@ test("host mode · an agent takes and finishes: took it, is editing…, then the
   await env.restart();
   await page.reload();
   await page.waitForSelector(".board");
-  await page.locator(".ask-ai").click();
+  await openConversation(page);
   const again = page.locator(".req-item", { hasText: "Make the heading say" });
   await again.locator(".req-undone", { hasText: "Can't be undone now" }).waitFor();
   assert.equal(await again.getByRole("button", { name: "Undo", exact: true }).count(), 0);

@@ -119,3 +119,18 @@ export async function clickIn(page, file, selector, { double = false, shift = fa
   else await page.mouse.click(x, y);
   if (shift) await page.keyboard.up("Shift");
 }
+
+/** The AI conversation in the column (2026-12-02, actions on the element): the top-right AI opens the composer under it; its
+ *  Conversation opens the column's AI view (⌘J and the toolbar's AI ask at the element instead) */
+export async function openConversation(page) {
+  await page.locator(".oc-rhead .ask-ai").click();
+  await page.locator(".oc-ask .oc-ask-history").click();
+  await page.locator(".oc-right:not(.is-rest)").waitFor(); // the column, or the sheet at phone width
+}
+
+/** The project menu's AI agent: the agent menu (agents with their status, Custom command…, Check again) */
+export async function openAgentMenu(page) {
+  await page.locator(".oc-head .oc-project").click();
+  await page.locator(".project-menu .menu-item", { hasText: /^(AI agent|AI 에이전트): / }).click();
+  await page.locator(".oc-agent-menu").waitFor();
+}

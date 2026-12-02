@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { after, before, test } from "node:test";
 
-import { startEnv, TOOL, wait } from "./helpers.mjs";
+import { startEnv, TOOL, wait, openConversation, openAgentMenu } from "./helpers.mjs";
 
 let env;
 before(async () => {
@@ -30,7 +30,7 @@ test("a run asks permission: the card shows the exact command, the run waits, Al
   const { page, url } = env;
   await page.goto(url);
   await page.waitForSelector(".board");
-  await page.keyboard.press("Meta+j");
+  await openConversation(page);
   await page.getByRole("textbox", { name: "Message to AI" }).waitFor();
   await ask("ask permission, then fix the title");
   const card = page.locator(".perm");
@@ -104,7 +104,7 @@ test("a run that changes two boards: result row with chips → Undo this run put
 
 test("the agent picker lists four agents; a custom command is saved from the form and runs, its output shown as plain text", async () => {
   const { page } = env;
-  await page.getByRole("button", { name: /^Agent: / }).click();
+  await openAgentMenu(page);
   const menu = page.getByRole("menu", { name: "Agent" });
   await menu.waitFor();
   assert.deepEqual((await menu.getByRole("menuitemradio").allTextContents()).slice(0, 4), ["Claude Code", "Codex", "Cursor Agent", "Gemini CLI"]);
@@ -123,7 +123,9 @@ test("the agent picker lists four agents; a custom command is saved from the for
   await form.getByLabel("Command").fill(`node ${script} {prompt}`);
   await form.getByRole("button", { name: "Save" }).click();
   await form.waitFor({ state: "detached" });
-  await page.getByRole("button", { name: /^Agent: Echo/ }).waitFor();
+  await page.locator(".oc-head .oc-project").click();
+  await page.getByRole("menuitem", { name: /^AI agent: Echo/ }).waitFor();
+  await page.keyboard.press("Escape");
   await ask("hello there");
   await page.locator(".ai-plain", { hasText: "custom said: hello there" }).waitFor({ timeout: 8000 });
   assert.deepEqual(env.errors, []);
@@ -133,7 +135,7 @@ test("the transcript survives a reload; after a restart a divider shows and an o
   const { page } = env;
   await page.reload();
   await page.waitForSelector(".board");
-  await page.keyboard.press("Meta+j");
+  await openConversation(page);
   const row = page.locator(".run-result", { hasText: "Changed 2 boards" });
   await row.getByRole("button", { name: "Undo this run" }).waitFor({ timeout: 8000 });
   const edited = await env.read("screens/scr-15.html");

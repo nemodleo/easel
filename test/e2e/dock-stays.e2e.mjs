@@ -39,8 +39,15 @@ test("pane width: the dock, the app bar and the two cards stay put through AI, P
     const seen = [];
     const check = async (label) => seen.push([label, await dock()]);
     await page.locator(".oc-rhead .ask-ai").click();
+    await page.locator(".oc-ask").waitFor();
+    await check("AI composer open");
+    await page.locator(".oc-ask textarea").press("Escape");
+    await page.locator(".oc-ask").waitFor({ state: "detached" });
+    await check("AI composer closed");
+    await page.locator(".oc-rhead .ask-ai").click();
+    await page.locator(".oc-ask .oc-ask-history").click();
     await page.locator(".oc-right:not(.is-rest)").waitFor();
-    await check("AI open");
+    await check("AI conversation open");
     await page.locator(".oc-rhead .ask-ai").click();
     await check("AI closed");
     await page.locator(".oc-ptoggle").click();
@@ -56,8 +63,11 @@ test("pane width: the dock, the app bar and the two cards stay put through AI, P
     await openBoard(page, url, F);
     const at = await pointOf(page, F, "h1");
     await page.mouse.click(at.x, at.y);
+    await page.locator(".etb").waitFor();
+    await check("an element picked (the toolbar at it)");
+    await page.locator(".oc-ptoggle").click();
     await page.locator(".pp-name").waitFor();
-    await check("Properties by a pick");
+    await check("Properties by the toggle");
     // the comments are their own view in the column (the app bar's Comments)
     await page.locator(".oc-cmts").click();
     await check("the comments view");
