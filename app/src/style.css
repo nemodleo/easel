@@ -1314,7 +1314,8 @@ button.danger { color: var(--warn); }
 .app.oc.oc-cd.oc-clean { top: 0; }
 
 /* The app bar */
-.oc-appbar { position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--panel); line-height: 16px; }
+/* Above the prototype view and its cards (101), so its popovers (Share) open over them; menus are higher still */
+.oc-appbar { position: fixed; z-index: 105; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--panel); line-height: 16px; }
 .oc-appbar .oc-project { flex: 0 1 auto; min-width: 0; height: 28px; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); }
 .oc-appbar .oc-project .app-title { min-width: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oc-appbar .oc-project svg { flex: none; color: var(--muted); }

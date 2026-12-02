@@ -24,6 +24,12 @@ export function FullView(p: {
   className?: string;
   /** The prototype view: no bar of its own (the canvas's two cards stay over it and carry its controls) */
   bare?: boolean;
+  /** A new value loads the page again (Restart) */
+  reloadKey?: number;
+  /** Where it sits (the prototype view keeps clear of an open right column) */
+  style?: React.CSSProperties;
+  /** Esc, ← and → pressed inside the board's page (the page has the focus), outside a field */
+  onKey?: (key: "Escape" | "ArrowLeft" | "ArrowRight") => void;
 }) {
   const b = p.board.boards[p.file];
   const stage = useRef<HTMLDivElement>(null);
@@ -42,12 +48,26 @@ export function FullView(p: {
   useEffect(() => {
     if (!p.bare) backRef.current?.focus({ preventScroll: true });
   }, [p.bare]);
+  // Keys pressed inside the board's page (it has the focus after a click there) still move between boards and leave the view
+  const onKey = useRef(p.onKey);
+  onKey.current = p.onKey;
+  const keysFrom = (frame: HTMLIFrameElement) => {
+    const doc = frame.contentDocument;
+    if (!doc) return;
+    doc.addEventListener("keydown", (e) => {
+      if (!onKey.current || !["Escape", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      e.preventDefault();
+      onKey.current(e.key as "Escape" | "ArrowLeft" | "ArrowRight");
+    });
+  };
   if (!b) return null;
   const title = b.title ?? p.file;
   const pad = 24;
   const scale = Math.min(1, (box.w - pad * 2) / b.w, (box.h - pad * 2) / b.h);
   return (
-    <div className={`oc-full ${p.bare ? "bare" : ""} ${p.className ?? ""}`} role="dialog" aria-label={strings.full.aria(title)}>
+    <div className={`oc-full ${p.bare ? "bare" : ""} ${p.className ?? ""}`} style={p.style} role="dialog" aria-label={strings.full.aria(title)}>
       {!p.bare && <div className="oc-full-bar">
         <button ref={backRef} className="icon-btn oc-ib" aria-label={strings.full.back} title={strings.full.back} onClick={p.onClose}>
           <Icon name="chevronLeft" />
@@ -70,11 +90,11 @@ export function FullView(p: {
       </div>}
       <div ref={stage} className={`oc-full-stage ${p.mode}`}>
         {p.mode === "fill" ? (
-          <iframe key={`${p.file}-fill`} src={`/screens/${p.file}`} title={title} className="oc-full-fill" />
+          <iframe key={`${p.file}-fill-${p.reloadKey ?? 0}`} src={`/screens/${p.file}`} title={title} className="oc-full-fill" onLoad={(e) => keysFrom(e.currentTarget)} />
         ) : (
           box.w > 0 && (
             <div className="oc-full-frame" style={{ width: Math.round(b.w * scale), height: Math.round(b.h * scale), borderRadius: (b.radius ?? 0) * scale }}>
-              <iframe key={`${p.file}-fit`} src={`/screens/${p.file}`} title={title} style={{ width: b.w, height: b.h, transform: `scale(${scale})`, transformOrigin: "0 0" }} />
+              <iframe key={`${p.file}-fit-${p.reloadKey ?? 0}`} src={`/screens/${p.file}`} title={title} style={{ width: b.w, height: b.h, transform: `scale(${scale})`, transformOrigin: "0 0" }} onLoad={(e) => keysFrom(e.currentTarget)} />
             </div>
           )
         )}

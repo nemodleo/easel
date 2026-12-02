@@ -102,3 +102,53 @@ test("the prototype view: the cards stay in place over it, the board switcher, �
   await view.waitFor({ state: "detached" });
   assert.deepEqual(env.errors, []);
 });
+
+test("the prototype view's own controls: Share opens over it, the board refits beside an open column, restart / export / link, no dead left-panel button, keys from inside the board", async () => {
+  const { page, url } = env;
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: url });
+  await page.setViewportSize({ width: 835, height: 829 });
+  await page.goto("about:blank");
+  await page.goto(`${url}/#play-scr-02.html`);
+  const view = page.locator(".oc-full.is-proto");
+  await view.waitFor();
+  await wait(800);
+  // the left panel's button is out of sight (its place kept), ▷ gives way to restart, export, link
+  assert.equal(await page.locator(".oc-head .oc-lp").evaluate((e) => getComputedStyle(e).visibility), "hidden");
+  assert.equal(await page.locator(".oc-rhead .oc-play").count(), 0, "no second board list");
+  for (const name of ["Restart", "Export this board (PNG)", "Copy link"]) await page.locator(".oc-rhead").getByRole("button", { name }).waitFor();
+  await page.locator(".oc-rhead").getByRole("button", { name: "Copy link" }).click();
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /#play-scr-02\.html$/);
+  // restart loads the page again
+  const before = await view.locator("iframe").evaluate((f) => f.contentWindow.performance.timeOrigin);
+  await page.locator(".oc-rhead").getByRole("button", { name: "Restart" }).click();
+  await wait(800);
+  assert.notEqual(await view.locator("iframe").evaluate((f) => f.contentWindow.performance.timeOrigin), before, "a fresh page");
+  // Share opens over the view
+  await page.locator(".oc-appbar .share-btn").click();
+  const pop = page.locator(".share-pop.oc-share");
+  await pop.waitFor();
+  const r = await pop.boundingBox();
+  assert.equal(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".share-pop"), [r.x + 20, r.y + 20]), true, "on top");
+  await page.keyboard.press("Escape");
+  await pop.waitFor({ state: "detached" });
+  // comment mode: the column opens and the board refits in the width left of it
+  await page.keyboard.press("Alt+KeyC");
+  await page.locator(".oc-right.is-col").waitFor();
+  await wait(400);
+  const area = await view.boundingBox();
+  assert.ok(area.x + area.width <= 835 - 335 + 0.5, `the view ends at the column (${area.x + area.width})`);
+  const board = await view.locator("iframe").boundingBox();
+  assert.ok(board.x + board.width <= 835 - 335 + 0.5, `the board fits left of it (${board.x + board.width})`);
+  await page.keyboard.press("Alt+KeyC");
+  await page.locator(".oc-right.is-rest").waitFor();
+  // → and Esc from inside the board's page
+  const name = () => page.locator(".oc-proto-board .oc-page-name").textContent().then((s) => s.trim());
+  const first = await name();
+  await view.locator("iframe").click({ position: { x: 5, y: 5 } });
+  await page.frameLocator(".oc-full iframe").locator("body").press("ArrowRight");
+  await page.waitForFunction((n) => document.querySelector(".oc-proto-board .oc-page-name")?.textContent.trim() !== n, first);
+  await page.frameLocator(".oc-full iframe").locator("body").press("Escape");
+  await view.waitFor({ state: "detached" });
+  assert.equal(await page.locator(".board.selected").count(), 1, "back on the canvas with the board picked");
+  assert.deepEqual(env.errors, []);
+});

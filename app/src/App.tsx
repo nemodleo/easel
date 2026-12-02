@@ -123,6 +123,8 @@ export function App() {
   /** The board open in a full window (its label's ⤢), and how it sits there */
   const [fullFile, setFullFile] = useState<string | null>(null);
   const [fullMode, setFullMode] = useState<FullMode>("fit");
+  /** Restart in the prototype view: the board's page loads again from the start */
+  const [protoKey, setProtoKey] = useState(0);
   const [leftOpen, setLeftOpen] = useState(true);
   /** The window. The app bar (APPBAR tall, outside the canvas) takes its top; `win` below is the canvas area the cards, the dock and
    * the context line are placed in */
@@ -2180,6 +2182,10 @@ export function App() {
     // The prototype view: ← → between boards, Esc back to the canvas where it was; the canvas's keys wait
     if (focusFile) {
       if (isTyping(e) || menu || document.activeElement?.closest(".menu")) return;
+      if (e.altKey && e.code === "KeyC") {
+        e.preventDefault();
+        return toggleComments();
+      }
       if (e.key === "Escape" || e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
         if (e.key === "Escape") closeProto();
@@ -2640,7 +2646,8 @@ export function App() {
           prototype view turns into its board switcher. The part that changes width comes last, so the toggle never moves. It stays
           36 tall and in place when the panel opens under it */}
       <div className="oc-head">
-        <button className={`icon-btn oc-ib ${leftShown ? "on" : ""}`} aria-label={strings.toolbar.boardsPanel} aria-pressed={leftShown} title={strings.toolbar.boardsPanel} disabled={!!focusFile} onClick={() => setLeftOpen((v) => !v)}>
+        {/* In the prototype view there is no left panel: the button steps out of sight but keeps its place, so the view toggle does not move */}
+        <button className={`icon-btn oc-ib oc-lp ${leftShown ? "on" : ""}`} aria-label={strings.toolbar.boardsPanel} aria-pressed={leftShown} title={strings.toolbar.boardsPanel} aria-hidden={focusFile ? true : undefined} tabIndex={focusFile ? -1 : undefined} style={focusFile ? { visibility: "hidden" } : undefined} onClick={() => setLeftOpen((v) => !v)}>
           <Icon name="panel" />
         </button>
         <div className="oc-views" role="radiogroup" aria-label={strings.toolbar.viewToggle}>
@@ -3187,6 +3194,7 @@ export function App() {
                 )}
               </div>
             )}
+            {!focusFile && (
             <button
               className={`icon-btn oc-ib oc-play ${menu?.className?.startsWith("play-menu") ? "on" : ""}`}
               aria-label={strings.toolbar.playMenu}
@@ -3201,8 +3209,19 @@ export function App() {
             >
               <Icon name="play" />
             </button>
+            )}
             {focusFile ? (
               <>
+                {/* The prototype view's own: start the board again, export it, copy its link (the left picker lists the boards) */}
+                <button className="icon-btn oc-ib oc-restart" aria-label={strings.toolbar.restart} title={strings.toolbar.restart} onClick={() => setProtoKey((k) => k + 1)}>
+                  <Icon name="restore" />
+                </button>
+                <button className="icon-btn oc-ib oc-export" aria-label={strings.canvas.exportBoard} title={strings.canvas.exportBoard} onClick={() => void exportPng(focusFile)}>
+                  <Icon name="download" />
+                </button>
+                <button className="icon-btn oc-ib oc-copylink" aria-label={strings.toolbar.copyLink} title={strings.toolbar.copyLink} onClick={() => void copyLink(linkTo("play", focusFile))}>
+                  <Icon name="link" />
+                </button>
                 <button className="icon-btn oc-ib oc-prev" aria-label={strings.toolbar.prevBoard} title={strings.toolbar.prevBoard} disabled={protoList.flatMap((g) => g.files)[0] === focusFile} onClick={() => stepProto(-1)}>
                   <Icon name="chevronLeft" />
                 </button>
@@ -3609,7 +3628,7 @@ export function App() {
         <FullView board={board} file={fullFile} mode={fullMode} onMode={setFullMode} onClose={closeFull} onExport={() => void exportPng(fullFile)} />
       )}
       {focusFile && board.boards[focusFile] && (
-        <FullView bare className="is-proto" board={board} file={focusFile} mode={fullMode} onMode={setFullMode} onClose={closeProto} />
+        <FullView bare className="is-proto" board={board} file={focusFile} mode={fullMode} onMode={setFullMode} onClose={closeProto} reloadKey={protoKey} style={colOpen ? { right: COL_W } : undefined} onKey={(k) => (k === "Escape" ? closeProto() : stepProto(k === "ArrowLeft" ? -1 : 1))} />
       )}
       <AssetPicker open={!!picker} version={assetsVersion} onClose={() => setPicker(null)} onPick={(a) => picker?.(a)} onError={(m) => toast({ tone: "error", text: m })} />
       {clean && (
