@@ -39,9 +39,12 @@ test("with no tokens registered: hover outlines, a click selects (toolbar, bread
   await page.mouse.click(at.x, at.y);
   const bar = page.getByRole("toolbar", { name: "Element" });
   await bar.waitFor();
-  assert.deepEqual(await bar.getByRole("button").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? e.textContent.trim())), ["Text", "Fill", "Radius", "Spacing", "Ask AI", "Comment"]);
+  assert.deepEqual(await bar.getByRole("button").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? e.textContent.trim())), ["Text", "Fill", "Radius", "Spacing", "Ask AI", "Comment", "More"]);
   assert.equal((await selection()).path, "0/1/1/5");
   await page.locator(`.board[data-file="${F}"] .box.sel`).waitFor();
+  // A pick leaves the column closed; its toggle opens it (and it stays open through the next picks)
+  assert.equal(await page.locator(".oc-right.is-rest").count(), 1, "a pick leaves the column closed");
+  await page.locator(".oc-ptoggle").click();
   assert.equal(await page.locator(".crumb").textContent(), `SCR-32 ${ko.inquiry}›…›Container›Container›Link "${ko.sendInquiry}"`);
   // A person is editing a board while an element is selected on it
   await page.locator(`.board[data-file="${F}"] .occ-tag.you`).waitFor();
@@ -90,7 +93,8 @@ test("tokens first: the Fill popover lists the registered colours, choosing one 
   assert.deepEqual(await pop.locator(".tok").allTextContents(), ["Blue", "Blue soft", "Ink"]);
   await pop.getByRole("button", { name: "Blue soft" }).click();
   assert.ok(await until(async () => (await env.read(`screens/${F}`)).includes('style="background-color:var(--blue-soft, #DFE7FB)"')), "token reference written");
-  // The panel names the token beside the value
+  // The panel names the token beside the value (the column opens from its toggle)
+  if (await page.locator(".oc-right.is-rest").count()) await page.locator(".oc-ptoggle").click();
   await page.locator(".oc-right .fillv", { hasText: "Blue soft" }).waitFor();
   await page.keyboard.press("Escape");
   await page.keyboard.press("Meta+z");
@@ -101,6 +105,7 @@ test("tokens first: the Fill popover lists the registered colours, choosing one 
 
 test("double-click a text edits it in place; Esc lets go of the element, the next Esc of the board", async () => {
   const { page } = env;
+  await page.keyboard.press("Escape"); // the element before lets go (its toolbar, at the element, could sit over this text)
   await clickIn(page, F, "p", { double: true });
   await page.waitForFunction(() => !!document.querySelector('.board[data-file="scr-32.html"] iframe').contentDocument.querySelector("[contenteditable=true]"));
   await page.keyboard.press("Meta+A");
@@ -123,18 +128,21 @@ test("double-click a text edits it in place; Esc lets go of the element, the nex
 test("dragging a board still moves it (no element gets selected); a comment from the toolbar is pinned to the element", async () => {
   const { page } = env;
   const x0 = (await env.api("GET", "/api/board")).body.board.boards[F].x;
-  const zoom = Number((await page.locator(".zoom").textContent()).replace("%", "")) / 100;
+  // the zoom as drawn: the board's frame on screen over its width in board.json
+  const zoom = (await page.locator(`.board[data-file="${F}"] .board-frame`).boundingBox()).width / (await env.api("GET", "/api/board")).body.board.boards[F].w;
   const at = await pointOf(page, F, "p");
   await page.mouse.move(at.x, at.y);
   await page.mouse.down();
   await page.mouse.move(at.x + 60, at.y, { steps: 6 });
   await page.mouse.up();
-  assert.ok(await until(async () => Math.abs((await env.api("GET", "/api/board")).body.board.boards[F].x - (x0 + 60 / zoom)) <= 1), "board moved");
+  // it moves with the pointer; the edge snap may pull it a few screen pixels to line up with a neighbour
+  assert.ok(await until(async () => Math.abs((await env.api("GET", "/api/board")).body.board.boards[F].x - (x0 + 60 / zoom)) <= 8 / zoom), "board moved");
   assert.equal(await page.locator(".etb").count(), 0, "a drag selects no element");
   // Comment from the toolbar: the comment box opens on this element, the pin sits on it
   await clickIn(page, F, "a.btn");
   await page.getByRole("toolbar", { name: "Element" }).getByRole("button", { name: "Comment" }).click();
-  await page.waitForFunction(() => document.activeElement?.tagName === "TEXTAREA" && /0\/1\/1\/5/.test(document.activeElement.getAttribute("placeholder") ?? ""));
+  // The comment composer beside the element (not the column): its text field has the focus
+  await page.waitForFunction(() => document.activeElement?.tagName === "TEXTAREA" && !!document.activeElement.closest(".cmt-composer"));
   await page.keyboard.type("Make this bigger");
   await page.keyboard.press("Meta+Enter");
   assert.ok(await until(async () => (await env.api("GET", "/api/comments")).body.comments.some((c) => c.file === F && c.path === "0/1/1/5" && c.text === "Make this bigger")));
@@ -182,7 +190,7 @@ test("Enter on a board caught between two loads (no root element for a moment) d
   await page.evaluate((f) => document.querySelector(`.board[data-file="${f}"] iframe`).contentDocument.documentElement.remove(), F);
   await page.keyboard.press("Enter"); // select inside: nothing to select yet
   await wait(300);
-  assert.equal(await page.locator(".zoom").count(), 1, "the app is still there");
+  assert.equal(await page.locator(".oc-zoom-btn").count(), 1, "the app is still there");
   // Enter did reach the board: the first Esc lets go of the (pending) element, the board stays selected
   await page.keyboard.press("Escape");
   assert.equal(await page.locator(`.board.selected[data-file="${F}"]`).count(), 1);

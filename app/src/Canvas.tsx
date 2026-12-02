@@ -64,6 +64,11 @@ type Props = {
   onMoveNote: (id: string, patch: Partial<Note>, done: boolean) => void;
   onDeleteNote: (id: string) => void;
   onPlay: (f: string) => void;
+  /** The board label's own controls (2026-12-01): export the board, open it in a full window, its adjustable values, the play menu.
+   * Without it (the view-only copy) the label keeps its ▶ alone */
+  onBoardAction?: (f: string, action: BoardAction, at: { clientX: number; clientY: number }) => void;
+  /** The board declares adjustable values (its label then offers them) */
+  hasTweaks?: (f: string) => boolean;
   /** A click on a live board (select tool): select the element under the pointer. add: Shift-click on the board already in element selection; double: edit its text */
   onPickElement?: (f: string, at: { clientX: number; clientY: number }, how: { add: boolean; double: boolean }) => void;
   /** Pointer over a live board with no button down (hover outline); null when it leaves */
@@ -77,6 +82,8 @@ type Props = {
   onCreateNote: (kind: Note["kind"], at: { x: number; y: number }) => void;
   onContext: (t: ContextTarget, e: { clientX: number; clientY: number }) => void;
   renderBoardOverlay?: (f: string, zoom: number) => ReactNode;
+  /** Comment pins: drawn above the board (frame, label row, selection), never clipped by the frame, in board coordinates */
+  renderBoardPins?: (f: string, zoom: number) => ReactNode;
   /** What the board's frame says about itself to a host's element picker (data-easel-file, and the selection on it) */
   frameInfo?: (f: string) => { file: string; path?: string; element?: string; label: string } | null;
   /** Tags stacked above a board's title (who changed it); not drawn while the label is too small to show the title, or compact */
@@ -245,9 +252,10 @@ export function Canvas(p: Props) {
       }
       return;
     }
-    const boards = p.visibleBoards.filter((f) => intersects(p.board.boards[f], r));
+    const boards = p.visibleBoards.filter((f) => !p.board.boards[f].locked && intersects(p.board.boards[f], r));
     // Notes size themselves in the DOM, so measure them on screen and map back to world coordinates
     const notes = p.visibleNotes.filter((id) => {
+      if (p.board.notes[id]?.locked) return false;
       const el = rootRef.current?.querySelector(`[data-note="${id}"]`);
       if (!el) return false;
       const b = el.getBoundingClientRect();
@@ -264,7 +272,7 @@ export function Canvas(p: Props) {
   const startGroupDrag = (e: RPointerEvent, file: string) => {
     const sel = p.selected.includes(file) ? p.selected : [file];
     const origins: Record<string, { x: number; y: number }> = {};
-    for (const f of sel) origins[f] = { x: p.board.boards[f].x, y: p.board.boards[f].y };
+    for (const f of sel) if (!p.board.boards[f].locked) origins[f] = { x: p.board.boards[f].x, y: p.board.boards[f].y };
     groupDrag.current = { sx: e.clientX, sy: e.clientY, origins, moved: false };
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
   };
@@ -451,6 +459,7 @@ export function Canvas(p: Props) {
       contextFrame: (e, f, live) => l().picking && live && !!l().p.onElementContext?.(f, e),
       resize: (f, patch, done) => l().p.onMoveBoards({ [f]: patch }, done),
       play: (f) => l().p.onPlay(f),
+      action: (f, a, at) => l().p.onBoardAction?.(f, a, at),
       rename: (f) => l().p.onRename(f),
       context: (f, e) => l().p.onContext({ type: "board", file: f }, e),
       iframeRef: (f, el) => l().p.iframeRef?.(f, el),
@@ -462,8 +471,13 @@ export function Canvas(p: Props) {
   }, []);
   const fileSet = useMemo(() => new Set(p.files), [p.files]);
   // A board's overlay is drawn again only when the app rendered (a new function) or the zoom changed, not on every pan step
-  const overlays = useRef<{ fn?: Props["renderBoardOverlay"]; zoom: number; of: Map<string, ReactNode> }>({ zoom: 0, of: new Map() });
-  if (overlays.current.fn !== p.renderBoardOverlay || overlays.current.zoom !== view.zoom) overlays.current = { fn: p.renderBoardOverlay, zoom: view.zoom, of: new Map() };
+  const overlays = useRef<{ fn?: Props["renderBoardOverlay"]; pf?: Props["renderBoardPins"]; zoom: number; of: Map<string, ReactNode>; pins: Map<string, ReactNode> }>({ zoom: 0, of: new Map(), pins: new Map() });
+  if (overlays.current.fn !== p.renderBoardOverlay || overlays.current.pf !== p.renderBoardPins || overlays.current.zoom !== view.zoom) overlays.current = { fn: p.renderBoardOverlay, pf: p.renderBoardPins, zoom: view.zoom, of: new Map(), pins: new Map() };
+  const pinsOf = (f: string) => {
+    const o = overlays.current.pins;
+    if (!o.has(f)) o.set(f, p.renderBoardPins?.(f, view.zoom));
+    return o.get(f);
+  };
   const overlayOf = (f: string) => {
     const o = overlays.current.of;
     if (!o.has(f)) o.set(f, p.renderBoardOverlay?.(f, view.zoom));
@@ -535,12 +549,15 @@ export function Canvas(p: Props) {
               pickable={picking && live}
               h={h}
               overlay={overlayOf(f)}
+              pins={pinsOf(f)}
               compact={b.w * view.zoom >= 48 && view.zoom < COMPACT_LABEL_ZOOM && forkScene.has(f)}
               forkScene={forkScene.has(f)}
               tags={b.w * view.zoom >= 48 && !(view.zoom < COMPACT_LABEL_ZOOM && forkScene.has(f)) && p.playing !== f ? p.renderBoardTags?.(f) : null}
               buttons={p.readOnly ? null : p.renderBoardButtons?.(f, view.zoom < COMPACT_LABEL_ZOOM && forkScene.has(f))}
               ring={p.boardRing?.(f) ?? null}
               pick={p.frameInfo?.(f) ?? null}
+              actions={!p.readOnly && !!p.onBoardAction}
+              tweaks={!!p.hasTweaks?.(f)}
             />
           );
         })}
@@ -563,6 +580,8 @@ export function Canvas(p: Props) {
   );
 }
 
+export type BoardAction = "export" | "expand" | "tweaks" | "playMenu";
+
 /** What boards and notes call back with; one object for the canvas's lifetime */
 type ItemHandlers = {
   press: (e: RPointerEvent, f: string, from: "frame" | "label", live: boolean) => void;
@@ -574,6 +593,8 @@ type ItemHandlers = {
   contextFrame: (e: RMouseEvent, f: string, live: boolean) => boolean;
   resize: (f: string, patch: Partial<BoardItem>, done: boolean) => void;
   play: (f: string) => void;
+  /** A label control; false when the canvas has none (the view-only copy) */
+  action: ((f: string, a: BoardAction, at: { clientX: number; clientY: number }) => void) | null;
   rename: (f: string) => void;
   context: (f: string, e: RMouseEvent) => void;
   iframeRef: (f: string, el: HTMLIFrameElement | null) => void;
@@ -609,12 +630,17 @@ const BoardView = memo(function BoardView(props: {
   pickable: boolean;
   h: ItemHandlers;
   overlay?: ReactNode;
+  /** Comment pins, in a layer above everything else of the board (see Props.renderBoardPins) */
+  pins?: ReactNode;
   tags?: ReactNode;
   buttons?: ReactNode;
   ring?: string | null;
   readOnly?: boolean;
   screens: ScreenSource;
   pick?: { file: string; path?: string; element?: string; label: string } | null;
+  /** The label's controls: export, full window, adjustable values (when declared), and ▷ opening the play menu */
+  actions?: boolean;
+  tweaks?: boolean;
 }) {
   const { item: b, zoom, file, h, live } = props;
   const resize = useDrag(zoom);
@@ -635,21 +661,48 @@ const BoardView = memo(function BoardView(props: {
     h.context(file, e);
   };
   const stop = (e: RPointerEvent) => e.stopPropagation();
-  // ▶ on every board: always shown with Show Play button (is_interactive), otherwise while the board is selected or hovered (CSS).
-  // While the board plays it stops it. Playing is viewing: nothing is written to board.json
-  const playBtn = b.w * zoom >= 110 && (
+  // The label's controls (2026-12-01, the Claude Design arrangement): at rest the label is the title alone; on hover, selection or focus
+  // ↓ export, ⤢ full window, the adjustable values when the board declares them, and ▷ Play. ▷ stays shown with Show Play button
+  // (is_interactive). In the editor ▷ opens the play menu (in place, full screen); while the board plays in place it reads Edit and
+  // stops it. Playing is viewing: nothing is written to board.json
+  const w = b.w * zoom;
+  const pill = !!props.actions && w >= 180;
+  const act = (a: BoardAction) => (e: RMouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    const r = e.currentTarget.getBoundingClientRect();
+    h.action?.(file, a, { clientX: r.left, clientY: r.bottom + 4 });
+  };
+  const playBtn = w >= 110 && (
     <button
-      className={`icon-btn sm board-play ${b.is_interactive ? "always" : ""} ${props.playing ? "pressed" : ""}`}
-      aria-label={props.playing ? strings.canvas.stopPlay : strings.canvas.play}
+      className={`icon-btn sm board-play ${pill ? "pill" : ""} ${b.is_interactive ? "always" : ""} ${props.playing ? "pressed" : ""}`}
+      aria-label={props.playing ? (props.actions ? strings.canvas.edit : strings.canvas.stopPlay) : strings.canvas.play}
+      aria-haspopup={props.actions && !props.playing ? "menu" : undefined}
       title={props.playing ? strings.canvas.stopPlayTitle : strings.canvas.playTitle}
       onPointerDown={stop}
       onClick={(e) => {
         e.stopPropagation();
+        if (props.actions && !props.playing) return act("playMenu")(e);
         h.play(file);
       }}
     >
-      <Icon name={props.playing ? "stop" : "play"} size={14} />
+      {props.playing && pill ? <span className="pill-label">{strings.canvas.edit}</span> : <Icon name={props.playing ? "stop" : "play"} size={14} />}
+      {pill && !props.playing && <span className="pill-label">{strings.canvas.playShort}</span>}
     </button>
+  );
+  const tools = props.actions && w >= 220 && (
+    <>
+      {props.tweaks && (
+        <button className="icon-btn sm board-tool" aria-label={strings.canvas.tweaks} title={strings.canvas.tweaks} onPointerDown={stop} onClick={act("tweaks")}>
+          <Icon name="sliders" size={14} />
+        </button>
+      )}
+      <button className="icon-btn sm board-tool" aria-label={strings.canvas.fullWindow} title={strings.canvas.fullWindow} onPointerDown={stop} onClick={act("expand")}>
+        <Icon name="expand" size={14} />
+      </button>
+      <button className="icon-btn sm board-tool" aria-label={strings.canvas.exportBoard} title={strings.canvas.exportBoard} onPointerDown={stop} onClick={act("export")}>
+        <Icon name="download" size={14} />
+      </button>
+    </>
   );
   return (
     <div
@@ -674,7 +727,7 @@ const BoardView = memo(function BoardView(props: {
           {b.is_interactive && <span className="dot" aria-label={strings.canvas.interactive} />}
           {compact && fork ? (
             <span className={`occ-tag fork-who ${props.ring ? "" : "done"}`} onDoubleClick={(e) => e.stopPropagation()}>
-              {props.ring ? <span className="spinner" aria-hidden="true" /> : <Icon name="comment" size={16} />}
+              {props.ring ? <span className="spinner" aria-hidden="true" /> : <Icon name="ai" size={14} />}
               <span className="act-tag-text">{fork.by}</span>
             </span>
           ) : (
@@ -688,6 +741,11 @@ const BoardView = memo(function BoardView(props: {
               {title}
             </span>
           )}
+          {b.locked && (
+            <span className="board-lock" role="img" aria-label={strings.menu.locked} title={strings.menu.locked}>
+              <Icon name="lock" size={14} />
+            </span>
+          )}
           {b.w * zoom >= 160 && title !== props.file && !(compact && fork) && <span className="board-file">{props.file}</span>}
           {compact && props.selected && (props.buttons || playBtn) && (
             <span className="board-btns pinned">
@@ -698,6 +756,7 @@ const BoardView = memo(function BoardView(props: {
           {!compact && b.w * zoom >= 110 && (
             <span className={`board-btns ${props.buttons ? "pinned" : ""}`}>
               {props.buttons}
+              {tools}
               {playBtn}
             </span>
           )}
@@ -710,7 +769,7 @@ const BoardView = memo(function BoardView(props: {
         data-easel-path={props.pick?.path}
         data-easel-element={props.pick?.element}
         aria-label={props.pick?.label}
-        style={{ borderRadius: b.radius ?? 0 }}
+        style={{ borderRadius: b.radius ?? 0, background: b.bg || undefined }}
         onDoubleClick={(e) => {
           if (props.playing || props.typing || !props.pickable) return;
           e.stopPropagation();
@@ -747,10 +806,11 @@ const BoardView = memo(function BoardView(props: {
             {props.near && <span className="ph-bar" style={{ height: 3 / Math.max(zoom, 0.05) }} aria-hidden="true" />}
           </div>
         )}
-        {props.playing && <div className="playing-badge" style={{ transform: `scale(${1 / Math.max(zoom, 0.25)})` }}>{strings.canvas.playing}</div>}
+        {/* The editor's label says it already (its ▷ reads Edit); the view-only copy keeps the badge */}
+        {props.playing && !props.actions && <div className="playing-badge" style={{ transform: `scale(${1 / Math.max(zoom, 0.25)})` }}>{strings.canvas.playing}</div>}
         {props.overlay}
       </div>
-      {props.single && (
+      {props.single && !b.locked && (
         <div
           className="board-resize"
           role="slider"
@@ -766,6 +826,7 @@ const BoardView = memo(function BoardView(props: {
           onPointerUp={resize.end}
         />
       )}
+      {props.pins && <div className="pin-layer">{props.pins}</div>}
     </div>
   );
 });
@@ -916,7 +977,7 @@ const NoteView = memo(function NoteView(props: { id: string; note: Note; zoom: n
         e.stopPropagation();
         if (e.shiftKey) h.selectNote(id, true);
         else if (!props.selected) h.selectNote(id, false);
-        drag.start(e, { x: n.x, y: n.y }, (d, done) => onMove({ x: Math.round(d.x), y: Math.round(d.y) }, done));
+        if (!n.locked) drag.start(e, { x: n.x, y: n.y }, (d, done) => onMove({ x: Math.round(d.x), y: Math.round(d.y) }, done));
       }}
       onPointerMove={drag.move}
       onPointerUp={drag.end}
@@ -958,7 +1019,12 @@ const NoteView = memo(function NoteView(props: { id: string; note: Note; zoom: n
       >
         {n.text}
       </div>
-      {props.selected && props.zoom >= 0.2 && !editing && (
+      {n.locked && (
+        <span className="note-lock" role="img" aria-label={strings.menu.locked} title={strings.menu.locked} style={{ transform: `scale(${1 / Math.max(props.zoom, 0.25)})` }}>
+          <Icon name="lock" size={14} />
+        </span>
+      )}
+      {props.selected && props.zoom >= 0.2 && !editing && !n.locked && (
         <div
           className="note-resize"
           role="slider"

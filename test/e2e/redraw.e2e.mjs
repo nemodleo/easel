@@ -115,6 +115,7 @@ test("a text edit is shown in place: no reload, scroll and page state kept, the 
 
 test("a style edit from the toolbar is shown in place without a reload", async () => {
   const { page } = env;
+  await page.keyboard.press("Escape"); // the element before lets go: its toolbar, at the element, may sit over the heading
   await clickIn(page, A, "h1");
   const m = w.mark();
   await fill(page, "#123456");

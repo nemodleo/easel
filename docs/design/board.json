@@ -44,6 +44,34 @@
 
     "page-switcher-korean.html": {"x":6160,"y":0,"w":1000,"h":900,"title":"Page switcher · Korean"},
 
+    "pane-835-properties-korean.html": {"x":7240,"y":0,"w":835,"h":829,"title":"Pane width · 835 · Properties"},
+
+    "board-label-korean.html": {"x":8155,"y":0,"w":990,"h":940,"title":"Board label · play menu · Korean"},
+
+    "full-window-korean.html": {"x":9225,"y":0,"w":990,"h":940,"title":"Full window · Korean"},
+
+    "play-menu-korean.html": {"x":10295,"y":0,"w":1440,"h":900,"title":"Play menu · Korean"},
+
+    "prototype-view-korean.html": {"x":11815,"y":0,"w":1440,"h":900,"title":"Prototype view · Korean"},
+
+    "column-outline-korean.html": {"x":13335,"y":0,"w":1440,"h":900,"title":"Right column · outline · Korean"},
+
+    "column-element-korean.html": {"x":14855,"y":0,"w":1440,"h":900,"title":"Right column · element · Korean"},
+
+    "column-code-korean.html": {"x":16375,"y":0,"w":1440,"h":900,"title":"Right column · Code · Korean"},
+
+    "column-tweaks-korean.html": {"x":17895,"y":0,"w":1440,"h":900,"title":"Right column · Tweaks · Korean"},
+
+    "comment-mode-korean.html": {"x":19415,"y":0,"w":1440,"h":900,"title":"Comment mode · Korean"},
+
+    "board-print-korean.html": {"x":20935,"y":0,"w":1440,"h":900,"title":"Board print and background · Korean"},
+
+    "element-toolbar-korean.html": {"x":22455,"y":0,"w":1440,"h":900,"title":"Element toolbar at the element · Korean"},
+
+    "inline-ask-korean.html": {"x":23975,"y":0,"w":1440,"h":900,"title":"AI at the element · Korean"},
+
+    "inline-ask-canvas-korean.html": {"x":25495,"y":0,"w":1440,"h":900,"title":"AI for the boards in view · Korean"},
+
     "narrow-600.html": {"x":3040,"y":0,"w":600,"h":700,"title":"Narrow window · 600"},
 
     "new-board-menu.html": {"x":0,"y":11280,"w":1440,"h":900,"title":"New board · templates"},
@@ -58,9 +86,9 @@
 
     "update-notice.html": {"x":3040,"y":2000,"w":1440,"h":900,"title":"Update notice · toast at launch"},
 
-    "view-menu-korean.html": {"x":3040,"y":12280,"w":1440,"h":900,"title":"View menu · Korean"},
+    "zoom-menu-korean.html": {"x":3040,"y":12280,"w":1440,"h":900,"title":"Zoom menu · Korean"},
 
-    "view-menu-language.html": {"x":1520,"y":12280,"w":1440,"h":900,"title":"View menu · Language"},
+    "project-menu-korean.html": {"x":1520,"y":12280,"w":1440,"h":900,"title":"Project menu · Korean"},
 
     "site-page.html": {"x":0,"y":15320,"w":1440,"h":5173,"title":"Site · page 1440"},
 
@@ -70,7 +98,9 @@
 
     "handoff-notes.html": {"x":0,"y":21200,"w":1440,"h":940,"title":"AI requests to your agent · what was built"},
 
-    "handoff-states.html": {"x":1520,"y":21200,"w":1440,"h":940,"title":"AI requests to your agent · states"}
+    "handoff-states.html": {"x":1520,"y":21200,"w":1440,"h":940,"title":"AI requests to your agent · states"},
+
+    "icons-set.html": {"x":0,"y":22400,"w":2200,"h":3766,"title":"Icons · the set (18 grid, 1 px)"}
   },
   "order": [
     "canvas-light.html",
@@ -83,6 +113,20 @@
     "narrow-440.html",
     "pane-1000-korean.html",
     "page-switcher-korean.html",
+    "pane-835-properties-korean.html",
+    "board-label-korean.html",
+    "full-window-korean.html",
+    "play-menu-korean.html",
+    "prototype-view-korean.html",
+    "column-outline-korean.html",
+    "column-element-korean.html",
+    "column-code-korean.html",
+    "column-tweaks-korean.html",
+    "comment-mode-korean.html",
+    "board-print-korean.html",
+    "element-toolbar-korean.html",
+    "inline-ask-korean.html",
+    "inline-ask-canvas-korean.html",
     "ai-not-ready.html",
     "ai-run-failed.html",
     "share-export.html",
@@ -100,13 +144,14 @@
     "board-menu-export-png.html",
     "export-png-rendering.html",
     "export-png-no-browser.html",
-    "view-menu-language.html",
-    "view-menu-korean.html",
+    "project-menu-korean.html",
+    "zoom-menu-korean.html",
     "site-page.html",
     "site-phone.html",
     "site-decisions.html",
     "handoff-notes.html",
-    "handoff-states.html"
+    "handoff-states.html",
+    "icons-set.html"
   ],
   "notes": {
     "a0": {"kind":"sticky","x":4240,"y":0,"w":760,"text":"Built 2026-11-15 · direction A, Open canvas\nRule: the work reaches all four edges of the window. Tools sit on top of it: two cards, one dock.\nThree decisions came with it:\na. The context line. One slot 8px above the dock holds the hint or the element toolbar, never both; nothing floats next to a selection.\nb. A card is as tall as what it has to say. At rest the inspector is its 48px header; a card grows in height only and the boards never move.\nc. Boards run under the cards. Fit all and zoom to selection keep to the clear area between them.\nEvery board on this canvas except the live link proposal is drawn from the running app.","color":"blue"},

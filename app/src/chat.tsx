@@ -154,7 +154,30 @@ function applyEvent(m: AiMsg, ev: ChatEvent): AiMsg {
   return next;
 }
 
+/** What the canvas drives from outside the column (2026-12-02, actions on the element): the inline composer sends through it, the
+ *  project menu picks the agent and the model, the result marker undoes a run. Kept current on every render */
+export type ChatHandle = {
+  send: (text: string) => Promise<{ id: string } | { error: string }>;
+  undo: (id: string) => Promise<void>;
+  check: () => void;
+  agent: string;
+  label: string;
+  model: string;
+  isCustom: boolean;
+  setModel: (m: string) => void;
+  /** The agent menu (agents with their status, a custom command, Check again), hung at a point of the window */
+  openAgentMenu: (at: { right: number; top: number }) => void;
+  running: string | null;
+};
+/** A run's end, for the marker at the element or board it was about: the agent's reply (its text, joined) */
+export type RunEnd = { id: string; status: "done" | "error" | "cancelled"; reply: string; files: string[] };
+
 export function ChatPanel(p: {
+  /** Set to the panel's handle on every render */
+  handle?: React.MutableRefObject<ChatHandle | null>;
+  onRunEnd?: (r: RunEnd) => void;
+  /** Agent and model are picked in the project menu: the column's head keeps the conversation line only */
+  settingsElsewhere?: boolean;
   selection: { file: string; path: string; tag: string; text: string } | null;
   boards: string[];
   visibleCount: number;
@@ -308,6 +331,12 @@ export function ChatPanel(p: {
   );
   applyRef.current = (id: string, ev: ChatEvent) => {
     setMsgs((list) => list.map((m) => (m.role === "ai" && m.id === id ? applyEvent(m, ev) : m)));
+    if (ev.kind === "end" && p.onRunEnd) {
+      const m = msgs.find((x): x is AiMsg => x.role === "ai" && x.id === id);
+      const done = m ? applyEvent(m, ev) : null;
+      const reply = (done?.parts ?? []).filter((x): x is { t: "text"; text: string } => x.t === "text").map((x) => x.text).join("").trim();
+      p.onRunEnd({ id, status: ev.status, reply, files: (ev.boards ?? done?.boards ?? []).map((b) => b.file) });
+    }
     if (ev.kind === "end") setRunning((cur) => (cur === id ? null : cur));
     if (ev.kind === "session") {
       const m = msgs.find((x) => x.role === "ai" && x.id === id) as AiMsg | undefined;
@@ -388,8 +417,10 @@ export function ChatPanel(p: {
   const runningMsg = msgs.find((m): m is AiMsg => m.role === "ai" && m.id === running);
   const waiting = !!runningMsg?.parts.some((x) => x.t === "perm" && !x.decision);
 
-  const send = async (text = p.draft.trim(), attach = p.attach) => {
-    if (!text || running || blocked) return;
+  const send = async (text = p.draft.trim(), attach = p.attach, inline = false): Promise<{ id: string } | { error: string }> => {
+    if (!text) return { error: "" };
+    if (running) return { error: strings.chat.running };
+    if (blocked) return { error: blocked };
     setError(null);
     const chips = [
       ...(sel ? [strings.chat.chipElement(sel.tag)] : []),
@@ -415,14 +446,35 @@ export function ChatPanel(p: {
       known.current.add(r.id);
       for (const ev of pending.current.get(r.id) ?? []) applyRef.current(r.id, ev);
       pending.current.delete(r.id);
-      p.setDraft("");
-      p.setAttach(() => ({ comments: [], refs: [] }));
+      if (!inline) {
+        p.setDraft("");
+        p.setAttach(() => ({ comments: [], refs: [] }));
+      }
       setVariants(1);
       if (r.variants.length) p.onLocate(r.variants);
+      return { id: r.id };
     } catch (e) {
       setError((e as Error).message);
+      return { error: (e as Error).message };
     }
   };
+  if (p.handle)
+    p.handle.current = {
+      send: (text) => send(text, { comments: [], refs: [] }, true),
+      undo: (id) => runAction(id, "undo"),
+      check: () => check(),
+      agent,
+      label,
+      model,
+      isCustom,
+      setModel: (m) => setModels((x) => ({ ...x, [agent]: m })),
+      openAgentMenu: (at) => {
+        check();
+        setMenuAt(at);
+        setMenuOpen(true);
+      },
+      running,
+    };
   const cancel = () => running && api.post("/api/chat/cancel", { id: running }).catch(() => {});
   /** Retry: what is in the composer (the restored message, maybe edited), else the failed message as it was sent */
   const retry = (id: string) => {
@@ -760,7 +812,10 @@ export function ChatPanel(p: {
   return (
     <section className="chat" aria-label={strings.chat.aria} ref={rootRef}>
       <div className={`chat-head ${scrolled ? "is-scrolled" : ""}`}>
-        {/* Agent and Model are two rows on the Properties grid (label 80, field), then the conversation line and New chat */}
+        {/* Agent and Model are two rows on the Properties grid (label 80, field), then the conversation line and New chat. With the
+            project menu holding them (actions on the element), the conversation line only */}
+        {!p.settingsElsewhere && (
+        <>
         <div className="chat-head-row oc-field">
           <span className="pp-l">{strings.chat.agent}</span>
           <div className="agent-pick" ref={menuRef}>
@@ -807,6 +862,8 @@ export function ChatPanel(p: {
             </>
           )}
         </div>
+        </>
+        )}
         <div className="chat-head-row sub">
           <span className="muted small">{running ? strings.chat.running : sessions[agent] ? strings.chat.continuing : strings.chat.newConversation}</span>
           <div className="spacer" />
@@ -1063,7 +1120,7 @@ export function ChatPanel(p: {
             <Chip key={c.id} on icon="comment" label={strings.chat.chipComment(c.text.slice(0, 14))} onRemove={() => p.setAttach((a) => ({ ...a, comments: a.comments.filter((x) => x.id !== c.id) }))} />
           ))}
           {p.attach.refs.map((r, i) => (
-            <Chip key={i} on icon={r.kind === "url" ? "link" : "page"} label={r.name ?? r.value} onRemove={() => p.setAttach((a) => ({ ...a, refs: a.refs.filter((_, j) => j !== i) }))} />
+            <Chip key={i} on icon={r.kind === "url" ? "link" : "file"} label={r.name ?? r.value} onRemove={() => p.setAttach((a) => ({ ...a, refs: a.refs.filter((_, j) => j !== i) }))} />
           ))}
         </div>
         {urlInput != null && (

@@ -415,3 +415,14 @@ test("CLI: easel-canvas export runs without a canvas and prints what it wrote", 
     await d.cleanup();
   }
 });
+
+test("print: a continuous board is one page its own size; a fixed board is paper-size pages, scaled to the paper's width", async () => {
+  const { pagesOf, PAPER } = await import("../server/export.mjs");
+  assert.deepEqual(pagesOf({ w: 390, h: 844 }), [{ w: 390, h: 844, scale: 1, top: 0 }]);
+  const a4 = pagesOf({ w: 390, h: 844, print: "fixed", paper: "a4" });
+  assert.equal(a4.length, 2, "844 scaled to 794 wide is 1718 tall: two A4 sheets");
+  assert.deepEqual([a4[0].w, a4[0].h, a4[1].top], [PAPER.a4.w, PAPER.a4.h, -PAPER.a4.h]);
+  const letter = pagesOf({ w: 1440, h: 900, print: "fixed" });
+  assert.equal(letter.length, 1, "Letter by default; 900 scaled to 816 wide fits one sheet");
+  assert.equal(letter[0].w, PAPER.letter.w);
+});

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { after, before, test } from "node:test";
 
-import { startEnv, TOOL, wait } from "./helpers.mjs";
+import { startEnv, TOOL, wait, openConversation, openAgentMenu } from "./helpers.mjs";
 
 let env;
 before(async () => {
@@ -49,7 +49,7 @@ async function openChat(agent = "claude") {
   }, agent);
   await page.goto(url);
   await page.waitForSelector(".board");
-  await page.keyboard.press("Meta+j");
+  await openConversation(page);
   await page.getByRole("textbox", { name: "Message to AI" }).waitFor();
   await wait(300);
 }
@@ -64,12 +64,13 @@ test("the chat fills the inspector card: Ask AI grey, Send the one orange, head 
   const { page } = env;
   await openChat();
   const card = await box(page, ".oc-right");
-  assert.equal(card.y + card.height, 888, "full height");
+  assert.equal(card.y + card.height, 900, "the column's full height, to the window's foot");
   assert.equal(await page.locator(".oc-rhead .ask-ai.on").count(), 1);
-  assert.deepEqual(await page.locator(".chat-head .oc-field .pp-l").allTextContents(), ["Agent", "Model"]);
+  // Agent and Model are in the project menu now: the head keeps the conversation line
+  assert.deepEqual(await page.locator(".chat-head .oc-field .pp-l").allTextContents(), []);
   // The action row on the card's foot, 48 high; the text box focused with the 2px --select ring, not orange
   const bar = await box(page, ".composer-bar");
-  assert.equal(bar.y + bar.height, 888);
+  assert.equal(bar.y + bar.height, 900);
   assert.equal(bar.height, 48);
   const ring = await page.getByRole("textbox", { name: "Message to AI" }).evaluate((t) => getComputedStyle(t).boxShadow);
   assert.ok(ring.includes(await color(page, "--select")), ring);
@@ -96,13 +97,13 @@ test("running: Cancel stands where Send stood with no orange, Agent, Model and N
   await ask("please go slow");
   await page.locator(".msg-head .spinner").waitFor({ timeout: 8000 });
   assert.equal(await page.locator(".chat-head-row.sub .muted").textContent(), "Running");
-  for (const sel of [".agent-btn", ".model-field", ".new-chat"]) assert.equal(await page.locator(sel).isDisabled(), true, sel);
+  for (const sel of [".new-chat"]) assert.equal(await page.locator(sel).isDisabled(), true, sel);
   assert.equal(await page.getByRole("textbox", { name: "Message to AI" }).getAttribute("placeholder"), "Running… (Esc to cancel)");
   const spin = await page.locator(".msg-head .spinner").evaluate((e) => ({ d: getComputedStyle(e).animationDuration, n: getComputedStyle(e).animationIterationCount, w: e.offsetWidth }));
   assert.deepEqual(spin, { d: "0.8s", n: "infinite", w: 12 });
   assert.deepEqual(await orange(page), []);
   const cancel = page.locator(".composer-bar .oc-cancel");
-  assert.equal((await cancel.boundingBox()).x + (await cancel.boundingBox()).width, 1420, "Cancel's right edge where Send's was");
+  assert.equal((await cancel.boundingBox()).x + (await cancel.boundingBox()).width, 1432, "Cancel's right edge where Send's was");
   await cancel.click();
   await page.locator(".msg-head", { hasText: "Cancelled" }).waitFor({ timeout: 5000 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -139,23 +140,16 @@ test("not ready: the agent menu hangs from the field over the canvas, the notice
   assert.equal(await send.isDisabled(), true);
   assert.equal(await page.locator(".send-why").textContent().then((t) => t.trim()), "Sign in to Claude Code to send");
   assert.deepEqual(await orange(page), []);
-  // The menu renders on document.body, so the card's edge does not clip it; right edges flush, 4px under the field
-  await page.getByRole("button", { name: /^Agent: Claude Code — sign-in needed/ }).click();
+  // The agent menu, from the project menu: on document.body, over the canvas, its statuses; the checked agent has focus, Esc closes it
+  await openAgentMenu(page);
   const menu = page.getByRole("menu", { name: "Agent" });
   await menu.waitFor();
   await wait(300); // it appears with a 4px rise in 180ms
   assert.equal(await menu.evaluate((m) => m.parentElement === document.body), true);
-  const field = await box(page, ".agent-btn");
-  const m = await menu.boundingBox();
-  assert.equal(m.x + m.width, field.x + field.width);
-  assert.equal(m.y, field.y + field.height + 4);
-  assert.ok(m.x < (await box(page, ".oc-right")).x, "hangs over the canvas");
   assert.equal(await menu.locator(".agent-status.signin").textContent(), "sign-in needed");
-  // Keys follow it to the body: the checked agent has focus; Esc closes it and gives focus back to the field
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-checked")), "true");
   await page.keyboard.press("Escape");
   await menu.waitFor({ state: "detached" });
-  assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("agent-btn")), true);
   await page.unroute("**/api/agents");
   assert.deepEqual(env.errors, []);
 });
@@ -187,7 +181,7 @@ test("440 wide: the chat opens as a sheet tall enough for its head, a few lines 
   await page.setViewportSize({ width: 440, height: 700 });
   await page.goto(url);
   await page.waitForSelector(".board");
-  await page.getByRole("button", { name: "AI chat" }).click();
+  await openConversation(page);
   await page.getByRole("textbox", { name: "Message to AI" }).focus();
   await wait(400);
   const sheet = await box(page, ".oc-right.oc-sheet");
@@ -195,7 +189,7 @@ test("440 wide: the chat opens as a sheet tall enough for its head, a few lines 
   assert.equal(await page.locator(".oc-right").evaluate((c) => c.scrollTop), 0);
   const bar = await box(page, ".composer-bar");
   assert.equal(bar.y + bar.height, sheet.y + sheet.height, "the action row on the sheet's foot");
-  assert.ok((await box(page, ".chat-head")).y >= sheet.y + 48, "the head under the card's header");
+  assert.ok((await box(page, ".chat-head")).y >= sheet.y + 40, "the head under the card's header (40 at pane width)");
   await page.setViewportSize({ width: 1440, height: 900 });
   assert.deepEqual(env.errors, []);
 });

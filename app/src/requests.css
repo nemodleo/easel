@@ -5,7 +5,17 @@
 /* ---------- The setting card at the top of the AI tab ---------- */
 .req-panel .pp-scroll { gap: 0; }
 .req-mode, .req-list { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 8px 0 12px; }
-.req-list { margin: 0 -16px; padding: 8px 16px 12px; box-shadow: inset 0 1px 0 var(--line); }
+.req-list { margin: 0 calc(-1 * var(--card-pad, 16px)); padding: 8px var(--card-pad, 16px) 12px; box-shadow: inset 0 1px 0 var(--line); }
+/* Pane width: the requests first (no rule above them), the setting as one line at the foot that opens the setting card */
+.req-panel.is-compact .req-list { box-shadow: none; padding-top: 0; padding-bottom: 8px; }
+.req-mode-line { flex: none; display: flex; flex-direction: column; margin: 0 calc(-1 * var(--card-pad, 16px)); padding: 4px calc(var(--card-pad, 16px) - 8px); box-shadow: inset 0 1px 0 var(--line); }
+.req-line { height: 32px; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; font-weight: 400; text-align: left; }
+.req-line-k { flex: none; color: var(--muted); }
+.req-line-v { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.req-line .chev { flex: none; margin-left: auto; color: var(--muted); transition: transform var(--t-state); }
+.req-mode-line.is-open .req-line .chev { transform: rotate(180deg); }
+.req-dot.is-off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.req-mode.in-line { padding: 4px 8px 8px; }
 .req-h { margin: 0; min-height: 28px; display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text); }
 .req-h-side { margin-left: auto; font-weight: 400; color: var(--muted); }
 .req-note { margin: 0; font-size: 12px; line-height: 16px; color: var(--muted); overflow-wrap: anywhere; }
@@ -25,43 +35,31 @@
 .req-to { display: grid; grid-template-columns: 80px 1fr; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 .req-to select { height: 28px; border: 0; border-radius: 8px; background: var(--panel-2); padding: 0 8px; font-size: 13px; color: var(--text); }
 
-/* ---------- The line to say, with Copy ---------- */
-.req-say { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); }
-.req-say-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.req-say-line { flex: 1; min-width: 0; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
-.req-say-alt { font-size: 12px; line-height: 16px; color: var(--muted); }
-.req-say-alt code { font: 12px/16px var(--mono); color: var(--text); }
-.req-say .req-copy { flex: none; height: 28px; padding: 0 10px 0 8px; gap: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 12px; color: var(--text); }
-.req-say .req-copy svg { color: var(--muted); }
-.req-say.compact { padding: 8px 10px; }
+/* ---------- The line to say: once, at the top of a list, while a request waits ---------- */
+.req-say1 { flex: none; display: flex; align-items: center; gap: 4px; min-height: 28px; margin: 0; font-size: 13px; line-height: 20px; color: var(--muted); }
+.req-say1-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.req-say1-text strong { font-weight: 600; color: var(--text); }
+.req-say1-copy { flex: none; width: 28px; height: 28px; margin-right: -6px; border: 0; color: var(--muted); }
 
 /* ---------- A request inside its comment ---------- */
 .req-badge { flex: none; height: 16px; padding: 0 5px; border-radius: 4px; background: var(--accent-weak); color: var(--accent); font-size: 11px; line-height: 16px; font-weight: 600; white-space: nowrap; }
-.req-status { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
-.req-pill { align-self: flex-start; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px 0 6px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line-strong); font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.req-pill svg { flex: none; color: var(--muted); }
-.req-pill .spinner { flex: none; width: 12px; height: 12px; margin: 0 1px; color: var(--text); }
-.is-done > .req-pill { box-shadow: none; background: color-mix(in srgb, var(--ok) 12%, var(--panel)); color: var(--ok); }
-.is-done > .req-pill svg { color: var(--ok); }
-.is-failed > .req-pill { box-shadow: none; background: color-mix(in srgb, var(--warn) 10%, var(--panel)); color: var(--warn); }
-.is-failed > .req-pill svg { color: var(--warn); }
-.req-reason { margin: 0; font-size: 12px; line-height: 16px; color: var(--warn); overflow-wrap: anywhere; }
-.req-actions { margin-left: -8px; }
+.req-status { display: flex; flex-direction: column; gap: 4px; }
+.req-status:empty { display: none; }
+/* One quiet state line: no pill, no border, no icon */
+.req-state { font-size: 13px; line-height: 20px; color: var(--muted); overflow-wrap: anywhere; }
+.is-failed > .req-state { color: var(--warn); }
+.req-more { width: 28px; height: 28px; border: 0; color: var(--muted); }
+.req-actions { display: flex; align-items: center; gap: 4px; min-height: 28px; margin-left: -8px; }
+.req-reply .who { font-weight: 600; }
 .oc-cmt .oc-cmt-bar.req-actions > .btn.oc-plain:first-child { margin-left: 0; }
 .req-actions .btn.oc-plain, .req-done .btn.oc-plain { height: 28px; padding: 0 8px; border: 0; background: transparent; color: var(--muted); font-size: 12px; }
-.req-wait-say { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
 .req-done { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .req-chip { max-width: 100%; height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 12px; line-height: 16px; color: var(--text); }
-.req-chip svg { flex: none; color: var(--muted); }
+.req-chip svg { flex: none; }
 .req-chip-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.req-chip-file { font: 12px/16px var(--mono); color: var(--muted); white-space: nowrap; }
-.req-done .req-undo { gap: 4px; }
 .req-undone { height: 28px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; font-size: 12px; color: var(--muted); }
-.req-undone svg { color: var(--muted); }
-.req-done .req-undo-gone { flex-basis: 100%; }
 /* Clean view: the composer and the one-time card step away with the rest of the chrome, and come back with it */
 .oc-clean .req-composer { display: none; }
-.req-done .req-undo svg { color: var(--muted); }
 
 /* All / For AI */
 .req-filter { margin-left: auto; display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--panel-2); }
@@ -88,11 +86,25 @@
 
 /* ---------- On the canvas ---------- */
 /* The pin of a request: ink with an orange ring and an AI flag; while an agent works on it, the flag turns */
-.overlay .pin.req-pin { background: var(--pin-ink); color: #fff; box-shadow: 0 0 0 2px var(--accent), 0 1px 4px rgba(0, 0, 0, 0.3); }
-.req-flag { position: absolute; top: -9px; right: -14px; height: 16px; min-width: 20px; padding: 0 4px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--accent); color: var(--accent-text); font-size: 10px; line-height: 16px; font-weight: 700; }
+.pin-layer .pin.req-pin { background: var(--pin-ink); color: #fff; box-shadow: 0 0 0 2px var(--accent), 0 1px 4px rgba(0, 0, 0, 0.3); }
+/* The For AI flag hangs off the pin's lower right: a pin at a board's top edge keeps it off the label row and the play button */
+.req-flag { position: absolute; bottom: -7px; right: -16px; height: 16px; min-width: 20px; padding: 0 3px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--accent); color: var(--accent-text); font-size: 10px; line-height: 16px; font-weight: 700; }
 .req-flag .spinner { width: 10px; height: 10px; border-width: 1.5px; color: var(--accent-text); }
-.overlay .pin.req-pin.is-taken { box-shadow: 0 0 0 2px var(--line-strong), 0 1px 4px rgba(0, 0, 0, 0.3); }
+.pin-layer .pin.req-pin.is-taken { box-shadow: 0 0 0 2px var(--line-strong), 0 1px 4px rgba(0, 0, 0, 0.3); }
 .occ-tag.req-tag { box-shadow: inset 0 0 0 1px var(--line-strong); }
+/* On a narrow board label the tag keeps its icon and count and leaves out the words (still read by assistive tech); hover and selection
+   bring the words back, past the label's width if need be. The width is where the words would start to cut: 84 in Korean, 100 in English */
+.oc .board-label:has(.req-tag) { container: blabel / inline-size; }
+.req-tag-n { display: none; font-variant-numeric: tabular-nums; }
+.oc .board:is(:hover, .selected, .editing) .board-label .req-tag, .oc .board:is(:hover, .selected, .editing) .board-label .act-tags:has(.req-tag) { max-width: none; }
+@container blabel (max-width: 100px) {
+  :root:not([lang="ko"]) .oc .board:not(:hover, .selected, .editing) .req-tag .act-tag-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :root:not([lang="ko"]) .oc .board:not(:hover, .selected, .editing) .req-tag .req-tag-n { display: inline; }
+}
+@container blabel (max-width: 84px) {
+  :root[lang="ko"] .oc .board:not(:hover, .selected, .editing) .req-tag .act-tag-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :root[lang="ko"] .oc .board:not(:hover, .selected, .editing) .req-tag .req-tag-n { display: inline; }
+}
 /* The count on the AI button */
 .req-count { flex: none; min-width: 18px; height: 18px; margin-left: 2px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--panel); color: var(--text); font-size: 11px; line-height: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ask-ai.on .req-count { background: var(--text); color: var(--panel); }
@@ -102,7 +114,7 @@
 .req-composer { position: absolute; z-index: 22; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 10px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); line-height: 16px; }
 .req-comp-head { display: flex; align-items: center; gap: 8px; min-width: 0; height: 20px; font-size: 12px; }
 .req-comp-target { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text); }
-.req-comp-target svg { flex: none; color: var(--muted); }
+.req-comp-target svg { flex: none; }
 .req-comp-target span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .req-comp-title { flex: none; color: var(--muted); white-space: nowrap; }
 .req-composer textarea { display: block; width: 100%; height: 64px; resize: none; border: 0; border-radius: 8px; background: var(--panel-2); padding: 6px 8px; font-size: 13px; line-height: 20px; color: var(--text); }

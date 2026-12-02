@@ -85,6 +85,8 @@ export function Properties(props: {
   vars: Record<string, string>;
   /** Groups shown between Layout and More (CSS): the Checks */
   children?: ReactNode;
+  /** The element as a PNG (2×), downloaded */
+  onExport?: () => Promise<void>;
 }) {
   const s = props.selection;
   const attrNames = ATTRS[s.tag] ?? [];
@@ -140,6 +142,9 @@ export function Properties(props: {
               ))}
             </select>
           </Row>
+          <Row word={X.letterSpacing} css="letter-spacing">
+            <DesignInput key={"ls" + k} label={X.letterSpacing} value={designNumber(props.inline["letter-spacing"])} placeholder={s.styles["letter-spacing"] === "normal" ? "0" : designNumber(s.styles["letter-spacing"])} onCommit={(t) => props.onStyle("letter-spacing", emOf(t))} />
+          </Row>
           {fill.prop === "background" && (
             <>
               <Row word={D.color} css="color">
@@ -193,6 +198,71 @@ export function Properties(props: {
           </div>
         )}
       </section>
+      <section className="pp-group">
+        <h3 className="pp-group-h">{X.size}</h3>
+        {(["width", "height"] as const).map((axis) => (
+          <SizeRow key={axis + k} axis={axis} inline={props.inline[axis] ?? ""} computed={s.styles[axis] ?? ""} onStyle={props.onStyle} />
+        ))}
+        <Row word={X.position} css="position">
+          <select key={"ps" + k} aria-label={X.position} value={props.inline.position === "absolute" ? "absolute" : ""} onChange={(e) => props.onStyle("position", e.target.value)}>
+            <option value="">{X.flow}</option>
+            <option value="absolute">{X.absolute}</option>
+          </select>
+        </Row>
+      </section>
+      <section className="pp-group">
+        <h3 className="pp-group-h">{X.look}</h3>
+        <OpacityRow key={"op" + k} inline={props.inline.opacity ?? ""} computed={s.styles.opacity ?? "1"} onStyle={props.onStyle} />
+        <div className="pp-row" title="border-style">
+          <span className="pp-l">{X.border}</span>
+          <span className="pp-seg" role="radiogroup" aria-label={X.border}>
+            {(["none", "solid", "dashed", "dotted"] as const).map((b) => {
+              const cur = props.inline["border-style"] || (props.inline.border ?? "").split(/\s+/).find((w) => ["solid", "dashed", "dotted", "none"].includes(w)) || (s.styles["border-style"] && s.styles["border-width"] !== "0px" ? s.styles["border-style"] : "none");
+              return (
+                <button
+                  key={b}
+                  role="radio"
+                  aria-checked={cur === b}
+                  className={cur === b ? "on" : ""}
+                  onClick={() => {
+                    if (b === "none") return props.onStyle("border-style", props.inline.border ? "none" : "");
+                    // No width yet: a hairline in the current text colour, as one declaration
+                    if (!props.inline.border && (s.styles["border-width"] ?? "0px").startsWith("0")) props.onStyle("border", `1px ${b} currentColor`);
+                    else props.onStyle("border-style", b);
+                  }}
+                >
+                  {X.borderStyles[b]}
+                </button>
+              );
+            })}
+          </span>
+        </div>
+        <Row word={X.shadow} css="box-shadow">
+          <select key={"sh" + k} aria-label={X.shadow} value={shadowName(props.inline["box-shadow"] ?? "")} onChange={(e) => props.onStyle("box-shadow", SHADOWS[e.target.value] ?? "")}>
+            {Object.keys(SHADOWS).map((n) => (
+              <option key={n} value={n}>
+                {X.shadows[n]}
+              </option>
+            ))}
+            {shadowName(props.inline["box-shadow"] ?? "") === "custom" && <option value="custom" disabled>{X.shadows.custom}</option>}
+          </select>
+        </Row>
+      </section>
+      {s.tag === "a" && (
+        <section className="pp-group">
+          <h3 className="pp-group-h">{X.link}</h3>
+          <Row word={X.href} css="href">
+            <DesignInput key={"hr" + k} label={X.href} value={props.attrs.href ?? ""} placeholder="https://" onCommit={(t) => props.onAttr("href", t || null)} />
+          </Row>
+          <div className="pp-row" title="target">
+            <span className="pp-l">{X.newTab}</span>
+            <span className="pp-v">
+              <button type="button" role="switch" aria-checked={props.attrs.target === "_blank"} aria-label={X.newTab} className={`switch ${props.attrs.target === "_blank" ? "on" : ""}`} onClick={() => props.onAttr("target", props.attrs.target === "_blank" ? null : "_blank")} />
+            </span>
+          </div>
+        </section>
+      )}
+      {props.onExport && <ExportRow key={"ex" + k} onExport={props.onExport} />}
       {props.children}
       <Collapsible id="more-css" title={D.more}>
         <div className="more-css">
@@ -226,6 +296,84 @@ export function Properties(props: {
         </div>
       </Collapsible>
     </>
+  );
+}
+
+const X = strings.extra;
+
+/** Shadow presets (Appearance › Shadow); anything else typed under More (CSS) shows as Custom */
+const SHADOWS: Record<string, string> = {
+  none: "",
+  small: "0 1px 2px rgba(0, 0, 0, 0.12)",
+  medium: "0 4px 12px rgba(0, 0, 0, 0.16)",
+  large: "0 12px 32px rgba(0, 0, 0, 0.2)",
+};
+const shadowName = (v: string) => (Object.entries(SHADOWS).find(([, css]) => css.replace(/\s+/g, "") === v.replace(/\s+/g, ""))?.[0] ?? (v ? "custom" : "none"));
+
+/** A typed number is em (letter spacing); anything with its own unit, or empty, as is */
+const emOf = (t: string) => (/^-?\d*(?:\.\d+)?$/.test(t.trim()) && t.trim() ? `${Number(t)}em` : t.trim());
+
+/** Width or height: the number and how it is set: Fixed (px), Hug (fit-content) or Fill (100%) */
+function SizeRow(p: { axis: "width" | "height"; inline: string; computed: string; onStyle: (prop: string, value: string) => void }) {
+  const mode = p.inline === "fit-content" || p.inline === "auto" ? "hug" : p.inline === "100%" ? "fill" : p.inline ? "fixed" : "hug";
+  const word = p.axis === "width" ? X.width : X.height;
+  const px = Math.round(parseFloat(p.computed) || 0);
+  return (
+    <div className="pp-row" title={p.axis}>
+      <span className="pp-l">{word}</span>
+      <span className="pp-two">
+        <DesignInput label={word} value={mode === "fixed" ? designNumber(p.inline) : ""} placeholder={String(px)} onCommit={(t) => p.onStyle(p.axis, pxOf(t))} />
+        <select
+          aria-label={X.mode(word)}
+          value={mode}
+          onChange={(e) => p.onStyle(p.axis, e.target.value === "hug" ? (p.inline ? "fit-content" : "") : e.target.value === "fill" ? "100%" : `${px}px`)}
+        >
+          <option value="fixed">{X.fixed}</option>
+          <option value="hug">{X.hug}</option>
+          <option value="fill">{X.fill}</option>
+        </select>
+      </span>
+    </div>
+  );
+}
+
+/** Opacity in percent: the field and a slider; 100 removes the declaration */
+function OpacityRow(p: { inline: string; computed: string; onStyle: (prop: string, value: string) => void }) {
+  const cur = Math.round(Number(p.inline || p.computed || 1) * 100);
+  const [v, setV] = useState(cur);
+  useEffect(() => setV(cur), [cur]);
+  const commit = (n: number) => {
+    const c = Math.max(0, Math.min(100, Math.round(n)));
+    if (c !== cur) p.onStyle("opacity", c === 100 ? "" : String(c / 100));
+  };
+  return (
+    <div className="pp-row" title="opacity">
+      <span className="pp-l">{X.opacity}</span>
+      <span className="pp-v op-row">
+        <span className="num">
+          <input type="number" min={0} max={100} value={v} aria-label={X.opacity} onChange={(e) => setV(Number(e.target.value))} onBlur={() => commit(v)} onKeyDown={(e) => e.key === "Enter" && commit(v)} />
+          <span>%</span>
+        </span>
+        <input type="range" min={0} max={100} value={v} aria-label={`${X.opacity} (slider)`} onChange={(e) => setV(Number(e.target.value))} onPointerUp={() => commit(v)} onKeyUp={() => commit(v)} />
+      </span>
+    </div>
+  );
+}
+
+/** The element as a PNG at 2×, downloaded */
+function ExportRow(p: { onExport: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <section className="pp-group" aria-label={X.export}>
+      <div className="pp-row">
+        <span className="pp-l">{X.export}</span>
+        <span className="pp-btns">
+          <button className="btn" disabled={busy} onClick={() => { setBusy(true); void p.onExport().finally(() => setBusy(false)); }}>
+            {busy ? X.exporting : X.exportPng}
+          </button>
+        </span>
+      </div>
+    </section>
   );
 }
 

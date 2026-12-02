@@ -160,6 +160,33 @@ export function applyEdit(html, req) {
     }
     return setAttrRaw(html, node, "style", next);
   }
+  if (op === "setStyleText") {
+    // The Code tab (2026-12-01): the element's whole inline style, as typed. Only the style attribute's range changes, its quotes kept;
+    // an empty text removes the attribute
+    const { node } = target(html, path, hash);
+    const next = String(req.text ?? "")
+      .split(/;|\n/)
+      .map((d) => d.trim())
+      .filter(Boolean)
+      .join(";");
+    const cur = node.attrs?.find((a) => a.name === "style")?.value ?? "";
+    if (next === cur.trim().replace(/;$/, "")) return html;
+    const loc = node.sourceCodeLocation?.attrs?.style;
+    if (loc) {
+      const raw = html.slice(loc.startOffset, loc.endOffset);
+      const m = raw.match(/^(style\s*=\s*)(["']?)([\s\S]*?)\2$/i);
+      if (!m) throw new EditError(422, "Could not read the style attribute");
+      const q = m[2] || '"';
+      if (!next) {
+        let s = loc.startOffset;
+        while (s > 0 && /\s/.test(html[s - 1])) s--;
+        return splice(html, s, loc.endOffset, "");
+      }
+      const val = q === '"' ? next.replace(/"/g, "&quot;") : next.replace(/'/g, "&#39;");
+      return splice(html, loc.startOffset, loc.endOffset, `${m[1]}${q}${val}${q}`);
+    }
+    return next ? setAttrRaw(html, node, "style", next) : html;
+  }
   if (op === "setAttr") {
     const { node } = target(html, path, hash);
     if (!/^[a-zA-Z_:][-a-zA-Z0-9_:.]*$/.test(String(req.name ?? ""))) throw new EditError(400, "Invalid attribute name");

@@ -33,7 +33,7 @@
   /* Calmer canvas (2026-11-29): the ring and the far shadow a step lighter, so the cards sit on the work instead of lifting off it */
   --float: 0 0 0 1px rgba(17, 17, 17, 0.05), 0 1px 3px rgba(17, 17, 17, 0.04), 0 10px 28px -12px rgba(17, 17, 17, 0.15);
   --frame-rest: 0 0 0 1px rgba(17, 17, 17, 0.05), 0 8px 24px -12px rgba(17, 17, 17, 0.16);
-  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c5c58' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2 14 14' fill='none' stroke='%23111111' stroke-width='1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M5.5 7L9 10.5L12.5 7'/%3E%3C/svg%3E");
   --sw-ring: rgba(17, 17, 17, 0.14);
   --box-ring: var(--line-strong);
   --map-view: rgba(17, 17, 17, 0.56);
@@ -64,7 +64,7 @@
   --shadow-2: 0 8px 28px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
   --float: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 3px rgba(0, 0, 0, 0.28), 0 12px 32px -12px rgba(0, 0, 0, 0.56);
   --frame-rest: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 8px 24px -12px rgba(0, 0, 0, 0.64);
-  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9a9a3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2 14 14' fill='none' stroke='%23f3f3f0' stroke-width='1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M5.5 7L9 10.5L12.5 7'/%3E%3C/svg%3E");
   --sw-ring: rgba(255, 255, 255, 0.24); --box-ring: #8f8f88; --map-view: rgba(243, 243, 240, 0.6); --map-board: rgba(243, 243, 240, 0.22);
   --oc-bubble: var(--hover); /* --panel-2 is too close to the dark card */
   color-scheme: dark;
@@ -218,6 +218,15 @@ button.link:hover:not(:disabled) { background: none; text-decoration: underline;
 
 /* Edit overlay */
 .overlay { position: absolute; inset: 0; pointer-events: none; }
+/* Comment pins sit above the frame, its clip, the label row and the selection outline: a pin at an edge or corner is never cut */
+.pin-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.pin-layer .pins { display: contents; }
+/* An editor pin is a button: live with the select tool, otherwise it lets the gesture through (drawing tools, hand, Play, clean view) */
+.oc .pin-layer .pins button.pin { pointer-events: none; cursor: pointer; min-width: 0; height: 24px; padding: 0; border: 0; justify-content: center; font: inherit; font-size: 12px; font-weight: 600; }
+.oc .pin-layer .pins.live button.pin { pointer-events: auto; }
+.oc .pin-layer button.pin:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+.oc .pin-layer .pins.live button.pin:hover { outline: 2px solid color-mix(in srgb, var(--select) 55%, transparent); outline-offset: 1px; }
+.oc .pin-layer .pins button.pin.on { background: var(--select); color: var(--select-text); }
 .box { position: absolute; pointer-events: none; }
 /* Hover and selection: the selection colour, edge on (no offset), the same width on screen at any zoom; a change by someone else is drawn apart from these (author colour, set off from the element) */
 .box.hover { outline: var(--px, 1px) solid var(--select); background: color-mix(in srgb, var(--select) 6%, transparent); }
@@ -263,7 +272,7 @@ button.danger { color: var(--warn); }
 /* Compare: before (the pre-run copy) and after, side by side, on the shared dialog; the board tabs read as the card's tabs (grey = where you are) */
 .dialog.cmp { width: min(1100px, calc(100vw - 32px)); height: min(760px, calc(100vh - 32px)); padding: 16px; }
 .cmp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cmp-head .icon-btn { width: 28px; height: 28px; border: 0; border-radius: 8px; color: var(--muted); }
+.cmp-head .icon-btn { width: 28px; height: 28px; border: 0; border-radius: 8px; color: var(--text); }
 .dialog.cmp .chips { display: flex; flex-wrap: wrap; gap: 2px; }
 .cmp-tab { height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 12px; line-height: 16px; }
 .cmp-tab.on, .cmp-tab.on:hover:not(:disabled) { background: var(--pressed); color: var(--text); font-weight: 600; }
@@ -443,6 +452,16 @@ button.danger { color: var(--warn); }
 /* ---------------------------------------------------------------- 2 · Cards: one elevation, no borders */
 /* Chrome text sits on whole-pixel line boxes (16px), so a line's top is never on a half pixel */
 .oc-card, .oc-dock, .oc .etb, .oc .canvas-hint, .menu { line-height: 16px; }
+/* Density, in two parts. Bars (what stays on the first screen: the cards' headers, the dock, the context line, the zoom row) are a
+   step more compact at pane width (1200 or less, .oc-pane): 40 tall, the dock's buttons 32 and 4 apart, the context line 32. Panels
+   (what opens on demand: the inspector's body, the left card's list) keep the roomy sizes everywhere: rows 32, padding 16. Text
+   keeps its sizes, every target stays 28 or more. App.tsx places the cards and the context line from the same numbers */
+.oc {
+  --rest-h: 48px; --bar-h: 48px; --dock-h: 48px; --dock-btn: 36px; --dock-pad: 6px; --dock-gap: 2px; --ctx-h: 36px; --ctx-bottom: 68px;
+  --card-pad: 16px; --group-pad: 8px; --row-h: 32px; --foot-h: 48px;
+}
+.oc.oc-pane { --bar-h: 40px; --rest-h: 32px; --dock-h: 36px; --dock-btn: 28px; --dock-pad: 4px; --dock-gap: 4px; --ctx-h: 32px; --ctx-bottom: 56px; }
+.oc.oc-pane.oc-n { --ctx-bottom: 52px; }
 .oc-card { position: absolute; z-index: 20; display: flex; flex-direction: column; background: var(--panel); border-radius: 12px; box-shadow: var(--float); overflow: hidden; }
 /* Card parts: a 28px icon button, text tabs (28 in a 36 row), section heads */
 .oc-ib { width: 28px; height: 28px; border-radius: 8px; color: var(--muted); }
@@ -459,17 +478,17 @@ button.danger { color: var(--warn); }
 /* ---------------------------------------------------------------- 4 · Left card: project, pages and boards */
 .oc-left { left: 12px; top: 12px; width: 240px; padding-bottom: 8px; }
 .oc-left.is-collapsed { padding-bottom: 0; }
-.oc-head { flex: none; display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 8px; }
+.oc-head { flex: none; display: flex; align-items: center; gap: 4px; height: var(--bar-h); padding: 0 8px; }
 .oc-project { flex: 1; min-width: 0; height: 28px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left; }
 .oc-project .app-title { min-width: 0; font-size: 13px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.oc-project svg { flex: none; color: var(--muted); }
+.oc-project svg { flex: none; }
 /* The page switcher (2026-11-29): the current page after the project, in the same 28px quiet button, so the page shows and changes
    with the card at rest. The project gives way first; the page keeps up to 128px, a longer name ends in … with the whole name as
    its tooltip. In a narrow window the resting card stops 8px short of the resting inspector (App.tsx leftRoom) */
 .oc-head:has(.oc-page) .oc-project { flex: 0 1 auto; min-width: 40px; }
 .oc-page { flex: 0 0 auto; min-width: 0; max-width: 128px; height: 28px; display: inline-flex; align-items: center; gap: 4px; margin-right: auto; padding: 0 6px 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 400; }
 .oc-page .oc-page-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.oc-page svg { flex: none; color: var(--muted); }
+.oc-page svg { flex: none; }
 .oc-page:hover { color: var(--text); }
 .oc-head:has(.oc-page) .oc-ib { flex: none; }
 .oc-head:has(.oc-page) .oc-vtitle { flex: 0 1 auto; } /* the viewer's title, then its page */
@@ -490,7 +509,7 @@ button.danger { color: var(--warn); }
 .oc-search input::placeholder { color: var(--muted); }
 .oc-list { list-style: none; margin: 0; padding: 0 8px; display: flex; flex-direction: column; }
 .oc-list .oc-list { padding: 0; }
-.oc-row { width: 100%; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left; }
+.oc-row { width: 100%; display: flex; align-items: center; gap: 8px; height: var(--row-h); padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left; }
 .oc-row .row-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .oc-row .row-file { flex: 0 0 auto; max-width: 60%; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px var(--mono); color: var(--muted); }
 .oc-row .occ-dot { margin-left: -2px; }
@@ -517,38 +536,54 @@ button.danger { color: var(--warn); }
 
 /* ---------------------------------------------------------------- Navigation card: minimap over zoom */
 /* The map fits all boards inside an 8px inset; the view outline is drawn from the window, so it may cross the inset but never the map */
-.oc-nav { left: 12px; bottom: 12px; width: 240px; height: 160px; }
+.oc-nav { left: 12px; bottom: 12px; width: 240px; height: auto; }
 .oc-nav.is-collapsed { height: auto; }
 .oc-nav.is-collapsed .oc-zoom { box-shadow: none; }
-/* Narrow windows: the map alone, 8px under the left card (top set from the card's foot, App.tsx mapTop). Wide windows whose dock reaches
-   the left column lift the card above the context line (App.tsx navLift); neither ever covers another card */
-.oc-n .oc-nav-n { left: 8px; top: 64px; bottom: auto; height: auto; }
-.oc-map { flex: none; height: 112px; background: var(--panel-2); cursor: pointer; overflow: hidden; }
+/* Wide windows whose dock reaches the left column lift the card above the context line (App.tsx navLift); it never covers another card */
+/* Pane width: a compact strip at the bottom left (App.tsx paneMap): the map 144 × 80 over the 32 px zoom row, no title, no padding */
+/* The zoom controls lie over the map's foot, one surface with no row or divider of their own; the map keeps that strip free of boards.
+   They are quiet at rest and at full strength while the pointer or focus is on the card; the gaps between them pass the pointer on */
+.oc-zoom.is-over { position: absolute; left: 0; right: 0; bottom: 0; height: 32px; padding: 0 4px; background: transparent; box-shadow: none; pointer-events: none; }
+.oc-zoom.is-over > * { pointer-events: auto; }
+.oc-zoom.is-over :is(.icon-btn, .zoom) { color: var(--muted); transition: color var(--t-state); }
+.oc-nav:is(:hover, :focus-within) .oc-zoom.is-over :is(.icon-btn, .zoom) { color: var(--text); }
+.oc-map { flex: none; background: var(--panel-2); cursor: pointer; overflow: hidden; }
 .oc-map svg { display: block; }
 .oc-map .mm-board { fill: var(--map-board); }
 .oc-map .mm-sel { fill: var(--select); }
 .oc-map .mm-view { fill: none; stroke: var(--map-view); stroke-width: 1; }
-.oc-zoom { flex: none; display: flex; align-items: center; height: 48px; padding: 0 8px; box-shadow: inset 0 1px 0 var(--line); }
+.oc-zoom { flex: none; display: flex; align-items: center; height: var(--rest-h); padding: 0 8px; box-shadow: inset 0 1px 0 var(--line); }
 .oc-zoom .zoom, .menu-zoom .zoom { width: 44px; min-width: 0; height: 28px; padding: 0; justify-content: center; border: 0; border-radius: 8px; background: transparent; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
 .oc-zoom .oc-fit { margin-left: auto; }
 
 /* ---------------------------------------------------------------- 5 · Inspector card */
 /* Decision b: at rest only its header (Share, Ask AI, View never move); it grows in height only, 180ms, the boards stay put */
 .oc-right { right: 12px; top: 12px; width: 288px; height: calc(100% - 24px); transition: height var(--t-in) var(--ease-appear); }
-.oc-right.is-rest { height: 48px; }
-.oc-rhead { flex: none; display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 6px 0 8px; } /* 6 at the right: View's dots end 16px in */
+.oc-right.is-rest { height: var(--bar-h); }
+.oc-rhead { flex: none; display: flex; align-items: center; gap: 4px; height: var(--bar-h); padding: 0 6px 0 8px; } /* 6 at the right: View's dots end 16px in */
 .oc-rhead .share-btn { height: 32px; padding: 0 10px 0 8px; gap: 6px; border: 0; border-radius: 16px; background: transparent; font-weight: 600; }
-.oc-rhead .share-btn svg { color: var(--muted); }
+.oc-rhead .share-btn svg { }
 /* Hugs icon + label with equal sides in every language (English "Ask AI" comes to 84 wide); the label is the same pressed or not, so the header never shifts */
-.oc-rhead .ask-ai { margin-left: auto; height: 32px; padding: 0 11px; justify-content: center; }
+.oc-rhead .ask-ai { margin-left: auto; height: 32px; padding: 0 12px; gap: 6px; justify-content: center; }
 .oc-rhead .icon-btn { width: 32px; height: 32px; border-radius: 16px; color: var(--text); }
 .oc-rhead .icon-btn.on { background: var(--pressed); color: var(--text); }
 .oc-right .chat-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .oc-right .chat-wrap[hidden] { display: none; }
+/* Pane width: the open card is as tall as what it shows, up to the window (App.tsx fitMax), and opens and closes at once */
+.oc .oc-right.is-fit { height: auto; }
+.oc-right.is-fit > .pp, .oc-right.is-fit .pp-scroll { flex: 0 1 auto; }
+.oc-pane .oc-right { transition: none; }
+/* Pane width: a comment's text opens its thread alone */
+.oc-cmt .c-open { display: block; width: 100%; height: auto; min-height: 20px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.oc-cmt .c-open:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 2px; }
+.oc-right .is-thread .oc-cmt { box-shadow: none; }
+.oc-right .is-thread .pp-group-h { gap: 8px; }
+.oc-right .is-thread .c-file { min-width: 0; font: 400 12px/16px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-right .is-thread .c-all { flex: none; margin: 0 -8px 0 auto; height: 28px; padding: 0 8px; }
 
 /* Inspector body: what is selected, groups of rows, the action footer pinned to the card's foot */
 .oc-right .pp { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.oc-right .pp-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 8px; display: flex; flex-direction: column; }
+.oc-right .pp-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px var(--card-pad) 8px; display: flex; flex-direction: column; }
 .oc-right .pp-head { flex: none; display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; }
 .oc-right .pp-file { align-self: flex-start; max-width: 100%; height: auto; padding: 0; border: 0; border-radius: 4px; background: none; font: 12px/16px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oc-right button.pp-file:hover:not(:disabled) { background: none; color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
@@ -563,7 +598,7 @@ button.danger { color: var(--warn); }
 .oc-right .pp-note.shot, .oc-right .pp-note.warn { white-space: normal; overflow-wrap: anywhere; }
 .oc-right .pp-row:has(.pp-note) { min-height: 20px; }
 /* Groups: a full-width hairline between them (drawn inside), 8px above and below the rows */
-.oc-right .pp-group, .oc-right .board-opts { flex: none; display: flex; flex-direction: column; gap: 4px; margin: 0 -16px; padding: 8px 16px; box-shadow: inset 0 1px 0 var(--line); }
+.oc-right .pp-group, .oc-right .board-opts { flex: none; display: flex; flex-direction: column; gap: 4px; margin: 0 calc(-1 * var(--card-pad)); padding: var(--group-pad) var(--card-pad); box-shadow: inset 0 1px 0 var(--line); }
 .oc-right .pp-group-h { margin: 0; height: 28px; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text); }
 .oc-right .board-opts .sec-head { height: 28px; padding: 0; font-size: 12px; font-weight: 600; color: var(--text); }
 /* Rows: label and value on one 28px line, the 12px label nudged to the 13px value's baseline */
@@ -580,7 +615,7 @@ button.danger { color: var(--warn); }
 .oc-right .fillv .muted { margin-left: auto; font: 12px var(--mono); }
 .oc-right .pp-group .fill-picker { padding: 8px; border-radius: 8px; background: var(--panel-2); }
 .oc-right .align-set { display: flex; gap: 0; width: max-content; border-radius: 8px; background: var(--panel-2); }
-.oc-right .align-set .icon-btn { width: 28px; height: 28px; border: 0; border-radius: 8px; color: var(--muted); }
+.oc-right .align-set .icon-btn { width: 28px; height: 28px; border: 0; border-radius: 8px; color: var(--text); }
 .oc-right .btn { height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--panel-2); font-size: 13px; white-space: nowrap; }
 .oc-right .pp-btns { display: flex; gap: 4px; min-width: 0; }
 .oc-right .pp-btns .btn { flex: 1; min-width: 0; padding: 0 6px; font-size: 12px; justify-content: center; } /* 12: two labels in a 168px column */
@@ -594,7 +629,6 @@ button.danger { color: var(--warn); }
 .oc-right .check input { position: absolute; left: 0; width: 16px; height: 16px; margin: 0; opacity: 0; }
 .check i { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 4px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--box-ring); color: var(--select-text); }
 .check i.on { background: var(--select); box-shadow: none; }
-.check i svg { stroke-width: 2.6; }
 .check:hover i:not(.on) { background: var(--hover); }
 .check input:focus-visible + i { outline: 2px solid var(--select); outline-offset: 1px; }
 /* Folds: a row of a group (Token check, Accessibility) or a group's own head (Layout guides, More (CSS)) */
@@ -633,14 +667,18 @@ button.danger { color: var(--warn); }
 .oc-cmt .comments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .oc-cmt .oc-cmt-item { display: flex; flex-direction: column; gap: 2px; padding: 4px 0; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
 .oc-cmt .oc-cmt-item.resolved { opacity: 0.55; }
+/* The comment opened from its pin */
+.oc-cmt .oc-cmt-item.on { margin: 0 -8px; padding: 4px 8px; border-radius: 8px; background: color-mix(in srgb, var(--select) 9%, transparent); box-shadow: inset 2px 0 0 var(--select); }
 .oc-cmt .c-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.oc-cmt .who { font-size: 12px; line-height: 16px; font-weight: 600; }
+.oc-cmt .who { flex: none; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+.oc-cmt .c-head .when { flex: none; white-space: nowrap; }
+.oc-cmt .c-head .c-path { flex: 0 1 auto; }
 .oc-cmt .when { font-size: 12px; line-height: 16px; color: var(--muted); }
-.oc-cmt .c-path { height: 20px; padding: 0 4px; font: 12px var(--mono); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.oc-cmt .c-path { height: 20px; padding: 0 4px; font-size: 12px; font-weight: 400; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .oc-cmt .replies { list-style: none; margin: 4px 0 0; padding: 0 0 0 12px; box-shadow: inset 2px 0 0 var(--line); display: flex; flex-direction: column; gap: 8px; }
 .oc-cmt .reply-box { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
 /* Actions: pinned to the card's foot on the bottom band, plain text, one hairline above. Delete's stroke ends 16px in, in --warn */
-.oc-right .pp-actions { flex: none; display: flex; align-items: center; gap: 0; height: 48px; padding: 0 7px 0 8px; box-shadow: inset 0 1px 0 var(--line); }
+.oc-right .pp-actions { flex: none; display: flex; align-items: center; gap: 0; height: var(--foot-h); padding: 0 7px 0 8px; box-shadow: inset 0 1px 0 var(--line); }
 .oc-right .pp-actions .btn { height: 32px; padding: 0 8px; border: 0; background: transparent; font-size: 13px; }
 .oc-right .pp-actions .icon-btn { width: 32px; height: 32px; border: 0; color: var(--text); }
 .oc-right .pp-actions .pp-del { margin-left: auto; color: var(--warn); }
@@ -663,7 +701,7 @@ button.danger { color: var(--warn); }
 .oc-right .chat-wrap, .oc-right .chat { overflow: clip; }
 .oc-right .chat { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 /* 1 · Head */
-.oc-right .chat-head { flex: none; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 4px 16px 8px; }
+.oc-right .chat-head { flex: none; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 4px var(--card-pad) 8px; }
 .oc-right .chat-head.is-scrolled { box-shadow: inset 0 -1px 0 var(--line); }
 .oc-right .chat-head-row { display: flex; align-items: center; gap: 8px; min-width: 0; height: 28px; }
 .oc-right .chat-head-row.oc-field { display: grid; grid-template-columns: 80px minmax(0, 1fr); column-gap: 8px; }
@@ -671,13 +709,13 @@ button.danger { color: var(--warn); }
 .oc-right .agent-pick { min-width: 0; }
 .oc-right .agent-btn { width: 100%; height: 28px; gap: 8px; padding: 0 7px 0 8px; border: 0; border-radius: 8px; background: var(--panel-2); color: var(--text); font-size: 13px; font-weight: 400; }
 .oc-right .agent-btn .agent-name { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.oc-right .agent-btn svg { flex: none; color: var(--muted); }
+.oc-right .agent-btn svg { flex: none; }
 .oc-right .agent-btn.is-open, .oc-right .agent-btn.is-open:hover:not(:disabled) { background: var(--pressed); }
 .oc-right .model-field { display: block; width: 100%; min-width: 0; height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--panel-2); color: var(--text); font-size: 13px; line-height: 28px; }
 .oc-right .model-field::placeholder { color: var(--muted); opacity: 1; }
 .oc-right .model-field.custom-cmd { font: 12px/28px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .oc-right .chat-head .new-chat { width: auto; height: 28px; margin-right: -8px; padding: 0 8px; gap: 4px; border: 0; border-radius: 8px; color: var(--text); font-size: 13px; white-space: nowrap; }
-.oc-right .chat-head .new-chat svg { color: var(--muted); }
+.oc-right .chat-head .new-chat svg { }
 /* 2 · The thread: it starts 12px under the head; spare room falls between the last message and the composer */
 .oc-right .chat-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 12px 16px 16px; }
 .oc-right .msg { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -711,19 +749,19 @@ button.danger { color: var(--warn); }
 /* Hugs icon + label with equal sides; the label keeps room for Copied, so it does not change size when it swaps */
 .oc-right :is(.md .codeblock, .ai-details) .copy { position: absolute; top: 4px; right: 4px; height: 24px; padding: 0 8px; gap: 4px; justify-content: center; border: 0; border-radius: 6px; background: var(--panel); color: var(--text); font-size: 12px; font-weight: 400; }
 .oc-right :is(.md .codeblock, .ai-details) .copy::before { content: ""; position: absolute; inset: -2px 0; }
-.oc-right :is(.md .codeblock, .ai-details) .copy svg { color: var(--muted); }
+.oc-right :is(.md .codeblock, .ai-details) .copy svg { }
 .oc-right .ai-plain { margin: 0; max-height: 320px; overflow: auto; padding: 8px; border-radius: 8px; background: var(--panel-2); font: 12px/16px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .oc-right .ai-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 16px; }
 .oc-right .btn.oc-variants { align-self: flex-start; gap: 6px; }
 .oc-right .restart { flex: none; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; line-height: 16px; }
 .oc-right .restart::before, .oc-right .restart::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .oc-right :is(.run-result, .ai-fail, .remedy, .msg) .btn { gap: 6px; }
-.oc-right :is(.run-result, .ai-fail, .remedy, .msg) .btn svg { color: var(--muted); }
+.oc-right :is(.run-result, .ai-fail, .remedy, .msg) .btn svg { }
 /* The run result: a plain block under the composer's inset hairline, not a second bubble */
 .oc-right .run-result { display: flex; flex-direction: column; gap: 8px; margin: 4px -16px 0; padding: 12px 16px 0; box-shadow: inset 0 1px 0 var(--line); }
 .oc-rr-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 24px; }
 .oc-right .run-result .rr-line { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12px; font-weight: 600; line-height: 16px; }
-.oc-right .run-result .rr-line svg { color: var(--muted); }
+.oc-right .run-result .rr-line svg { }
 .oc-right .run-result.undone .rr-line { color: var(--muted); }
 .oc-right .run-result .btn-row { flex-wrap: wrap; gap: 4px; }
 .oc-right .run-result .btn { padding: 0 10px 0 8px; }
@@ -734,10 +772,10 @@ button.danger { color: var(--warn); }
 .oc-right .chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .oc-right .chip { position: relative; display: inline-flex; align-items: center; max-width: 100%; height: 24px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--text); font-size: 12px; line-height: 16px; }
 .oc-right :is(.msg, .run-result) .chip { gap: 4px; padding: 0 8px; white-space: nowrap; }
-.oc-right :is(.msg, .run-result) .chip svg { flex: none; color: var(--muted); }
+.oc-right :is(.msg, .run-result) .chip svg { flex: none; }
 .oc-right .chip.off { opacity: 0.55; text-decoration: line-through; }
 .oc-right .chip-main { position: relative; width: 100%; height: 24px; min-width: 0; justify-content: flex-start; padding: 0 8px; gap: 4px; border: 0; border-radius: 12px; background: transparent; color: var(--text); font-size: 12px; line-height: 16px; }
-.oc-right .chip-main svg { flex: none; color: var(--muted); }
+.oc-right .chip-main svg { flex: none; }
 .oc-right .chip-main span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
 .oc-right .chip-main:disabled { opacity: 1; cursor: default; }
 .oc-right .chip-x { position: relative; width: 24px; height: 24px; margin-left: -8px; padding: 0; justify-content: center; border: 0; border-radius: 12px; background: transparent; color: var(--muted); }
@@ -755,7 +793,7 @@ button.danger { color: var(--warn); }
 .oc-right .oc-err { display: flex; align-items: flex-start; gap: 4px; margin: 0; padding: 0 8px; color: var(--text); font-size: 12px; line-height: 16px; white-space: normal; }
 .oc-right .oc-err svg { flex: none; color: var(--warn); }
 .oc-right .composer-bar { flex: none; display: flex; align-items: center; gap: 4px; height: 48px; }
-.oc-right .composer-bar .icon-btn { width: 28px; height: 28px; border: 0; border-radius: 8px; color: var(--muted); }
+.oc-right .composer-bar .icon-btn { width: 28px; height: 28px; border: 0; border-radius: 8px; color: var(--text); }
 .oc-right .composer-bar .variants { display: flex; }
 .oc-right .composer-bar .variants select { appearance: none; -webkit-appearance: none; height: 28px; padding: 0 28px 0 8px; border: 0; border-radius: 8px; background: var(--panel-2) var(--chev) no-repeat right 7px center / 14px 14px; color: var(--text); font-size: 13px; }
 .oc-right .composer-bar .variants select:hover:not(:disabled) { background-color: var(--hover); }
@@ -764,7 +802,7 @@ button.danger { color: var(--warn); }
 .oc-right .composer-bar button.primary:disabled { opacity: 1; background: var(--panel-2); color: var(--muted); }
 /* Hugs icon + label with equal sides in every language (English "Cancel" comes to about 84 wide) */
 .oc-right .composer-bar .oc-cancel { height: 32px; padding: 0 11px; gap: 6px; justify-content: center; border-radius: 16px; background: var(--panel-2); color: var(--text); font-weight: 400; }
-.oc-right .composer-bar .oc-cancel svg { color: var(--muted); }
+.oc-right .composer-bar .oc-cancel svg { }
 /* Before the first message: what the chat sends, and four starting points */
 .oc-right .chat-empty { display: flex; flex-direction: column; gap: 12px; }
 .oc-right .chat-empty p { margin: 0; color: var(--muted); font-size: 13px; line-height: 20px; }
@@ -824,7 +862,7 @@ button.danger { color: var(--warn); }
 .oc-right .remedy .btn { padding: 0 10px 0 8px; }
 /* Why Send does not respond: right over Send, its end on Send's right edge; the icon --muted (the notice already says what failed) */
 .oc-right .send-why { display: flex; align-items: center; justify-content: flex-end; gap: 4px; height: 16px; margin: 0 0 -8px; color: var(--text); font-size: 12px; line-height: 16px; }
-.oc-right .send-why svg { flex: none; color: var(--muted); }
+.oc-right .send-why svg { flex: none; }
 /* Run failed: the sentence in --text (Failed and its icon are in the head), Retry and Switch quiet, Details opens in place */
 .oc-right .ai-error { display: flex; align-items: flex-start; gap: 4px; color: var(--text); font-size: 12px; line-height: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .oc-right .ai-error svg { flex: none; margin-top: 1px; color: var(--warn); }
@@ -837,7 +875,7 @@ button.danger { color: var(--warn); }
 .oc-right .ai-details summary { display: flex; align-items: center; gap: 4px; width: max-content; height: 28px; margin-left: -8px; padding: 0 8px 0 6px; border-radius: 8px; list-style: none; cursor: pointer; color: var(--text); font-size: 13px; }
 .oc-right .ai-details summary::-webkit-details-marker { display: none; }
 .oc-right .ai-details summary:hover { background: var(--hover); }
-.oc-right .ai-details summary svg { color: var(--muted); transition: transform var(--t-state); }
+.oc-right .ai-details summary svg { transition: transform var(--t-state); }
 .oc-right .ai-details:not([open]) summary svg { transform: rotate(-90deg); }
 .oc-right .ai-details-bar { height: 0; margin-top: -4px; } /* Copy sits on the summary's row, at its right end */
 .oc-right .ai-details .copy { top: 2px; right: 0; }
@@ -866,7 +904,7 @@ button.danger { color: var(--warn); }
 /* 1 · First run */
 .oc .canvas-hint.oc-first { gap: 8px; padding: 0 16px; color: var(--text); }
 .oc-first .oc-fr { display: inline-flex; align-items: center; gap: 8px; }
-.oc-first svg { flex: none; color: var(--muted); }
+.oc-first svg { flex: none; }
 .oc-first .oc-fr-sep { flex: none; width: 1px; height: 16px; margin: 0 8px; background: var(--line); }
 .oc-first kbd { padding: 0; border: 0; background: none; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text); }
 .oc .canvas-hint.oc-first.is-stacked { flex-direction: column; align-items: flex-start; height: auto; max-width: calc(100% - 16px); padding: 6px 12px; border-radius: 12px; white-space: normal; }
@@ -874,7 +912,7 @@ button.danger { color: var(--warn); }
 .oc-first.is-stacked .oc-fr-sep { width: 100%; height: 1px; margin: 0; }
 /* 2 · Token check, off */
 .oc-tc-off { display: grid; grid-template-columns: 16px 1fr; column-gap: 8px; row-gap: 8px; }
-.oc-tc-off > svg { color: var(--muted); }
+.oc-tc-off > svg { }
 .oc-tc-off strong { display: block; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text); }
 .oc-tc-off p { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: var(--muted); }
 .oc-right .oc-tc-off .btn { grid-column: 2; justify-self: start; }
@@ -888,7 +926,7 @@ button.danger { color: var(--warn); }
 .oc-hist .oc-now-dot { width: 6px; height: 6px; border-radius: 3px; }
 .oc-hist .oc-hrow.now .oc-now-dot { background: var(--text); }
 .oc-hist .oc-who { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; }
-.oc-hist .oc-who svg { flex: none; color: var(--muted); }
+.oc-hist .oc-who svg { flex: none; }
 .oc-hist :is(.oc-who span, .oc-what) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oc-hist .oc-hrow.past :is(.oc-who, .oc-what) { color: var(--muted); }
 .oc-hist .oc-mark { font-size: 12px; color: var(--muted); white-space: nowrap; }
@@ -898,7 +936,7 @@ button.danger { color: var(--warn); }
 /* 4 · Share: the button in the header (sized there) and its popover */
 .share-wrap { position: relative; flex: none; }
 .share-btn { height: 32px; padding: 0 12px; gap: 6px; border: 0; border-radius: 16px; background: transparent; color: var(--text); font-weight: 600; white-space: nowrap; }
-.share-btn svg { color: var(--muted); }
+.share-btn svg { }
 .share-btn.on, .share-btn.on:hover:not(:disabled) { background: var(--pressed); color: var(--text); }
 .share-btn.on svg { color: var(--text); }
 .share-pop.oc-share { position: fixed; z-index: 250; display: flex; flex-direction: column; max-height: calc(100vh - 76px); overflow-y: auto; padding: 8px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); text-align: left; line-height: 16px; }
@@ -945,7 +983,7 @@ button.danger { color: var(--warn); }
 .oc-right .oc-chead { flex: none; display: flex; align-items: center; height: 48px; padding: 0 16px; font-size: 13px; font-weight: 600; color: var(--text); }
 .oc-right .oc-chead .oc-count { margin-left: 6px; }
 .oc-right button.oc-chead { width: 100%; gap: 8px; border: 0; border-radius: 0; background: transparent; text-align: left; }
-.oc-right button.oc-chead svg { flex: none; color: var(--muted); }
+.oc-right button.oc-chead svg { flex: none; }
 .oc-right button.oc-chead .oc-count { margin-left: 0; }
 .oc.narrow .oc-chead-label { display: none; }
 .oc-clist { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0 8px; list-style: none; }
@@ -960,15 +998,15 @@ button.danger { color: var(--warn); }
 .oc .c-item .pin { position: static; flex: none; width: 20px; height: 20px; border-radius: 10px 10px 10px 2px; background: var(--text); color: var(--panel); font-size: 12px; box-shadow: none; }
 .oc .c-item .pin.on { background: var(--select); color: var(--select-text); }
 /* Pins on the work: buttons, 24 drawn and 28 to hit, ink at rest and on hover */
-.oc .overlay button.pin { pointer-events: auto; cursor: pointer; min-width: 0; height: 24px; padding: 0; border: 0; justify-content: center; }
-.oc .overlay button.pin:hover:not(:disabled) { background: var(--pin-ink); border-color: transparent; }
-.oc .overlay button.pin.on:hover:not(:disabled) { background: var(--select); }
+.oc .pin-layer button.pin { pointer-events: auto; cursor: pointer; min-width: 0; height: 24px; padding: 0; border: 0; justify-content: center; }
+.oc .pin-layer button.pin:hover:not(:disabled) { background: var(--pin-ink); border-color: transparent; }
+.oc .pin-layer button.pin.on:hover:not(:disabled) { background: var(--select); }
 /* The open thread: a floating surface, the one elevation */
 .oc .thread { position: absolute; z-index: 30; width: 280px; transform-origin: 0 0; display: flex; flex-direction: column; gap: 8px; padding: 4px 4px 12px 16px; border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: var(--float); line-height: 16px; cursor: default; }
 .oc .thread-head { display: flex; align-items: center; gap: 8px; height: 28px; font-size: 12px; color: var(--muted); }
 .oc .thread-head span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oc .thread-head .oc-of { font-variant-numeric: tabular-nums; }
-.oc .thread-head .icon-btn { width: 28px; height: 28px; border: 0; border-radius: 8px; color: var(--muted); }
+.oc .thread-head .icon-btn { width: 28px; height: 28px; border: 0; border-radius: 8px; color: var(--text); }
 .oc .thread .comment { display: flex; flex-direction: column; gap: 2px; padding-right: 12px; font-size: 13px; line-height: 20px; }
 .oc .thread .who { font-size: 12px; line-height: 16px; font-weight: 600; }
 .oc .thread .when { font-weight: 400; color: var(--muted); }
@@ -981,7 +1019,7 @@ button.danger { color: var(--warn); }
 .oc-vdock .oc-stamp svg { flex: none; }
 .oc-vdock .oc-stamp code { font: 12px/16px var(--mono); color: var(--muted); }
 .oc-vdock .oc-sep { margin: 0 6px 0 2px; }
-.oc-vdock .oc-vzoom .icon-btn { width: 28px; height: 28px; border-radius: 8px; color: var(--muted); }
+.oc-vdock .oc-vzoom .icon-btn { width: 28px; height: 28px; border-radius: 8px; color: var(--text); }
 .oc-vdock .oc-vzoom .zoom { width: 44px; min-width: 0; height: 28px; padding: 0; justify-content: center; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; }
 .play-btn { flex: none; height: 36px; padding: 0 14px 0 10px; gap: 6px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-text); font-size: 13px; font-weight: 600; }
 .play-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
@@ -1001,7 +1039,7 @@ button.danger { color: var(--warn); }
 .act-tag::before { content: ""; position: absolute; inset: -2px 0; } /* 24 drawn, 28 to hit */
 .act-tag:hover:not(:disabled) { background: var(--hover); border-color: transparent; }
 .act-tag-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-:is(.act-tag, .occ-tag) svg { flex: none; color: var(--muted); }
+:is(.act-tag, .occ-tag) svg { flex: none; }
 /* Seen: the words turn --muted on the paper (no fill, no dashed pill); hover brings the fill back */
 .act-tag.seen { background: transparent; color: var(--muted); font-weight: 400; }
 .act-tag.seen:hover:not(:disabled) { background: var(--panel); }
@@ -1015,7 +1053,7 @@ button.danger { color: var(--warn); }
 /* The tag's popover: who and when, the change, Before / After and Undo, on the shared surface */
 .callout { position: fixed; z-index: 260; width: 288px; max-width: calc(100vw - 16px); display: flex; flex-direction: column; gap: 8px; padding: 4px 8px 12px 16px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); line-height: 16px; }
 .callout-top { display: flex; align-items: center; gap: 6px; min-width: 0; height: 28px; font-size: 12px; font-weight: 600; }
-.callout-top svg { flex: none; color: var(--muted); }
+.callout-top svg { flex: none; }
 .callout-top .muted { font-weight: 400; white-space: nowrap; }
 .callout .callout-x { width: 28px; height: 28px; margin-left: auto; border: 0; border-radius: 8px; color: var(--muted); }
 .callout-diff { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-right: 8px; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
@@ -1024,7 +1062,7 @@ button.danger { color: var(--warn); }
 .callout-actions { display: flex; gap: 4px; }
 .callout :is(.callout-actions, .rr-conflict .btn-row) button { height: 28px; padding: 0 8px; gap: 6px; border: 0; border-radius: 8px; background: var(--panel-2); color: var(--text); font-size: 13px; }
 .callout .rr-conflict .btn-row button.danger { color: var(--warn); }
-.callout-actions button svg { color: var(--muted); }
+.callout-actions button svg { }
 /* A change by someone else: dashed and set off from the element, apart from your own solid blue; a board an agent holds, the same */
 .box.change-outline { border-radius: 2px; outline: calc(var(--px, 1px) * 2) dashed var(--line-strong); outline-offset: calc(var(--px, 1px) * 3); }
 .oc .board.held:not(.selected):not(.editing) .board-frame { outline: 2px dashed var(--line-strong); outline-offset: 4px; }
@@ -1053,15 +1091,15 @@ button.danger { color: var(--warn); }
 .fork-caption span { margin-left: -4px; padding: 0 4px; background: var(--bg); }
 
 /* ---------------------------------------------------------------- 3 · The dock */
-.oc-dock { position: absolute; z-index: 20; bottom: 12px; height: 48px; display: flex; align-items: center; gap: 2px; padding: 6px; background: var(--panel); border-radius: 16px; box-shadow: var(--float); white-space: nowrap; }
-.oc-dock .oc-group { display: flex; align-items: center; gap: 2px; }
-.oc-dock .icon-btn { width: 36px; height: 36px; border: 0; border-radius: 10px; color: var(--text); }
+.oc-dock { position: absolute; z-index: 20; bottom: 12px; height: var(--dock-h); display: flex; align-items: center; gap: var(--dock-gap); padding: var(--dock-pad); background: var(--panel); border-radius: 16px; box-shadow: var(--float); white-space: nowrap; }
+.oc-dock .oc-group { display: flex; align-items: center; gap: var(--dock-gap); }
+.oc-dock .icon-btn { width: var(--dock-btn); height: var(--dock-btn); border: 0; border-radius: 10px; color: var(--text); }
 .oc-dock .icon-btn.tool.on { background: var(--text); color: var(--panel); }
 .oc .oc-dock .icon-btn.tool.on:is(:hover, :active) { background: var(--text); color: var(--panel); }
-.oc-dock .caret-btn { width: 20px; color: var(--muted); }
+.oc-dock .caret-btn { width: 20px; color: var(--text); }
 .oc-dock .caret-btn.on { background: var(--pressed); color: var(--text); }
 .oc-dock .undo-split { position: relative; gap: 0; }
-.oc-dock .new-board { height: 36px; padding: 0 8px; gap: 6px; border: 0; border-radius: 10px; background: transparent; font-size: 13px; font-weight: 500; color: var(--text); }
+.oc-dock .new-board { height: var(--dock-btn); padding: 0 8px; gap: 6px; border: 0; border-radius: 10px; background: transparent; font-size: 13px; font-weight: 500; color: var(--text); }
 .oc-dock .new-board svg { flex: none; }
 .oc-dock .new-board .s { margin-left: -2px; color: var(--muted); } /* plus 8 from the edge, chevron 4 after the label */
 .oc-sep { flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--line); }
@@ -1075,18 +1113,19 @@ button.danger { color: var(--warn); }
 /* ---------------------------------------------------------------- Decision a · The context line */
 /* One slot 8px above the dock. The hint when nothing or a board is selected, the element toolbar when an element is; both carry a
    whole-pixel left from the window (App.tsx useCentred, ElementBar placeContext). Popovers open above it */
-.oc .etb.oc-context { position: absolute; top: auto; bottom: 68px; z-index: 21; justify-content: center; }
-.oc .etb { display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 4px; background: var(--panel); border-radius: 12px; box-shadow: var(--float); white-space: nowrap; }
-.oc .etb button { height: 28px; padding: 0 8px; gap: 4px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 12px; font-weight: 400; }
-.oc .etb button svg { color: var(--muted); }
+.oc .etb.oc-context { position: absolute; top: auto; bottom: var(--ctx-bottom); z-index: 21; justify-content: center; }
+.oc .etb { display: flex; align-items: center; gap: 2px; height: var(--ctx-h); padding: 0 4px; background: var(--panel); border-radius: 12px; box-shadow: var(--float); white-space: nowrap; }
+.oc .etb button { height: 28px; padding: 0 8px; gap: 4px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; font-weight: 400; }
+.oc .etb button svg { }
 .oc .etb button.on { background: var(--pressed); }
 .oc .etb .sw { width: 16px; height: 16px; border: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--sw-ring); display: inline-block; }
 .oc .etb .sep { width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
 .oc .etb .accent { color: var(--text); font-weight: 400; } /* the toolbar's Ask AI is a plain item; the header's carries the orange */
 .oc .etb.oc-context.is-icons button { gap: 2px; padding: 0 7px; } /* labels away when it does not fit with 8px margins (aria-label keeps the name) */
 .oc .etb.oc-context.is-icons .sep { margin: 0 4px; }
-.oc .canvas-hint { position: absolute; z-index: 21; bottom: 68px; height: 28px; display: flex; align-items: center; justify-content: center; padding: 0 12px; border-radius: 999px; background: color-mix(in srgb, var(--panel) 92%, transparent); box-shadow: var(--shadow-1); font-size: 12px; color: var(--muted); white-space: nowrap; pointer-events: none; }
+.oc .canvas-hint { position: absolute; z-index: 21; bottom: var(--ctx-bottom); height: 28px; display: flex; align-items: center; justify-content: center; padding: 0 12px; border-radius: 999px; background: color-mix(in srgb, var(--panel) 92%, transparent); box-shadow: var(--shadow-1); font-size: 12px; color: var(--muted); white-space: nowrap; pointer-events: none; }
 .oc-n .etb.oc-context, .oc-n .canvas-hint { bottom: 64px; }
+.oc-pane .etb.oc-context, .oc-pane .canvas-hint { bottom: var(--ctx-bottom); }
 
 /* ---------------------------------------------------------------- Boards on the canvas */
 .oc .board-frame { box-shadow: var(--frame-rest); }
@@ -1106,18 +1145,19 @@ button.danger { color: var(--warn); }
 .oc .board-btns { gap: 4px; }
 .oc .board-btns .icon-btn { position: relative; width: 24px; height: 24px; border: 0; border-radius: 8px; background: var(--panel); color: var(--text); }
 .oc .board-btns .icon-btn::before { content: ""; position: absolute; inset: -2px; }
-.oc .board-btns .icon-btn svg { width: 12px; height: 12px; }
+.oc .board-btns .icon-btn svg { width: 14px; height: 14px; } /* the 14 px crop: the same pixels, never scaled */
 .oc .board-resize { border-radius: 2px; }
 
 /* ---------------------------------------------------------------- Narrow windows (1000 or less): insets 8, both cards rest as headers */
 .oc-n .oc-left { left: 8px; top: 8px; }
 .oc-n .oc-right { right: 8px; top: 8px; height: calc(100% - 16px); }
-.oc-n .oc-right.is-rest { width: auto; height: 48px; }
+.oc-n .oc-right.is-rest { width: auto; height: var(--rest-h); }
 .oc-n .oc-dock { bottom: 8px; }
 /* Share and Ask AI as 32px circles under 760: Share, Ask AI, View, 4 apart; the resting header hugs them (120 wide) */
-.oc.narrow .oc-rhead .share-btn, .oc.narrow .oc-rhead .ask-ai { width: 32px; padding: 0; justify-content: center; gap: 0; }
-.oc.narrow .oc-rhead .share-label, .oc.narrow .oc-rhead .ask-ai-label { display: none; }
-.oc.narrow .oc-rhead .share-btn svg { color: var(--text); }
+/* Under 760 Share is its icon; Ask AI keeps its short label ("AI" is as short as an icon), with no icon at any width */
+.oc.narrow:not(.oc-cd) .oc-rhead .share-btn { width: 32px; padding: 0; justify-content: center; gap: 0; }
+.oc.narrow:not(.oc-cd) .oc-rhead .share-label { display: none; }
+.oc.narrow:not(.oc-cd) .oc-rhead .share-btn svg { color: var(--text); }
 .oc-n .oc-right.is-rest .oc-rhead { padding: 0 8px; }
 .oc-n .oc-right.is-rest .oc-rhead .ask-ai { margin-left: 0; }
 /* The inspector as a sheet (480 or less): 8px from the left, right and bottom; its top under the selection (inline) */
@@ -1131,16 +1171,16 @@ button.danger { color: var(--warn); }
 .menu-item { height: 32px; padding: 0 8px; gap: 8px; border: 0; border-radius: 8px; background: transparent; font-size: 13px; color: var(--text); text-align: left; }
 .menu-item.active:not(:disabled) { background: var(--hover); }
 .menu-item.danger, .menu-item.danger .menu-icon { color: var(--warn); }
-.menu-icon { width: 16px; display: inline-flex; color: var(--muted); }
+.menu-icon { width: 18px; display: inline-flex; color: inherit; }
 .menu-label { flex: 1; }
 .menu-item kbd { padding: 0; border: 0; background: none; font: 12px/16px inherit; color: var(--muted); font-variant-numeric: tabular-nums; }
 .menu-check { width: 16px; display: inline-flex; color: var(--select); visibility: hidden; }
 .menu-check.on { visibility: visible; }
 .menu.view { z-index: 300; width: 248px; }
 .menu-zoom { display: flex; align-items: center; height: 32px; margin-bottom: 4px; }
-.menu-zoom .icon-btn { width: 28px; height: 28px; border-radius: 8px; color: var(--muted); }
+.menu-zoom .icon-btn { width: 28px; height: 28px; border-radius: 8px; color: var(--text); }
 .menu-zoom .btn { margin-left: auto; height: 28px; padding: 0 8px; gap: 6px; border: 0; border-radius: 8px; background: transparent; font-size: 13px; color: var(--text); }
-.menu-zoom .btn svg { color: var(--muted); }
+.menu-zoom .btn svg { }
 /* The toast on paper (not an ink slab), above the context line */
 .toasts { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%); z-index: 400; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 4px 4px 12px; border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: var(--float); font-size: 13px; line-height: 16px; }
@@ -1248,6 +1288,269 @@ button.danger { color: var(--warn); }
 .oc .calm-handle { position: absolute; z-index: 20; right: 12px; bottom: 12px; width: 32px; height: 32px; border: 0; border-radius: 10px; background: var(--panel); color: var(--muted); box-shadow: var(--float); }
 .oc .calm-handle:is(:hover, :focus-visible) { color: var(--text); }
 .oc-n .calm-handle { right: 8px; bottom: 8px; }
+
+/* ---------------------------------------------------------------- Claude Design's arrangement (2026-11-30, the editor at every width)
+   An app bar outside the canvas (40, flat): the project's title menu; Comments, AI, Share. On the canvas only two small cards and the
+   dock: top left the left panel's button, the page (count when several) ⌄ and the view toggle; top right ▷, the panel toggle and the
+   zoom percent ⌄; the dock at the bottom. Cards 36 tall at 12 from the edges (8 on a phone), 28 px controls 2 apart, 4 in from the
+   card's edge; the dock 40 with 32 px buttons. A card keeps its controls where they are when its panel opens under them (the card
+   grows away from them). Accent only for a count or a pressed state. The exported viewer keeps its own cards (.oc without .oc-cd) */
+.oc.oc-cd { --bar-h: 36px; --rest-h: 36px; --dock-h: 40px; --dock-btn: 32px; --dock-pad: 4px; --dock-gap: 2px; --ctx-h: 36px; --ctx-bottom: 60px; }
+.oc.oc-cd.oc-pane { --ctx-h: 32px; }
+/* #38's narrow pane value (52) is older than the 40 px dock: the context line keeps 8 above the dock at every width */
+.oc.oc-cd.oc-pane.oc-n { --ctx-bottom: 60px; }
+.oc.oc-cd.oc-phone.oc-phone { --ctx-bottom: 56px; }
+/* Headerless (2026-12-02): no bar above the canvas; it reaches the window's top and the two cards carry what the bar held */
+.app.oc.oc-cd { position: absolute; top: 0; left: 0; right: 0; bottom: 0; height: auto; }
+
+/* The project's name in the top-left card, then › and the page: the name is cut short first, the page keeps a few letters */
+.oc.oc-cd .oc-head .oc-project { flex: 0 1000 auto; min-width: 56px; max-width: 200px; height: 28px; display: inline-flex; align-items: center; gap: 4px; padding: 0 4px 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--text); }
+.oc.oc-cd .oc-head .oc-project .app-title { min-width: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc.oc-cd .oc-head .oc-project svg { flex: none; color: var(--muted); }
+.oc.oc-cd .oc-head .oc-project[aria-expanded="true"] { background: var(--pressed); }
+.oc-crumb { flex: none; display: inline-flex; color: var(--muted); }
+/* Comments, AI and Share in the top-right card: flat text buttons, 28 tall like the card's others, then the canvas's own */
+.oc.oc-cd .oc-rhead :is(.oc-abtn, .share-btn, .ask-ai) { flex: none; height: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.oc.oc-cd .oc-rhead .oc-abtn:hover:not(:disabled) { background: var(--hover); }
+.oc.oc-cd .oc-rhead :is(.oc-abtn, .share-btn) { padding: 0 6px; }
+.oc.oc-cd .oc-rhead :is(.oc-abtn, .share-btn).on, .oc.oc-cd .oc-rhead :is(.oc-abtn, .share-btn).on:hover { background: var(--pressed); }
+.oc-acount { font-size: 13px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+/* AI: findable but calm, the one filled button in the card with the quiet hover grey; its waiting count in the accent */
+.oc.oc-cd .oc-rhead .ask-ai { padding: 0 8px; background: var(--hover); font-weight: 600; }
+.oc.oc-cd .oc-rhead .ask-ai:not(.on):is(:hover, :active):not(:disabled) { background: var(--pressed); }
+.oc.oc-cd .oc-rhead .ask-ai.on, .oc.oc-cd .oc-rhead .ask-ai.on:hover:not(:disabled) { background: var(--pressed); color: var(--text); }
+.oc.oc-cd .oc-rhead .ask-ai .req-count { min-width: 20px; height: 20px; margin: 0 -4px 0 0; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--accent-text); font-size: 13px; line-height: 20px; }
+.oc.oc-cd .oc-rhead .ask-ai-short { display: none; }
+.oc.oc-cd .oc-rhead .share-btn svg { flex: none; color: var(--text); }
+/* Folding as the window narrows (App's rightStep, measured): 1 Share's icon only; 2 Ask AI reads AI; 3 the counts step out; 4 ▷; 5 the prototype view's three into ⋯; 6 the card under the left one */
+.oc.oc-cd:not(.rs-0) .oc-rhead .share-btn { width: 28px; padding: 0; gap: 0; }
+.oc.oc-cd:not(.rs-0) .oc-rhead .share-label { display: none; }
+.oc.oc-cd:is(.rs-2, .rs-3, .rs-4, .rs-5, .rs-6, .rs-7) .oc-rhead .ask-ai-label { display: none; }
+.oc.oc-cd:is(.rs-2, .rs-3, .rs-4, .rs-5, .rs-6, .rs-7) .oc-rhead .ask-ai-short { display: inline; }
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6, .rs-7) .oc-rhead .oc-cmts { width: 28px; padding: 0; }
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6, .rs-7) .oc-rhead .oc-acount { display: none; }
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6, .rs-7) .oc-head .oc-pcount { display: none; }
+.oc.oc-cd:is(.rs-4, .rs-5, .rs-6, .rs-7) .oc-rhead .oc-play { display: none; }
+/* The last step: the right card under the left one (8 between), never over it */
+.oc.oc-cd.rs-7 .oc-right.oc-right.is-rest { top: 56px; }
+.oc.oc-cd.oc-phone.rs-7 .oc-right.oc-right.is-rest { top: 52px; }
+.oc.oc-cd.rs-7 .oc-full.bare .oc-full-stage { margin-top: 104px; }
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6, .rs-7) .oc-head .oc-page:has(.oc-pcount) { padding-left: 6px; }
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6, .rs-7) .oc-head .oc-page { flex-shrink: 1; } /* the page's name is cut only once the right card has folded all it can */
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6, .rs-7) .oc-rhead .oc-zoom-btn { min-width: 0; }
+
+/* The top-left card: [canvas] [prototype] [left panel] | project ⌄ › [count page ⌄] (the page, or the prototype view's board, comes last: its width changes, the toggle stays) */
+.oc.oc-cd .oc-left { left: 12px; top: 12px; }
+.oc.oc-cd .oc-left.is-collapsed { width: auto; max-width: none; }
+.oc.oc-cd .oc-left .oc-head { height: 36px; gap: 2px; padding: 0 4px; }
+.oc.oc-cd .oc-head :is(.oc-ib, .oc-vb), .oc.oc-cd .oc-rhead .oc-ib { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; color: var(--text); }
+.oc.oc-cd :is(.oc-head, .oc-rhead) :is(.oc-ib, .oc-vb).on, .oc.oc-cd :is(.oc-head, .oc-rhead) :is(.oc-ib, .oc-vb).on:hover:not(:disabled) { background: var(--pressed); color: var(--text); }
+.oc.oc-cd .oc-head .oc-page { flex: 0 0 auto; min-width: 56px; max-width: 160px; height: 28px; gap: 4px; margin: 0; padding: 0 4px 0 6px; color: var(--text); font-weight: 500; }
+.oc.oc-cd .oc-head .oc-page svg { color: var(--muted); }
+.oc.oc-cd .oc-head .oc-page:has(.oc-pcount) { padding-left: 4px; }
+.oc-pcount { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--pressed); color: var(--text); font-size: 13px; line-height: 20px; font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
+.oc-views { flex: none; display: flex; gap: 2px; }
+.oc-hsep { flex: none; width: 1px; height: 16px; margin: 0 2px 0 4px; background: var(--line); } /* after the view toggle and the panel button: then the name */
+.oc.oc-cd .oc-left .oc-status { padding: 0 8px 4px; }
+
+/* The top-right card: ▷ · panel · 100% ⌄, right-aligned so the open panel's card grows to the left and down, away from them */
+.oc.oc-cd .oc-right.oc-right { right: 12px; top: 12px; height: calc(100% - 24px); }
+.oc.oc-cd .oc-right.oc-right.is-rest { width: auto; height: 36px; }
+.oc.oc-cd .oc-right.oc-right.is-fit { height: auto; }
+.oc.oc-cd .oc-right.oc-right .oc-rhead { height: 36px; gap: 2px; padding: 0 4px; justify-content: flex-end; }
+.oc-zoom-btn { flex: none; height: 28px; min-width: 64px; display: inline-flex; align-items: center; justify-content: space-between; gap: 2px; padding: 0 4px 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.oc-zoom-btn svg { flex: none; color: var(--muted); }
+.oc-zoom-btn:hover { background: var(--hover); }
+.oc-zoom-btn.on, .oc-zoom-btn.on:hover { background: var(--pressed); }
+
+/* The dock: 40 tall, 32 px buttons 2 apart, separators 4 in from each side */
+.oc.oc-cd .oc-dock { bottom: 12px; border-radius: 12px; }
+.oc.oc-cd.oc-phone .oc-dock { bottom: 8px; }
+.oc.oc-cd .oc-dock .icon-btn { border-radius: 8px; }
+.oc.oc-cd .oc-dock .oc-sep { margin: 0 4px; }
+.oc.oc-cd .oc-dock .new-board { padding: 0 8px; gap: 4px; border-radius: 8px; }
+.oc.oc-cd .oc-dock .oc-fold { width: 44px; }
+
+/* Phone: 8 from the edges */
+.oc.oc-cd.oc-phone .oc-left { left: 8px; top: 8px; }
+.oc.oc-cd.oc-phone .oc-right.oc-right { right: 8px; top: 8px; }
+
+/* The prototype view (batch 3): one board under the app bar; the two canvas cards stay where they are, over it, and carry its controls
+   (the board switcher in place of the page; ← → and Fill / Fit in place of the panel toggle and the zoom) */
+.oc.oc-cd.is-proto :is(.oc-left, .oc-right) { z-index: 101; }
+.oc-full.bare .oc-full-stage { margin-top: 60px; }
+.oc.oc-cd .oc-rhead .oc-full-mode { margin-left: 2px; }
+/* The play menu and the board switcher: headings between groups, a long page scrolls inside */
+.menu .menu-heading { height: 28px; }
+.menu .menu-item + .menu-heading { margin-top: 4px; }
+.menu:is(.play-menu, .proto-menu) { max-height: calc(100vh - 120px); overflow-y: auto; }
+.menu:is(.play-menu, .proto-menu) > * { flex: none; }
+/* The play menu's name is for assistive tech; its two headings say what it holds */
+.menu.play-menu > .menu-title:not(.menu-heading) { display: none; }
+
+/* ---------------------------------------------------------------- Board label controls (2026-12-01, batch 2)
+   At rest the label is its title (the ▷ of a board marked playable stays). On hover, selection or keyboard focus: ↓ export, ⤢ full
+   window, the adjustable values when the board declares them, and ▷ Play as a word where the label has room; ▷ opens the play menu.
+   While the board plays in place ▷ reads Edit, in ink, and the dock steps away */
+.oc .board:focus-within .board-btns, .oc .board:focus-within .board-file { opacity: 1; }
+.oc .board-btns .icon-btn.board-play.pill { width: auto; gap: 4px; padding: 0 8px 0 5px; }
+.oc .board-btns .board-play .pill-label { font-size: 13px; line-height: 16px; font-weight: 500; }
+.oc .board-btns .icon-btn.board-play.pill.pressed { padding: 0 8px; background: var(--text); color: var(--panel); }
+.oc.oc-cd.is-playing .oc-dock { visibility: hidden; }
+
+/* One board in a full window: under the app bar, a flat bar (← name … ↓ Fill Fit) over the board on the canvas grey */
+.oc-full { position: absolute; z-index: 90; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+.oc-full-bar { flex: none; height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 8px; background: var(--panel); box-shadow: inset 0 -1px 0 var(--line); line-height: 16px; }
+.oc-full-bar .oc-ib { flex: none; color: var(--text); }
+.oc-full-name { min-width: 0; padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-full-gap { flex: 1; }
+.oc-full-mode { flex: none; display: flex; gap: 2px; }
+.oc-full-mode button { height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 400; white-space: nowrap; }
+.oc-full-mode button.on, .oc-full-mode button.on:hover:not(:disabled) { background: var(--pressed); color: var(--text); font-weight: 600; }
+.oc-full-stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.oc-full-fill { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+.oc-full-frame { flex: none; overflow: hidden; background: #fff; box-shadow: var(--float); }
+.oc-full-frame iframe { display: block; border: 0; }
+
+/* ---------------------------------------------------------------- The right column (2026-12-01, batch 5a)
+   Open, the right card becomes a column flush to the window's right edge, full height under the app bar, 335 wide, no radius. Its first
+   row is the card's own row: the card's buttons stay exactly where they were (right 16, top 12), and the column's tabs (Properties,
+   Code, Tweaks) or the view's name (Comments, AI) take its left. The column always runs to the window's foot; where the centred dock
+   reaches over it, the dock floats above the column's foot and the contents end above it (.is-short). One thing at a time */
+.oc.oc-cd .oc-right.oc-right.is-col { top: 0; right: 0; height: auto; border-radius: 0; box-shadow: -1px 0 0 var(--line); transition: none; }
+/* The dock and the context line float over the column's foot where they reach it (the column's contents end above them) */
+.oc.oc-cd .oc-dock { z-index: 22; }
+.oc.oc-cd .oc-right.oc-right.is-col .oc-rhead { flex: none; height: 36px; margin: 12px 0 0; padding: 0 16px 0 4px; justify-content: flex-end; }
+.oc-col-head { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; }
+/* Its own row under the card's: the tabs or the view's name, 8 in like the rows below */
+.oc.oc-cd .oc-right.is-col > .oc-col-head { flex: none; height: 36px; margin: 4px 0 4px; padding: 0 8px; }
+.oc.oc-cd .oc-col-tabs { height: 36px; padding: 0; gap: 2px; }
+.oc.oc-cd .oc-col-tabs button { padding: 0 8px; font-size: 13px; }
+.oc-col-title { margin: 0; padding: 0 8px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--text); }
+.oc-col-empty { margin: 0; padding: 32px 16px; text-align: center; font-size: 13px; line-height: 20px; color: var(--muted); }
+.oc-right .page-outline { padding-top: 0; box-shadow: none; }
+.oc-right .board-layer .layer-icon { flex: none; color: var(--muted); }
+.oc-right .board-layer .lname { font-weight: 500; }
+/* The phone sheet (≤480) holds the tabs (Properties, Layers, Code, Tweaks); the top-right card stays at the top of the window */
+.oc.oc-cd .oc-right.oc-sheet .oc-rhead { position: fixed; z-index: 21; top: 8px; right: 8px; height: 36px; padding: 0 4px; gap: 2px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); }
+.oc.oc-cd .oc-right.oc-sheet > .oc-col-head { flex: none; height: 44px; padding: 4px 8px 0; }
+/* The prototype view: its card holds more than the column's row (restart, export, link, ‹ ›, Fill / Fit), so it stays a card where it
+   rests, over the column's top, and the column's rows start under it */
+.oc.oc-cd.is-proto .oc-right.oc-right.is-col { padding-top: 48px; }
+.oc.oc-cd.is-proto .oc-right.oc-right.is-col .oc-rhead { position: fixed; z-index: 21; top: 12px; right: 12px; margin: 0; padding: 0 4px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); }
+.oc.oc-cd.oc-phone.is-proto .oc-right.oc-right.is-col .oc-rhead { top: 8px; right: 8px; }
+
+/* The Code tab (batch 5b): the element's inline style as text, the text properties it shows without setting them below */
+.oc-code .pp-scroll { gap: 8px; }
+.oc-code .code-target { margin: 0; font-size: 13px; line-height: 20px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-code .code-target code { font: 13px/20px var(--mono); color: var(--text); }
+.oc-code .code-css { width: 100%; min-height: 84px; resize: vertical; padding: 8px; border: 0; border-radius: 8px; background: var(--panel-2); font: 13px/20px var(--mono); color: var(--text); outline: none; }
+.oc-code .code-css:focus { box-shadow: 0 0 0 2px var(--select); }
+.oc-code .code-bad { white-space: normal; overflow-wrap: anywhere; font-size: 13px; }
+.oc-code .code-inh { gap: 0; }
+.oc-code .code-row { display: grid; grid-template-columns: 112px 1fr; column-gap: 8px; align-items: center; min-height: 28px; font: 13px/20px var(--mono); }
+.oc-code .code-k { color: var(--muted); }
+.oc-code .code-v { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.oc-code .code-v .sw { flex: none; width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--sw-ring); }
+
+/* The Tweaks tab (batch 5c): one row a value, as dense as the properties; Save and Revert only once something changed */
+.oc-tweaks .tweaks { display: flex; flex-direction: column; gap: 4px; }
+.oc-right .tw-row { align-items: center; }
+.oc-right .tw-color { display: grid; grid-template-columns: 28px 1fr; gap: 4px; min-width: 0; width: 100%; }
+.oc-right .tw-color .sw-btn { position: relative; width: 28px; height: 28px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--sw-ring); cursor: pointer; overflow: hidden; }
+.oc-right .tw-color .sw-btn input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.oc-right .tw-color .tw-hex { font: 13px var(--mono); }
+.oc-right .tweaks .pp-v > input, .oc-right .tweaks .pp-v > select, .oc-right .tweaks .tw-hex { width: 100%; min-width: 0; height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background-color: var(--panel-2); color: var(--text); font-size: 13px; }
+.oc-right .tw-foot { display: flex; justify-content: flex-end; gap: 4px; padding-top: 8px; }
+.oc-right .tweaks .switch { position: relative; flex: none; width: 28px; height: 16px; padding: 0; border: 0; border-radius: 8px; background: var(--box-ring); }
+.oc-right .tweaks .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 6px; background: var(--panel); transition: left var(--t-state); }
+.oc-right .tweaks .switch:hover:not(:disabled) { background: var(--box-ring); }
+.oc-right .tweaks .switch.on, .oc-right .tweaks .switch.on:hover:not(:disabled) { background: var(--select); }
+.oc-right .tweaks .switch.on::after { left: 14px; }
+
+/* Batch 6: the property rows Claude Design has and Easel lacked. A segmented choice is plain words in one row, the current one pressed */
+.oc-right .pp-seg { display: flex; gap: 2px; min-width: 0; }
+.oc-right .pp-seg button { flex: 1; min-width: 0; height: 28px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oc-right .pp-seg button.on, .oc-right .pp-seg button.on:hover:not(:disabled) { background: var(--pressed); color: var(--text); font-weight: 600; }
+.oc-right .op-row { display: grid; grid-template-columns: 72px 1fr; gap: 8px; align-items: center; }
+.oc-right .op-row input[type="range"] { width: 100%; accent-color: var(--text); }
+.oc-right .pp-v .switch { position: relative; flex: none; width: 28px; height: 16px; padding: 0; border: 0; border-radius: 8px; background: var(--box-ring); }
+.oc-right .pp-v .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 6px; background: var(--panel); transition: left var(--t-state); }
+.oc-right .pp-v .switch.on { background: var(--select); }
+.oc-right .pp-v .switch.on::after { left: 14px; }
+.oc-right .pp-v:has(> .switch) { height: 28px; align-items: center; }
+
+/* Comments as a mode (batch 7): the composer dropped at a press, a thread beside its pin, the list's filters */
+.cmt-pop { position: fixed; z-index: 60; display: flex; flex-direction: column; gap: 8px; max-height: min(60vh, 480px); padding: 12px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); line-height: 16px; }
+.cmt-crumbs { margin: 0; font-size: 13px; line-height: 20px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmt-crumbs .cmt-sep { color: var(--muted); }
+.cmt-composer textarea { width: 100%; min-height: 72px; resize: vertical; padding: 8px; border: 0; border-radius: 8px; background: var(--panel-2); font-size: 13px; line-height: 20px; color: var(--text); outline: none; }
+.cmt-composer textarea:focus { box-shadow: 0 0 0 2px var(--select); }
+.cmt-bar { display: flex; align-items: center; gap: 4px; }
+.cmt-gap { flex: 1; }
+.cmt-bar .btn { height: 28px; padding: 0 10px; border: 0; border-radius: 8px; font-size: 13px; }
+.cmt-thread { padding: 0; overflow: hidden; }
+.cmt-thread .pp { display: flex; flex-direction: column; min-height: 0; }
+.cmt-thread .pp-scroll { overflow-y: auto; padding: 4px 12px 8px; }
+.cmt-thread .oc-cmt .pp-group-h { display: none; }
+.oc-right .cmt-filters, .cmt-pop .cmt-filters { display: flex; align-items: center; gap: 4px; }
+.cmt-filters .pp-seg { flex: 1; }
+.cmt-filters .cmt-resolved { height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; }
+.cmt-filters .cmt-resolved.on { background: var(--pressed); color: var(--text); font-weight: 600; }
+.oc-cmt-bar .c-more { width: 28px; height: 28px; margin-left: auto; color: var(--muted); }
+.oc.oc-cd .canvas-wrap:has(~ .oc-right.is-col .oc-col-title) .board-frame { cursor: crosshair; }
+
+/* Batch 8: a locked board or note shows a quiet padlock (after a board's title; at a note's corner) on hover and selection */
+.oc .board-lock { flex: none; display: inline-flex; color: var(--muted); opacity: 0; transition: opacity 80ms; }
+.oc .board:is(:hover, .selected, :focus-within) .board-lock { opacity: 1; }
+.note-lock { position: absolute; top: -20px; right: 0; display: inline-flex; color: var(--muted); opacity: 0; transform-origin: 100% 100%; pointer-events: none; }
+.note:is(:hover, .selected) .note-lock { opacity: 1; }
+
+/* Batch 9: a board's background (swatch and hex) and print rows, the same controls as the tweaks */
+.oc-right .board-opts .tw-color, .oc-right .pp-group .tw-color { display: grid; grid-template-columns: 28px 1fr; gap: 4px; min-width: 0; width: 100%; }
+.oc-right .pp-group .tw-color .sw-btn { position: relative; width: 28px; height: 28px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--sw-ring); cursor: pointer; overflow: hidden; }
+.oc-right .pp-group .tw-color .sw-btn input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.oc-right .pp-group .tw-hex { width: 100%; min-width: 0; height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background-color: var(--panel-2); color: var(--text); font: 13px var(--mono); }
+
+/* ---------------------------------------------------------------- Actions on the element (2026-12-02)
+   The element toolbar, the AI composer and a run's result sit at the element: 8px above it (below when there is no room), inside the
+   canvas area between the top cards and the dock, left of an open column. anchor.ts writes left / top on every view change */
+.oc .etb.oc-anchored, .oc .oc-ask, .oc .oc-result { position: absolute; left: 0; top: 0; z-index: 23; }
+.oc .etb.oc-anchored { height: 36px; }
+.oc-clean :is(.etb.oc-anchored, .oc-ask, .oc-result) { display: none; }
+/* Text ⌄: bold, italic, underline, then alignment, one row */
+.menu.pop .pop-row { display: flex; align-items: center; gap: 2px; padding: 4px 0 0; }
+.menu.pop .pop-gap { width: 8px; }
+.menu.pop .pop-tog { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; }
+.menu.pop .pop-tog.on { background: var(--pressed); }
+/* The AI composer: what it is about in a quiet line, one growing field and Send */
+.oc .oc-ask { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); line-height: 20px; }
+.oc-ask-top { display: flex; align-items: center; gap: 8px; min-height: 20px; padding: 0 4px; }
+.oc-ask-about { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-ask-history { flex: none; font-size: 13px; }
+.oc-ask-row { display: flex; align-items: flex-end; gap: 8px; }
+.oc-ask textarea { flex: 1; min-width: 0; min-height: 32px; padding: 6px 8px; border: 0; border-radius: 8px; background: var(--panel-2); color: var(--text); font: 13px/20px var(--font, inherit); resize: none; outline: none; }
+.oc-ask textarea:focus { box-shadow: 0 0 0 2px var(--select); }
+.oc-ask-send { flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--hover); color: var(--muted); font-size: 13px; font-weight: 600; }
+.oc-ask-send.is-ready { background: var(--accent); color: var(--accent-text); }
+.oc-ask-err { margin: 0; padding: 0 4px; display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--warn-text, var(--text)); }
+/* A run's result: the reply in a few lines, Undo and the conversation */
+.oc .oc-result { width: 320px; padding: 10px 8px 8px 12px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); line-height: 20px; }
+.oc-result-head { display: flex; align-items: flex-start; gap: 8px; }
+.oc-result-head .dot { margin-top: 6px; }
+.oc-result-head .dot.ok { background: var(--ok); }
+.oc-result-head .dot.bad { background: var(--warn); }
+.oc-result-text { flex: 1; min-width: 0; margin: 0; font-size: 13px; color: var(--text); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
+.oc-result-acts { display: flex; gap: 6px; margin-top: 8px; }
+.oc-result-acts .btn { height: 28px; padding: 0 10px; font-size: 13px; }
+
+/* Controls in the toolbar's popovers and the composers at the element: the app's own, like the size field (28 tall, the strong
+   line, the small radius, 13 px); a select draws the app's chevron instead of the system's */
+.menu.pop :is(.stepper input, .hex .num, .pop-select) { height: 28px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background-color: var(--panel); color: var(--text); font-size: 13px; }
+.menu.pop .pop-select { width: 100%; appearance: none; -webkit-appearance: none; padding: 0 28px 0 8px; background: var(--panel) var(--chev) no-repeat right 7px center / 14px 14px; }
+.menu.pop .hex .num { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.cmt-composer .check { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 28px; font-size: 13px; cursor: pointer; }
+.cmt-composer .check input { position: absolute; left: 0; width: 16px; height: 16px; margin: 0; opacity: 0; }
 
 /* ---------------------------------------------------------------- Boards only: one frame, so nothing is on its way in or out */
 .entering, .toast, .menu.pop, .leaving { animation: none; }

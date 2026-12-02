@@ -109,3 +109,15 @@ test("wrap: indents multi-line elements one level and leaves blank lines without
   assert.ok(!/ +\n/.test(out), "no trailing spaces");
   assert.match(out, /\n  <div style="display:grid;gap:8px">\n    <section>\n      <p>a<\/p>\n    <\/section>\n\n    <p>b<\/p>\n  <\/div>\n/);
 });
+
+test("setStyleText (the Code tab): only the style attribute's range changes, quotes kept; a new one is added; empty removes it", () => {
+  let out = applyEdit(SRC, { op: "setStyleText", path: "0/0", hash: h("0/0"), text: "margin: 0;\nfont-size: 22px;\nletter-spacing: -0.02em;" });
+  assert.match(out, /<h1 class='t34' style="margin: 0;font-size: 22px;letter-spacing: -0.02em">/);
+  assert.equal(diffLines(SRC, out), 1);
+  assert.equal(out.replace(/style="[^"]*"/, ""), SRC.replace(/style="[^"]*"/, ""), "nothing else moves");
+  out = applyEdit(SRC, { op: "setStyleText", path: "0/1", hash: h("0/1"), text: "color: #C94F0C" });
+  assert.ok(out.includes(`<p style="color: #C94F0C">${ko.body}</p>`));
+  out = applyEdit(SRC, { op: "setStyleText", path: "0/0", hash: h("0/0"), text: "  " });
+  assert.ok(out.includes(`<h1 class='t34'>${ko.titleAmp}</h1>`));
+  assert.equal(applyEdit(SRC, { op: "setStyleText", path: "0/0", hash: h("0/0"), text: "margin:0;\nfont-size:34px" }), SRC, "the same declarations: no change");
+});

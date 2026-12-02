@@ -200,7 +200,7 @@ export const LeftPanel = forwardRef<HTMLInputElement, {
 });
 
 /* ---------------- Minimap ---------------- */
-export function Minimap({ rects, selected, view, size, onJump, w: W = 200, h: H = 130, inset = 0, className = "minimap" }: { rects: (Rect & { file: string })[]; selected: string[]; view: View; size: { w: number; h: number }; onJump: (x: number, y: number) => void; w?: number; h?: number; inset?: number; className?: string }) {
+export function Minimap({ rects, selected, view, size, onJump, w: W = 200, h: H = 130, inset = 0, reserve = 0, className = "minimap" }: { rects: (Rect & { file: string })[]; selected: string[]; view: View; size: { w: number; h: number }; onJump: (x: number, y: number) => void; w?: number; h?: number; inset?: number; reserve?: number; className?: string }) {
   const box = useMemo(() => {
     if (!rects.length) return { x: 0, y: 0, w: 1, h: 1 };
     const x = Math.min(...rects.map((r) => r.x));
@@ -208,9 +208,11 @@ export function Minimap({ rects, selected, view, size, onJump, w: W = 200, h: H 
     return { x, y, w: Math.max(...rects.map((r) => r.x + r.w)) - x, h: Math.max(...rects.map((r) => r.y + r.h)) - y };
   }, [rects]);
   // The boards fit inside the inset; the view outline is drawn from the window, so it may cross the inset but is clipped by the map
-  const s = Math.min((W - inset * 2) / box.w, (H - inset * 2) / box.h);
+  // reserve: a strip along the foot kept free of boards (the zoom controls sit over it)
+  const availH = H - inset - Math.max(inset, reserve);
+  const s = Math.min((W - inset * 2) / box.w, availH / box.h);
   const ox = (W - box.w * s) / 2;
-  const oy = (H - box.h * s) / 2;
+  const oy = inset + (availH - box.h * s) / 2;
   const vp = { x: (-view.x / view.zoom - box.x) * s + ox, y: (-view.y / view.zoom - box.y) * s + oy, w: Math.max(0, (size.w / view.zoom) * s), h: Math.max(0, (size.h / view.zoom) * s) };
   const dragging = useRef(false);
   const jump = (e: React.PointerEvent) => {
@@ -236,7 +238,13 @@ export function Minimap({ rects, selected, view, size, onJump, w: W = 200, h: H 
           <rect key={r.file} x={(r.x - box.x) * s + ox} y={(r.y - box.y) * s + oy} width={Math.max(1, r.w * s)} height={Math.max(1, r.h * s)} rx={2} className={selected.includes(r.file) ? "mm-sel" : "mm-board"} />
         ))}
         {/* a 1px outline on the pixel grid: half-pixel edges, whole-pixel size */}
-        <rect x={Math.round(vp.x) + 0.5} y={Math.round(vp.y) + 0.5} width={Math.max(0, Math.round(vp.w) - 1)} height={Math.max(0, Math.round(vp.h) - 1)} rx={3} className="mm-view" />
+        {/* with a reserved foot (controls over it) the outline stops above it, so the percent never sits on a line */}
+        {reserve > 0 && (
+          <clipPath id={`mm-clip-${W}`}>
+            <rect x={0} y={0} width={W} height={H - reserve + 2} />
+          </clipPath>
+        )}
+        <rect x={Math.round(vp.x) + 0.5} y={Math.round(vp.y) + 0.5} width={Math.max(0, Math.round(vp.w) - 1)} height={Math.max(0, Math.round(vp.h) - 1)} rx={3} className="mm-view" clipPath={reserve > 0 ? `url(#mm-clip-${W})` : undefined} />
       </svg>
     </div>
   );
@@ -292,6 +300,40 @@ export function BoardOptions(p: {
           <span className="pp-l">{O.radius}</span>
           <span className="pp-two">{num("radius", O.radius, 0, 200, true)}</span>
         </div>
+        <div className="pp-row" title="bg">
+          <span className="pp-l">{O.bg}</span>
+          <span className="tw-color">
+            <label className="sw-btn" style={{ background: b.bg ?? "transparent" }}>
+              <input type="color" value={/^#[0-9a-f]{6}$/i.test(b.bg ?? "") ? b.bg! : "#ffffff"} aria-label={O.bg} onChange={(e) => p.onPatch({ bg: e.target.value.toUpperCase() })} />
+            </label>
+            <BgField key={p.file + (b.bg ?? "")} value={b.bg ?? ""} placeholder={O.bgNone} label={`${O.bg} (hex)`} onCommit={(v) => p.onPatch({ bg: v || undefined })} />
+          </span>
+        </div>
+      </section>
+      <section className="pp-group">
+        <h3 className="pp-group-h">{O.print}</h3>
+        <div className="pp-row">
+          <span className="pp-l">{O.printMode}</span>
+          <span className="pp-seg" role="radiogroup" aria-label={O.print}>
+            {(["continuous", "fixed"] as const).map((m) => (
+              <button key={m} role="radio" aria-checked={(b.print ?? "continuous") === m} className={(b.print ?? "continuous") === m ? "on" : ""} onClick={() => p.onPatch({ print: m === "fixed" ? "fixed" : undefined, ...(m === "continuous" ? { paper: undefined } : {}) })}>
+                {O.printModes[m]}
+              </button>
+            ))}
+          </span>
+        </div>
+        {b.print === "fixed" && (
+          <div className="pp-row">
+            <span className="pp-l">{O.paper}</span>
+            <span className="pp-seg" role="radiogroup" aria-label={O.paper}>
+              {(["letter", "a4"] as const).map((k) => (
+                <button key={k} role="radio" aria-checked={(b.paper ?? "letter") === k} className={(b.paper ?? "letter") === k ? "on" : ""} onClick={() => p.onPatch({ paper: k === "letter" ? undefined : k })}>
+                  {O.papers[k]}
+                </button>
+              ))}
+            </span>
+          </div>
+        )}
       </section>
       <section className="pp-group">
         <h3 className="pp-group-h">{O.options}</h3>
@@ -313,6 +355,26 @@ export function BoardOptions(p: {
         )}
       </section>
     </>
+  );
+}
+
+/** The background's hex: Enter or blur writes it, empty removes it */
+function BgField(p: { value: string; placeholder: string; label: string; onCommit: (v: string) => void }) {
+  const [v, setV] = useState(p.value);
+  return (
+    <input
+      className="tw-hex"
+      aria-label={p.label}
+      value={v}
+      placeholder={p.placeholder}
+      spellCheck={false}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={() => v.trim() !== p.value && p.onCommit(v.trim())}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.currentTarget as HTMLInputElement).blur();
+        if (e.key === "Escape") setV(p.value);
+      }}
+    />
   );
 }
 

@@ -6,9 +6,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 
 import { BoardTags, ChangeOutline, HistoryMenu, TagPopover, useActivity, type Step, type Tag } from "./activity";
 import { api, clientId, connectEvents, reportEditing, setAuthorName, type ServerEvent } from "./api";
-import { Canvas, clamp, fitView, isTyping, MAX_ZOOM, MIN_ZOOM, type ContextTarget, type Rect } from "./Canvas";
+import { Canvas, clamp, fitView, isTyping, MAX_ZOOM, MIN_ZOOM, type BoardAction, type ContextTarget, type Rect } from "./Canvas";
 import { AssetGrid, AssetPicker, uploadAssets, type Asset } from "./assets";
-import { ChatPanel, type Attach, type ChatEvent } from "./chat";
+import { ChatPanel, type Attach, type ChatEvent, type ChatHandle, type RunEnd } from "./chat";
+import { InlineAsk, ResultMarker } from "./InlineAsk";
+import { ELEMENT_GAP, type Bounds, type Box } from "./anchor";
 import { Compare, stepBefore } from "./compare";
 import { CheckList, checkA11y, readTweaks, TokenCheckOff, TokenPanel, TweaksPanel, useTokens, type A11yItem, type LintItem, type Tokens } from "./ds";
 import { GuidesEditor, GuidesOverlay, MAX_NOTES, NoteOptions, ShapeDrawer, ShapeOptions, ShapesLayer } from "./drawing";
@@ -19,21 +21,24 @@ import { elementAt, inlineStyles, pathOf, rectOf } from "./editor";
 import { Icon, type IconName } from "./icons";
 import { Inspector, type Comment } from "./Inspector";
 import { busyIn, choiceGroup, ForkLinks, listDot, OccTags, shortTitle, UseButton, UseConfirm, writersOn, type Occupancy } from "./occupancy";
-import { Layers } from "./Layers";
+import { Layers, PageOutline } from "./Layers";
 import { applyLive, createEcho, isPatched, shownHash, type EditResult } from "./livePatch";
-import { BoardActions, BoardOptions, FocusView, LeftPanel, MinimapOf } from "./panels";
+import { BoardActions, BoardOptions, LeftPanel, MinimapOf } from "./panels";
 import { Play } from "./Play";
 import { pKey } from "./playKey";
 import { pngFailure, pngName, shortReason } from "./exportPng";
 import { Properties } from "./Properties";
 import { inClaudeDesktop, IntroCard, isReq, ReqCount, RequestComposer, RequestsPanel, useRequests, waitingOn, WaitingTag, type ComposerTarget, type StatusActions } from "./requests";
 import { ShareButton } from "./share";
+import { FullView, type FullMode } from "./FullView";
+import { CommentComposer, PinCard } from "./CommentPop";
+import { CodePanel } from "./Code";
 import { useView, useViewStore, useViewValue, useViewWhen, type ViewStore } from "./viewStore";
 import { ContextMenu, Dialog, snapWidths, useCentred, useDialog, useToast, type MenuItem, type MenuState, Collapsible } from "./ui";
 import { elementsInside, elementUnder, kindLabel, useElementSelect } from "./useElementSelect";
 import type { Board, BoardItem, BoardResponse, LayoutGuide, Note, Shape, ShapeKind, Tool, View } from "./types";
 import { lang, LANGUAGES, setLang, strings } from "./strings";
-import { bumpHint, HINT_SESSION_MS, hintRetired, setHintsShown, useHintState } from "./hints";
+import { bumpHint } from "./hints";
 
 const DRAFT_SAVE_DELAY = 400;
 const mod = navigator.platform.includes("Mac") ? "⌘" : "Ctrl+";
@@ -43,6 +48,18 @@ type Saved = { view?: View; page?: string | null; left?: boolean; leftPane?: boo
 /** Pane width (1200 or less): Easel in the browser pane beside an agent's chat (about 990 next to a 1440 laptop's chat, up to 1200
  * on a larger screen). The left card rests as its header and opens over the canvas, the shapes fold into one button */
 export const PANE_MAX = 1200;
+/** The top-right card's folding steps, first to last: 1 Share keeps its icon only (it is opened rarely and its icon is the common one);
+ * 2 Ask AI reads AI (the same in Korean); 3 the comment count and the page count step out (the column and the page list
+ * have them); 4 ▷ steps out (each board's label has its own ▷, which opens the same menu); 5 the prototype view's restart, export and
+ * link fold into one ⋯ menu; 6 the project's name and › leave the top-left card (rather than both names cut under four letters): the
+ * page's menu opens with the project's; 7, the last, the right card moves under the left one instead of reaching it (the left card
+ * has the row to itself, and the project's name comes back) */
+const RIGHT_STEPS = 7;
+/** How much of the project's name (its button) the top-left card keeps before the right card folds; under that, and at the last
+ * step, the name is cut short first (to 56, then the page's name) */
+const PROJECT_KEEP = 120;
+/** The right column's width (Claude Design's panel measures 335 at 835 and at 1003 wide) */
+export const COL_W = 335;
 const stateKey = (title: string) => `design-canvas:${title}`;
 /** This tab's own copy comes first: localStorage is shared by every tab, so a reload would otherwise land on the view another tab
  * (another window size) saved last, often an empty area */
@@ -113,28 +130,41 @@ export function App() {
   const [firstRunHint, setFirstRunHint] = useState(false);
   const [announce, setAnnounce] = useState("");
   const [focusFile, setFocusFile] = useState<string | null>(null);
+  /** The board open in a full window (its label's ⤢), and how it sits there */
+  const [fullFile, setFullFile] = useState<string | null>(null);
+  const [fullMode, setFullMode] = useState<FullMode>("fit");
+  /** Restart in the prototype view: the board's page loads again from the start */
+  const [protoKey, setProtoKey] = useState(0);
   const [leftOpen, setLeftOpen] = useState(true);
-  /** The window: the cards, the dock and the context line are placed from it */
-  const [win, setWin] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+  /** The window: no bar above the canvas (2026-12-02, headerless); the canvas reaches the window's top and the two cards float over it */
+  const [winRaw, setWin] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   useEffect(() => {
     const on = () => setWin({ w: window.innerWidth, h: window.innerHeight });
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
   }, []);
   /** Narrow window (1000px or less): cards sit 8px from the edge and rest as their headers; the navigation card goes (zoom in View) */
-  const narrow = win.w <= 1000;
+  const narrow = winRaw.w <= 1000;
   /** Phone width (480 or less): the canvas tools fold into one button and the inspector opens as a sheet from the foot */
-  const phone = win.w <= 480;
+  const phone = winRaw.w <= 480;
   /** Pane width (PANE_MAX): the left card rests as its header and, opened, lies over the canvas until a pick, Esc or a canvas click */
-  const pane = win.w <= PANE_MAX;
+  const pane = winRaw.w <= PANE_MAX;
+  /** Resting bars at every width (2026-11-30, Claude Design's arrangement): the two canvas cards 36 tall at 12 from the edges (8 on a
+   * phone), the dock 40 with 32 px buttons, the context line 32 at pane width (36 wider). ctxBottom: the context line's foot, 8px above
+   * the dock. Panels keep their roomy sizes */
+  const barH = 36;
+  const ctxH = pane ? 32 : 36;
+  const edge = phone ? 8 : 12;
+  const ctxBottom = edge + 40 + 8;
   /** The left card as last set at a wide window: what localStorage keeps, and what comes back when the window widens again */
   const wideLeft = useRef(true);
   /** Clean view (⇧⌘\ or View): every card, the dock and the context line step away; Esc, the same key or the handle bring them back */
   const [clean, setClean] = useState(false);
-  const hints = useHintState();
+  /** The canvas area: the whole window */
+  const win = winRaw;
+  /** The comment opened from its pin: highlighted in the inspector's list */
+  const [openCmt, setOpenCmt] = useState<string | null>(null);
   const [minimapOpen, setMinimapOpen] = useState(true);
-  /** Narrow windows: the minimap is off unless switched on in View (it then floats under the left card) */
-  const [mapNarrow, setMapNarrow] = useState(false);
   /** The left card's foot and the dock's width, measured: the navigation card keeps clear of both (see navLift and mapTop below) */
   const [leftEl, setLeftEl] = useState<HTMLElement | null>(null);
   const [leftBottom, setLeftBottom] = useState(0);
@@ -155,9 +185,21 @@ export function App() {
     setHintW(w);
   }, []);
   const [dockW, setDockW] = useState(0);
+  /** Where the minimap would be (set while rendering, below) and whether what is on the context line now reaches over it: measured,
+   *  the map yields only while that is on screen */
+  const mapRect = useRef<{ left: number; right: number; top: number; bottom: number } | null>(null);
+  const [ctxOverMap, setCtxOverMap] = useState(false);
   useLayoutEffect(() => {
     const w = document.querySelector<HTMLElement>(".oc .oc-dock")?.offsetWidth ?? 0;
     if (w !== dockW) setDockW(w);
+    const m = mapRect.current;
+    const over =
+      !!m &&
+      [...document.querySelectorAll<HTMLElement>(".oc .etb.oc-anchored, .oc .canvas-hint, .oc .oc-ask, .oc .oc-result")].some((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && r.left < m.right + 8 && r.right > m.left - 8 && r.top < m.bottom + 8 && r.bottom > m.top - 8;
+      });
+    if (over !== ctxOverMap) setCtxOverMap(over);
   });
   const [menu, setMenu] = useState<MenuState>(null);
   const [hist, setHist] = useState({ canUndo: false, canRedo: false, undo: [] as string[], redo: [] as string[] });
@@ -189,8 +231,14 @@ export function App() {
   const [comments, setComments] = useState<Comment[]>([]);
   /* ---------- AI requests for the agent you're talking to (host mode, requests.tsx) ---------- */
   const req = useRequests();
-  /** The request composer in the context line (where the element toolbar sits) */
+  /** The request composer in the context line (where the element toolbar sat): replaced by the inline composer, kept empty */
   const [composer, setComposer] = useState<ComposerTarget | null>(null);
+  /** AI at the element (2026-12-02): the inline composer's place and what it is about; a run sent from it; its result marker */
+  type InlineAt = { kind: "element" | "board" | "canvas"; file?: string; path?: string; about: string; target: ComposerTarget | null };
+  const [inlineAt, setInlineAt] = useState<InlineAt | null>(null);
+  const runAt = useRef<{ id: string; at: InlineAt } | null>(null);
+  const [result, setResult] = useState<(RunEnd & { at: InlineAt }) | null>(null);
+  const chatHandle = useRef<ChatHandle | null>(null);
   /** The one-time Switch / Keep Easel chat card, holding the Ask AI that opened it */
   const [intro, setIntro] = useState<{ target: AskTarget; chat: () => void } | null>(null);
   /** Host mode, after Use Easel chat: the AI tab shows Easel's chat until Back to requests */
@@ -325,11 +373,97 @@ export function App() {
     snapWidths(leftTabsRef.current);
     snapWidths(rightTabsRef.current);
     snapWidths(rheadRef.current);
-    // The resting inspector's width: in a narrow window the resting left card stops 8px short of it (see leftRoom)
-    const w = rheadRef.current?.closest<HTMLElement>(".oc-right.is-rest")?.offsetWidth ?? 0;
+    // The top-right card's buttons (Comments to the zoom percent) as wide as they are now; the resting card's width
+    const rh = rheadRef.current;
+    const first = rh?.querySelector<HTMLElement>(".oc-cmts");
+    if (!rh || !first) return;
+    // Out of sight (clean view): nothing to measure
+    const last = [...rh.children].filter((e) => e.getClientRects().length).pop();
+    if (!last || !first.getClientRects().length) return;
+    const buttonsW = Math.ceil(last.getBoundingClientRect().right - first.getBoundingClientRect().left);
+    const w = rh.closest<HTMLElement>(".oc-right.is-rest")?.offsetWidth ?? 0;
     if (w !== restRightW) setRestRightW(w);
+    // What the top-left card needs at least: its buttons, the divider and ›, and a few letters of the project's and the page's names
+    const head = document.querySelector<HTMLElement>(".oc-left .oc-head");
+    const lcard = head?.closest<HTMLElement>(".oc-left");
+    if (!head || !lcard) return;
+    // Each name as wide as it would be uncut (the button less its cut text plus the text's own width); the project's counted up to
+    // PROJECT_KEEP, the page's whole: the right card folds before the page's name is cut, and before the project's goes under that
+    // A name's button less its text: from the button's left to its last part's right, and its right padding (not the button's own
+    // width, which its min-width may stretch past its contents)
+    const chromeOf = (e: HTMLElement, x: HTMLElement) => {
+      const end = [...e.children].filter((c) => c.getClientRects().length).pop()!.getBoundingClientRect().right;
+      return end - e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingRight) - x.getBoundingClientRect().width;
+    };
+    const natural = (e: HTMLElement | null, t: string) => {
+      const x = e?.querySelector<HTMLElement>(t);
+      // scrollWidth is rounded (down, too): an uncut name's own fractional width is the larger
+      return e && x ? Math.ceil(chromeOf(e, x) + Math.max(x.scrollWidth, x.getBoundingClientRect().width)) : 0;
+    };
+    const proj = head.querySelector<HTMLElement>(".oc-project");
+    const page = head.querySelector<HTMLElement>(".oc-page");
+    const named = (proj?.getBoundingClientRect().width ?? 0) + (page?.getBoundingClientRect().width ?? 0);
+    // The least a name is cut to: its first four letters and … (a shorter name whole). Held as the button's min-width, so no name
+    // ever shows less
+    const least = (e: HTMLElement | null, t: string) => {
+      const x = e?.querySelector<HTMLElement>(t);
+      if (!e || !x) return 0;
+      // Four letters that show: spaces do not count ("02 영…" is three)
+      const letters = [...(x.textContent ?? "")];
+      let n = 0;
+      const cut = letters.findIndex((ch) => /\S/.test(ch) && ++n > 4);
+      if (cut < 0) return natural(e, t);
+      const c = (measureCtx.current ??= document.createElement("canvas").getContext("2d"));
+      if (!c) return 0;
+      c.font = getComputedStyle(x).font;
+      return Math.ceil(chromeOf(e, x) + c.measureText(letters.slice(0, cut).join("").trimEnd() + "…").width);
+    };
+    const projLeast = least(proj, ".app-title");
+    const pageLeast = least(page, ".oc-page-name");
+    if (proj && proj.style.minWidth !== `${projLeast}px`) proj.style.minWidth = `${projLeast}px`;
+    if (page && page.style.minWidth !== `${pageLeast}px`) page.style.minWidth = `${pageLeast}px`;
+    // Steps 3 to 5 (the counts, ▷, the prototype view's three) wait until both names are down to four letters: a count says more than
+    // the rest of a name. From step 6 the project's name is out of the card (its menu opens from the top of the page's): the page's
+    // name alone
+    const want = (step: number) =>
+      step < 2 ? Math.min(natural(proj, ".app-title"), PROJECT_KEEP) + natural(page, ".oc-page-name") : step < 6 ? projLeast + pageLeast : pageLeast;
+    // The row as long as its contents (from the card's left to its last part's right, and the padding), also when the card cuts it
+    // or is wider than it; less the names
+    const rowEnd = [...head.children].filter((c) => c.getClientRects().length).pop()?.getBoundingClientRect().right ?? 0;
+    const fixed = rowEnd - head.getBoundingClientRect().left + parseFloat(getComputedStyle(head).paddingRight) - named;
+    const collapsed = lcard.classList.contains("is-collapsed");
+    // The row's whole width, names uncut: the resting card is that (up to its room), and so is the open panel when wider than 240, so
+    // the row (the same row) does not change when the panel opens
+    const rowW = Math.ceil(fixed + Math.min(200, natural(proj, ".app-title")) + natural(page, ".oc-page-name")); // 200: the name's max-width
+    if (rowW !== restLeftW) setRestLeftW(rowW);
+    // Room for the right card's buttons at a step: from 8px after the left card to the window's right edge less the card's inset and padding
+    // and, on the canvas, never more than the open column's row holds (4 and 16 in), so opening the column moves none of them (the
+    // prototype view's card stays a card over an open column: see style.css)
+    const room = (step: number) => (step >= RIGHT_STEPS ? Infinity : Math.min(focusFile ? Infinity : COL_W - 4 - 16, winRaw.w - edge * 2 - 8 - 8 - (collapsed ? fixed + want(step) : lcard.offsetWidth)));
+    // Whenever what decides the fit changes (the window's width, the left card opening or closing, the view, the names, the counts),
+    // start again from all labels and fold step by step: layout effects re-render before paint, so no step is ever seen
+    const key = [winRaw.w, collapsed, focusFile, board?.title, currentPage, openComments, rest].join("|");
+    if (key !== stepKey.current) {
+      stepKey.current = key;
+      if (rightStep !== 0) return setRightStep(0);
+    }
+    if (buttonsW > room(rightStep) && rightStep < RIGHT_STEPS) setRightStep(rightStep + 1);
   });
   const [restRightW, setRestRightW] = useState(0);
+  /** Other Easel canvases running on this machine, for the project menu (server: /api/projects); fetched on load and on focus */
+  type Other = { port: number; title: string; root: string };
+  const [others, setOthers] = useState<Other[]>([]);
+  const loadOthers = () => api.get<{ projects: Other[] }>("/api/projects").then((r) => setOthers(r.projects), () => setOthers([]));
+  useEffect(() => {
+    void loadOthers();
+    window.addEventListener("focus", loadOthers);
+    return () => window.removeEventListener("focus", loadOthers);
+  }, []);
+  /** How far the top-right card has folded its labels to keep clear of the top-left card (0: all labels; see RIGHT_STEPS) */
+  const [rightStep, setRightStep] = useState(0);
+  const stepKey = useRef("");
+  const measureCtx = useRef<CanvasRenderingContext2D | null>(null);
+  const [restLeftW, setRestLeftW] = useState(240);
 
   useEffect(() => {
     void load();
@@ -637,12 +771,12 @@ export function App() {
   /** Decision c: boards run under the cards, but Fit all and zoom-to-selection keep to the clear area between them and above the
    * context line (x 264 to 1140 at 1440 wide with both cards). The inspector's column counts even at rest: its header stands at the top */
   const clearArea = (): Rect => {
-    const inset = narrow ? 8 : 12;
+    const inset = edge;
     if (clean) return { x: 0, y: 0, w: size.w, h: size.h };
     const x = !pane && leftOpen ? inset + 240 + inset : 0;
-    const right = narrow ? size.w : size.w - inset - 288;
-    const y = narrow ? inset + 48 : 0;
-    const bottom = size.h - (narrow ? 64 : 68) - 36;
+    const right = !pane && rightOpen ? size.w - COL_W : size.w;
+    const y = inset + barH;
+    const bottom = size.h - ctxBottom - ctxH;
     return { x, y, w: right - x, h: bottom - y };
   };
   /** Centre a board point in the clear area (minimap jumps) */
@@ -677,7 +811,29 @@ export function App() {
         setFirstRunHint(true);
       } else setView(fitView(Object.values(board.boards), canvasSize, 60, clearArea()));
     } else setView(fitView(Object.values(board.boards), canvasSize, 60, clearArea()));
+    // A link with a fragment wins over the saved view
+    if (location.hash) applyHash(location.hash);
   }, [board, canvasSize]);
+  useEffect(() => {
+    const on = () => applyHash(location.hash);
+    window.addEventListener("popstate", on);
+    return () => window.removeEventListener("popstate", on);
+  });
+  // The URL's fragment follows where you are: a new history step for a page or the prototype view, the same step for a pick
+  const lastHash = useRef<{ hash: string; step: string } | null>(null);
+  useEffect(() => {
+    if (!board || !restored.current) return;
+    const one = selected.length === 1 && !editFile ? selected[0] : null;
+    const hash = focusFile ? `#play-${encodeURIComponent(focusFile)}` : one ? `#artboard-${encodeURIComponent(one)}` : currentPage && pages.length > 1 ? `#page-${encodeURIComponent(currentPage)}` : "";
+    // A step is the page and the view: a pick on the same page rewrites the current step
+    const step = `${focusFile ? "play" : "canvas"}:${currentPage ?? ""}:${focusFile ?? ""}`;
+    const prev = lastHash.current;
+    lastHash.current = { hash, step };
+    if (location.hash === hash || (!hash && !location.hash)) return;
+    const url = `${location.pathname}${location.search}${hash}`;
+    if (prev && prev.step !== step && !applyingHash.current) history.pushState(null, "", url);
+    else history.replaceState(null, "", url);
+  }, [board, currentPage, focusFile, selected, editFile, pages.length]);
   // Remember view state (300ms after the view or the panels last changed)
   useEffect(() => {
     if (!board) return;
@@ -727,13 +883,13 @@ export function App() {
       const vy = -view.y / view.zoom;
       const vw = size.w / view.zoom;
       const vh = size.h / view.zoom;
-      const visibleArtboards = focusFile ? [focusFile] : visibleBoards.filter((f) => {
+      const visibleArtboards = fullFile ? [fullFile] : focusFile ? [focusFile] : visibleBoards.filter((f) => {
         const b = board.boards[f];
         return b.x < vx + vw && b.x + b.w > vx && b.y < vy + vh && b.y + b.h > vy;
       });
       void api
         .put("/api/context", {
-          mode: playFile ? "play" : focusFile ? "focus" : editFile ? "edit" : "canvas",
+          mode: playFile ? "play" : focusFile || fullFile ? "focus" : editFile ? "edit" : "canvas",
           page: currentPage,
           pageName: pages.find((p) => p.id === currentPage)?.name ?? null,
           visibleArtboards,
@@ -749,7 +905,7 @@ export function App() {
       off();
       window.clearTimeout(t);
     };
-  }, [currentPage, selected, editFile, focusFile, playFile, visibleBoards, size.w, size.h]);
+  }, [currentPage, selected, editFile, focusFile, fullFile, playFile, visibleBoards, size.w, size.h]);
 
   useEffect(() => {
     if (!locate || !board || !locate.every((f) => board.boards[f])) return;
@@ -784,7 +940,7 @@ export function App() {
     let armed = false;
     const arm = window.setTimeout(() => (armed = true), 1500);
     const off = () => armed && setFirstRunHint(false);
-    const t = window.setTimeout(() => setFirstRunHint(false), 15000);
+    const t = window.setTimeout(() => setFirstRunHint(false), 8000);
     window.addEventListener("pointerdown", off, true);
     window.addEventListener("keydown", off, true);
     return () => {
@@ -899,7 +1055,7 @@ export function App() {
       title: strings.menu.newBoard,
       items: TEMPLATES.flatMap((t, i): MenuItem[] => [
         ...(i && TEMPLATES[i - 1].group !== t.group ? ["sep" as const] : []),
-        { label: `${t.label} · ${t.size}`, icon: t.group === 2 ? "page" : "board", shortcut: t.id === "blank" ? strings.menu.drawWithB : undefined, run: () => createFromTemplate(t) },
+        { label: `${t.label} · ${t.size}`, shortcut: t.id === "blank" ? strings.menu.drawWithB : undefined, run: () => createFromTemplate(t) },
       ]),
     });
   /** Open chat (with an optional draft and attachments) */
@@ -939,8 +1095,45 @@ export function App() {
   const hostAsk = (target: AskTarget) => {
     setIntro(null);
     if (typeof target === "function") target();
-    else if (target) setComposer(target);
-    else openChat();
+    else openInline(target);
+  };
+  /** The inline composer: at the element, at a board, or (nothing picked) under the top-right AI for the boards in view */
+  const openInline = (target: ComposerTarget | null) => {
+    setResult(null);
+    chatHandle.current?.check();
+    if (target && target.kind === "element") return setInlineAt({ kind: "element", file: target.file, path: target.path, about: target.label, target });
+    if (target) return setInlineAt({ kind: "board", file: target.file, about: target.label, target });
+    const v = viewStore.get();
+    const vx = -v.x / v.zoom, vy = -v.y / v.zoom, vw = size.w / v.zoom, vh = size.h / v.zoom;
+    const inView = visibleBoards.filter((f) => { const b = board!.boards[f]; return b.x < vx + vw && b.x + b.w > vx && b.y < vy + vh && b.y + b.h > vy; });
+    setInlineAt({ kind: "canvas", about: strings.inline.visible(inView.length), target: inView.length ? boardTarget(inView[0], "board", undefined, inView) : null });
+  };
+  /** Sends from the inline composer: a request in host mode, an Easel chat run otherwise (the column stays as it is) */
+  const sendInline = async (at: InlineAt, text: string): Promise<string | null> => {
+    if (req.host) {
+      const t = at.target ?? (visibleBoards[0] ? boardTarget(visibleBoards[0], "board", undefined, visibleBoards) : null);
+      if (!t) return strings.app.emptyPage;
+      try {
+        await api.post("/api/requests", { action: "create", file: t.file, path: t.path, text, author: me, attach: { kind: t.kind, label: t.label, ...(t.boards ? { boards: t.boards } : {}) } });
+        setInlineAt(null);
+        toast({ tone: "ok", text: strings.requests.added });
+        return null;
+      } catch (e) {
+        return (e as Error).message;
+      }
+    }
+    const h = chatHandle.current;
+    if (!h) return "";
+    const r = await h.send(text);
+    if ("error" in r) return r.error;
+    runAt.current = { id: r.id, at };
+    setInlineAt(null);
+    return null;
+  };
+  const onRunEnd = (r: RunEnd) => {
+    if (runAt.current?.id !== r.id) return;
+    setResult({ ...r, at: runAt.current.at });
+    runAt.current = null;
   };
   const requestError = (e: unknown) => toast({ tone: "error", text: (e as Error).message });
   /** Easel chat with a comment attached (the comment's Send to AI in Easel-chat mode, and Use Easel chat on a request) */
@@ -1036,7 +1229,7 @@ export function App() {
     notes: { ...b.notes, ...Object.fromEntries(notes.filter((id) => b.notes[id]).map((id) => [id, { ...b.notes[id], x: b.notes[id].x + dx, y: b.notes[id].y + dy }])) },
     shapes: { ...(b.shapes ?? {}), ...Object.fromEntries(shapeIds.filter((id) => b.shapes?.[id]).map((id) => [id, { ...b.shapes![id], x: b.shapes![id].x + dx, y: b.shapes![id].y + dy }])) },
   });
-  const nudge = (dx: number, dy: number) => update((b) => shifted(b, dx, dy), selected.length ? strings.history.moveBoard : selectedNotes.length ? strings.history.moveNote : strings.history.moveShape);
+  const nudge = (dx: number, dy: number) => update((b) => shifted(b, dx, dy, selected.filter((f) => !b.boards[f]?.locked), selectedNotes.filter((id) => !b.notes[id]?.locked)), selected.length ? strings.history.moveBoard : selectedNotes.length ? strings.history.moveNote : strings.history.moveShape);
 
   /* ---------- Notes ---------- */
   const newNoteId = () => {
@@ -1215,13 +1408,14 @@ export function App() {
       y: at.clientY,
       title: pages[i]?.name,
       items: [
-        { label: strings.menu.rename, icon: "edit", run: () => void renamePage(id) },
-        { label: strings.menu.moveUp, icon: "chevronDown", disabled: i <= 0, run: () => movePage(id, i - 1) },
-        { label: strings.menu.moveDown, icon: "chevronDown", disabled: i >= pages.length - 1, run: () => movePage(id, i + 1) },
-        { label: board?.launch?.page === id ? strings.menu.unsetLaunchPage : strings.menu.setLaunchPage, icon: "page", run: () => update((b) => ({ ...b, launch: { ...(b.launch ?? { view: "canvas" }), page: b.launch?.page === id ? undefined : id } }), strings.history.launchPage) },
-        ...(selected.length ? [{ label: strings.menu.moveSelectedToPage(selected.length), icon: "page" as IconName, run: () => update((b) => ({ ...b, boards: { ...b.boards, ...Object.fromEntries(selected.map((f) => [f, { ...b.boards[f], page: id === pages[0]?.id ? undefined : id }])) } }), strings.history.moveToPage) }] : []),
+        { label: strings.toolbar.copyPageLink, run: () => void copyLink(linkTo("page", id)) },
+        { label: strings.menu.rename, run: () => void renamePage(id) },
+        { label: strings.menu.moveUp, disabled: i <= 0, run: () => movePage(id, i - 1) },
+        { label: strings.menu.moveDown, disabled: i >= pages.length - 1, run: () => movePage(id, i + 1) },
+        { label: board?.launch?.page === id ? strings.menu.unsetLaunchPage : strings.menu.setLaunchPage, run: () => update((b) => ({ ...b, launch: { ...(b.launch ?? { view: "canvas" }), page: b.launch?.page === id ? undefined : id } }), strings.history.launchPage) },
+        ...(selected.length ? [{ label: strings.menu.moveSelectedToPage(selected.length), run: () => update((b) => ({ ...b, boards: { ...b.boards, ...Object.fromEntries(selected.map((f) => [f, { ...b.boards[f], page: id === pages[0]?.id ? undefined : id }])) } }), strings.history.moveToPage) }] : []),
         "sep",
-        { label: strings.menu.delete, icon: "trash", danger: true, disabled: pages.length <= 1, run: () => void deletePage(id) },
+        { label: strings.menu.delete, danger: true, disabled: pages.length <= 1, run: () => void deletePage(id) },
       ],
     });
   };
@@ -1254,30 +1448,257 @@ export function App() {
     }
   };
 
+  /** Whether a board declares adjustable values, read once per loaded page (the canvas asks on every pan step) */
+  const tweakCache = useRef(new WeakMap<Document, boolean>());
+  const hasTweaks = useCallback((f: string) => {
+    const d = frames.current.get(f)?.contentDocument;
+    if (!d) return false;
+    let v = tweakCache.current.get(d);
+    if (v === undefined) {
+      v = !!readTweaks(d);
+      if (d.readyState === "complete") tweakCache.current.set(d, v);
+    }
+    return v;
+  }, []);
+  /* ---------- Deep links (batch 4) ----------
+   * The URL's fragment says where you are: #page-<id> (a page of the canvas), #artboard-<file> (one board selected on the canvas),
+   * #play-<file> (that board in the prototype view). A page or the prototype view is a step in the browser's history (back and forward
+   * walk them); picking a board only rewrites the current step. A link opened later, or pasted into another tab of the same canvas,
+   * lands there. Links are local: http://localhost:<port>/ is this project's canvas only while it runs on that port */
+  const linkTo = (kind: "page" | "artboard" | "play", id: string) => `${location.origin}${location.pathname}${location.search}#${kind}-${encodeURIComponent(id)}`;
+  const copyLink = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ tone: "ok", text: strings.toast.linkCopied });
+    } catch (e) {
+      toast({ tone: "error", text: String((e as Error).message) });
+    }
+  };
+  /** While a fragment is being applied, the view it sets is not written back as a new step */
+  const applyingHash = useRef(false);
+  const applyHash = (hash: string) => {
+    if (!board) return false;
+    const m = /^#(page|artboard|play)-(.+)$/.exec(hash);
+    if (!m) return false;
+    const id = decodeURIComponent(m[2]);
+    const pageOf = (f: string) => board.boards[f]?.page ?? pages[0]?.id ?? null;
+    applyingHash.current = true;
+    window.setTimeout(() => (applyingHash.current = false), 0);
+    if (m[1] === "page") {
+      if (!pages.some((p) => p.id === id)) return false;
+      setFullFile(null);
+      setFocusFile(null);
+      setPage(id);
+      return true;
+    }
+    if (!board.boards[id]) return false;
+    setFullFile(null);
+    setPage(pageOf(id));
+    if (m[1] === "play") {
+      setFocusFile(id);
+      return true;
+    }
+    setFocusFile(null);
+    setEditFile(null);
+    setLocate([id]);
+    return true;
+  };
+  /** Back from the full window: the board stays selected, the canvas where it was */
+  const closeFull = () => {
+    if (fullFile) setSelected([fullFile]);
+    setFullFile(null);
+  };
+  /** The prototype view's boards: every page in order, each page's boards in the canvas's order (← → walk them) */
+  const protoList = useMemo(() => {
+    if (!board) return [] as { page: string | null; files: string[] }[];
+    const ids = pages.length ? pages.map((p) => p.id) : [null];
+    return ids.map((id) => ({ page: id, files: board.order.filter((f) => board.boards[f] && (id === null || (board.boards[f].page ?? pages[0]?.id) === id)) }));
+  }, [board, pages]);
+  const openProto = (f: string) => {
+    restRight();
+    setFullFile(null);
+    setFocusFile(f);
+  };
+  /** Back to the canvas: the board selected, the canvas where it was */
+  const closeProto = () => {
+    if (focusFile) setSelected([focusFile]);
+    setFocusFile(null);
+  };
+  const stepProto = (d: number) => {
+    const flat = protoList.flatMap((g) => g.files);
+    const i = flat.indexOf(focusFile ?? "");
+    const n = flat[i + d];
+    if (n) setFocusFile(n);
+  };
+  /** The board switcher in the prototype view's top-left card: every board, grouped by page */
+  const protoBoardsMenu = (at: { clientX: number; clientY: number }) =>
+    setMenu({
+      x: at.clientX,
+      y: at.clientY,
+      title: titled(strings.toolbar.protoBoards, at).title,
+      className: "proto-menu",
+      items: [...titled(strings.toolbar.protoBoards, at).items, ...protoList.flatMap((g) => [
+        ...(pages.length > 1 ? [{ label: pages.find((p) => p.id === g.page)?.name ?? "", heading: true, run: () => {} }] : []),
+        ...g.files.map((f) => ({ label: board!.boards[f].title ?? f, tip: f, check: f === focusFile, run: () => setFocusFile(f) })),
+      ])],
+    });
+  /** At the narrowest the project's name leaves the top-left card: the page's (or the board's) menu opens with a row for it, which opens
+   *  the project menu in its place */
+  const projectRow = (at: { clientX: number; clientY: number }): MenuItem[] =>
+    rightStep === 6 && board
+      ? [{ label: board.title ?? "", shortcut: "›", aria: strings.toolbar.projectMenu(board.title ?? ""), tip: data?.dir ?? board.title, run: () => window.setTimeout(() => projectMenu(at), 0) }, "sep"]
+      : [];
+  /** A menu's title, or, with the project's row on top, a heading after that row (the title would read as the project's) */
+  const titled = (title: string, at: { clientX: number; clientY: number }) =>
+    projectRow(at).length ? { items: [...projectRow(at), { label: title, heading: true, run: () => {} } as MenuItem] } : { title, items: [] as MenuItem[] };
+  /** ▷ in the top-right card: this page's prototypes (boards marked playable), then its static boards; a choice opens it in the
+   *  prototype view */
+  const playMenu = (at: { clientX: number; clientY: number }) => {
+    const protos = visibleBoards.filter((f) => board!.boards[f]?.is_interactive);
+    const statics = visibleBoards.filter((f) => !board!.boards[f]?.is_interactive);
+    const row = (f: string) => ({ label: board!.boards[f].title ?? f, tip: f, check: focusFile ? f === focusFile : undefined, run: () => openProto(f) });
+    setMenu({
+      x: at.clientX,
+      y: at.clientY,
+      right: true,
+      className: "play-menu oc-menu",
+      title: strings.toolbar.playMenu,
+      items: [
+        ...(protos.length ? [{ label: strings.toolbar.protoHeading, heading: true, run: () => {} }, ...protos.map(row)] : []),
+        ...(protos.length && statics.length ? ["sep" as const] : []),
+        ...(statics.length ? [{ label: strings.toolbar.staticHeading, heading: true, run: () => {} }, ...statics.map(row)] : []),
+        ...(!visibleBoards.length ? [{ label: strings.toolbar.noBoards, disabled: true, run: () => {} }] : []),
+      ],
+    });
+  };
+  /** A board label's own controls (Canvas onBoardAction) */
+  const boardAction = (f: string, a: BoardAction, at: { clientX: number; clientY: number }) => {
+    if (a === "export") return void exportPng(f);
+    if (a === "expand") return setFullFile(f);
+    if (a === "tweaks") {
+      setPanelTab("tweaks");
+      setCmtAll(false);
+      setEditFile(null);
+      setSelected([f]);
+      setSelectedNotes([]);
+      setSelectedShapes([]);
+      setRightTab("inspect");
+      setRightOpen(true);
+      return;
+    }
+    setMenu({
+      x: at.clientX,
+      y: at.clientY,
+      className: "play-menu",
+      items: [
+        { label: strings.menu.playInPlace, shortcut: "P", run: () => (inlinePlay === f ? stopInline() : setInlinePlay(f)) },
+        { label: strings.menu.playFullScreen, run: () => setPlayFile(f) },
+      ],
+    });
+  };
+
+  /* ---------- Lock, copy as, properties, flip (batch 8) ---------- */
+  /** ⌘L: the picked boards and notes lock (or, all locked already, unlock); stored in board.json */
+  const lockTargets = (files = selected, notes = selectedNotes) => {
+    if (!board || (!files.length && !notes.length)) return;
+    const all = files.every((f) => board.boards[f]?.locked) && notes.every((id) => board.notes[id]?.locked);
+    const set = <T extends { locked?: boolean }>(o: T): T => {
+      const n = { ...o };
+      if (all) delete n.locked;
+      else n.locked = true;
+      return n;
+    };
+    update((b) => ({
+      ...b,
+      boards: { ...b.boards, ...Object.fromEntries(files.filter((f) => b.boards[f]).map((f) => [f, set(b.boards[f])])) },
+      notes: { ...b.notes, ...Object.fromEntries(notes.filter((id) => b.notes[id]).map((id) => [id, set(b.notes[id])])) },
+    }), all ? strings.history.unlock : strings.history.lock);
+  };
+  const copyPng = async (file: string, path?: string) => {
+    try {
+      const png = await api.blob("/api/screenshot", { file, path: path ?? "", inline: true });
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      toast({ tone: "ok", text: strings.toast.copiedPng });
+    } catch (e) {
+      const err = e as Error & { status?: number };
+      toast({ tone: "error", text: pngFailure(err.status, err.message) === "browser" ? strings.toast.pngNeedsBrowser : strings.toast.pngFailed(shortReason(err.message)) });
+    }
+  };
+  /** A board's own HTML, as the file has it (the canvas's injected probe left out) */
+  const copyBoardHtml = async (file: string) => {
+    const html = (await (await fetch(`/screens/${encodeURIComponent(file)}`)).text()).replace(/<script data-dc-probe[\s\S]*?<\/script>/, "");
+    await navigator.clipboard.writeText(html);
+    toast({ tone: "ok", text: strings.toast.copiedHtml });
+  };
+  /** ⌥⌘C / ⌥⌘V: the element's inline style, to paste onto other elements (each write changes only their style attribute) */
+  const copyProps = () => {
+    const sel = edit.state.selection;
+    const doc = editFile ? frames.current.get(editFile)?.contentDocument : null;
+    const el = sel && doc ? elementAt(doc, sel.path) : null;
+    if (!el) return;
+    try {
+      localStorage.setItem("design-canvas:props", el.getAttribute("style") ?? "");
+    } catch {
+      /* ignore */
+    }
+    toast({ tone: "ok", text: strings.toast.copiedProps });
+  };
+  const pasteProps = async () => {
+    let style: string | null = null;
+    try {
+      style = localStorage.getItem("design-canvas:props");
+    } catch {
+      /* ignore */
+    }
+    if (style == null || !editFile) return;
+    for (const p of edit.state.paths) {
+      const hash = await hashOf(editFile, p).catch(() => null);
+      if (hash) await doEdit({ op: "setStyleText", path: p, hash, text: style }, editFile);
+    }
+  };
+  /** ⇧H / ⇧V: mirror the element (a scale in its inline transform, toggled) */
+  const flip = (axis: "x" | "y") => {
+    const sel = edit.state.selection;
+    const doc = editFile ? frames.current.get(editFile)?.contentDocument : null;
+    const el = sel && doc ? (elementAt(doc, sel.path) as HTMLElement | null) : null;
+    if (!el) return;
+    const word = axis === "x" ? "scaleX(-1)" : "scaleY(-1)";
+    const cur = el.style.transform || "";
+    const next = cur.includes(word) ? cur.replace(word, "").trim() : `${cur} ${word}`.trim();
+    setElementStyle("transform", next);
+  };
+
   /* ---------- Context menus ---------- */
   const boardMenuItems = (file: string): MenuItem[] => {
     const files = selected.includes(file) ? selected : [file];
     const many = files.length > 1;
     return [
-      { label: strings.menu.selectInside, icon: "select", shortcut: "Enter", disabled: many, run: () => selectInside(file) },
+      { label: strings.menu.selectInside, shortcut: "Enter", disabled: many, run: () => selectInside(file) },
+      { label: strings.menu.focusView, shortcut: "F", disabled: many, run: () => openProto(file) },
+      { label: strings.menu.goToBoard, shortcut: "⇧2", run: () => goTo(files) },
+      "sep",
       // Any board plays: trying a board is viewing it, so it needs no flag in board.json (is_interactive only shows the ▶ on its label)
-      { label: inlinePlay === file ? strings.menu.stopPlay : strings.menu.playInPlace, icon: "play", shortcut: "P", disabled: many, run: () => (inlinePlay === file ? stopInline() : setInlinePlay(file)) },
-      { label: strings.menu.playFullScreen, icon: "play", disabled: many, run: () => setPlayFile(file) },
-      { label: strings.menu.askReview, icon: "comment", run: () => askAi(boardTarget(file, "review", strings.prompts.review, files), () => openChat(strings.prompts.review, files)) },
-      { label: strings.menu.focusView, icon: "focus", shortcut: "F", disabled: many, run: () => setFocusFile(file) },
-      { label: strings.menu.askAI, aria: strings.menu.askAIAria, icon: "comment", shortcut: `${mod}J`, run: () => askAi(boardTarget(file, "board", undefined, files), () => openChat(undefined, files)) },
-      ...(errors[file] || data?.missing.includes(file) ? [{ label: strings.menu.askFixErrors, icon: "warn" as IconName, run: () => askFix([file]) }] : []),
-      { label: strings.menu.goToBoard, icon: "fit", shortcut: "⇧2", run: () => goTo(files) },
+      { label: inlinePlay === file ? strings.menu.stopPlay : strings.menu.playInPlace, shortcut: "P", disabled: many, run: () => (inlinePlay === file ? stopInline() : setInlinePlay(file)) },
+      { label: strings.menu.playFullScreen, disabled: many, run: () => setPlayFile(file) },
       "sep",
-      { label: strings.menu.rename, icon: "title", shortcut: "F2", disabled: many, run: () => void renameBoard(file) },
-      { label: strings.menu.renameFile, icon: "link", disabled: many, run: () => void renameFile(file) },
-      { label: strings.menu.duplicate, icon: "copy", shortcut: `${mod}D`, disabled: many, run: () => void duplicateBoard(file) },
-      { label: exportingPng.includes(file) ? strings.menu.exportingPng : strings.menu.exportPng, icon: "image", disabled: many || exportingPng.includes(file) || !!data?.missing.includes(file), run: () => void exportPng(file) },
+      { label: strings.menu.rename, shortcut: "F2", disabled: many, run: () => void renameBoard(file) },
+      { label: strings.menu.renameFile, disabled: many, run: () => void renameFile(file) },
+      { label: strings.menu.duplicate, shortcut: `${mod}D`, disabled: many, run: () => void duplicateBoard(file) },
+      { label: files.every((f) => board?.boards[f]?.locked) ? strings.menu.unlock : strings.menu.lock, shortcut: `${mod}L`, run: () => lockTargets(files, []) },
       "sep",
-      { label: strings.menu.front, icon: "front", shortcut: `${mod}]`, run: () => reorder(files, "front") },
-      { label: strings.menu.back, icon: "back", shortcut: `${mod}[`, run: () => reorder(files, "back") },
+      { label: strings.toolbar.copyLink, disabled: many, run: () => void copyLink(linkTo("artboard", file)) },
+      { label: strings.menu.copyPng, shortcut: `⇧${mod}C`, disabled: many || !!data?.missing.includes(file), run: () => void copyPng(file) },
+      { label: strings.menu.copyHtml, disabled: many, run: () => void copyBoardHtml(file) },
+      { label: exportingPng.includes(file) ? strings.menu.exportingPng : strings.menu.exportPng, disabled: many || exportingPng.includes(file) || !!data?.missing.includes(file), run: () => void exportPng(file) },
       "sep",
-      { label: many ? strings.menu.deleteBoards(files.length) : strings.menu.delete, icon: "trash", shortcut: "⌫", danger: true, run: () => void deleteBoards(files) },
+      { label: strings.menu.front, shortcut: `${mod}]`, run: () => reorder(files, "front") },
+      { label: strings.menu.back, shortcut: `${mod}[`, run: () => reorder(files, "back") },
+      "sep",
+      { label: strings.menu.askReview, run: () => askAi(boardTarget(file, "review", strings.prompts.review, files), () => openChat(strings.prompts.review, files)) },
+      { label: strings.menu.askAI, aria: strings.menu.askAIAria, shortcut: `${mod}J`, run: () => askAi(boardTarget(file, "board", undefined, files), () => openInline(boardTarget(file, "board", undefined, files))) },
+      ...(errors[file] || data?.missing.includes(file) ? [{ label: strings.menu.askFixErrors, run: () => askFix([file]) }] : []),
+      "sep",
+      { label: many ? strings.menu.deleteBoards(files.length) : strings.menu.delete, shortcut: "⌫", danger: true, run: () => void deleteBoards(files) },
     ];
   };
   const onContext = (t: ContextTarget, at: { clientX: number; clientY: number }) => {
@@ -1292,9 +1713,10 @@ export function App() {
         y: at.clientY,
         title: board.notes[t.id]?.kind === "title" ? strings.menu.title : strings.menu.note,
         items: [
-          { label: strings.menu.duplicateInFront, icon: "copy", shortcut: `${mod}D`, run: () => { const n = board.notes[t.id]; const id = newNoteId(); update((b) => ({ ...b, notes: { ...b.notes, [id]: { ...n, x: n.x + 40, y: n.y + 40 } } }), strings.history.duplicateNote); setSelectedNote(id); } },
+          { label: strings.menu.duplicateInFront, shortcut: `${mod}D`, run: () => { const n = board.notes[t.id]; const id = newNoteId(); update((b) => ({ ...b, notes: { ...b.notes, [id]: { ...n, x: n.x + 40, y: n.y + 40 } } }), strings.history.duplicateNote); setSelectedNote(id); } },
+          { label: board.notes[t.id]?.locked ? strings.menu.unlock : strings.menu.lock, shortcut: `${mod}L`, run: () => lockTargets([], [t.id]) },
           "sep",
-          { label: strings.menu.delete, icon: "trash", shortcut: "⌫", danger: true, run: () => deleteNotes([t.id]) },
+          { label: strings.menu.delete, shortcut: "⌫", danger: true, run: () => deleteNotes([t.id]) },
         ],
       });
     } else {
@@ -1302,17 +1724,17 @@ export function App() {
         x: at.clientX,
         y: at.clientY,
         items: [
-          { label: strings.menu.newBoardHere, icon: "board", shortcut: "B", run: () => void createBoard({ x: Math.round(t.x), y: Math.round(t.y), w: 390, h: 844 }) },
-          { label: strings.menu.mobileFrameHere, icon: "board", run: () => void createBoard({ x: Math.round(t.x), y: Math.round(t.y) }, "mobile") },
-          { label: strings.menu.titleHere, icon: "title", shortcut: "T", run: () => createNote("title", t) },
-          { label: strings.menu.noteHere, icon: "sticky", shortcut: "N", run: () => createNote("sticky", t) },
+          { label: strings.menu.newBoardHere, shortcut: "B", run: () => void createBoard({ x: Math.round(t.x), y: Math.round(t.y), w: 390, h: 844 }) },
+          { label: strings.menu.mobileFrameHere, run: () => void createBoard({ x: Math.round(t.x), y: Math.round(t.y) }, "mobile") },
+          { label: strings.menu.titleHere, shortcut: "T", run: () => createNote("title", t) },
+          { label: strings.menu.noteHere, shortcut: "N", run: () => createNote("sticky", t) },
           "sep",
-          { label: strings.menu.selectAll, icon: "select", shortcut: `${mod}A`, run: () => select(visibleBoards) },
-          { label: strings.menu.fitAll, icon: "fit", shortcut: "⇧1", run: fitAll },
-          { label: strings.menu.zoom100, icon: "search", shortcut: `${mod}0`, run: () => zoomTo(1) },
+          { label: strings.menu.selectAll, shortcut: `${mod}A`, run: () => select(visibleBoards) },
+          { label: strings.menu.fitAll, shortcut: "⇧1", run: fitAll },
+          { label: strings.menu.zoom100, shortcut: `${mod}0`, run: () => zoomTo(1) },
           "sep",
-          { label: strings.menu.undo, icon: "undo", shortcut: `${mod}Z`, disabled: !hist.canUndo, run: () => void undoRedo("undo") },
-          { label: strings.menu.redo, icon: "redo", shortcut: `⇧${mod}Z`, disabled: !hist.canRedo, run: () => void undoRedo("redo") },
+          { label: strings.menu.undo, shortcut: `${mod}Z`, disabled: !hist.canUndo, run: () => void undoRedo("undo") },
+          { label: strings.menu.redo, shortcut: `⇧${mod}Z`, disabled: !hist.canRedo, run: () => void undoRedo("redo") },
         ],
       });
     }
@@ -1328,18 +1750,29 @@ export function App() {
       y: at.clientY,
       title: el ? `<${el.tagName.toLowerCase()}>` : strings.menu.element,
       items: [
-        { label: strings.menu.editText, icon: "edit", disabled: !el || el.children.length > 0, run: () => el && onTextEdit(editFile, el as HTMLElement, path) },
-        { label: strings.menu.selectParent, icon: "layers", shortcut: "↑", disabled: up == null, run: () => up != null && void edit.select([up]) },
-        { label: strings.menu.elementToAI, icon: "comment", run: () => askAi(elementTarget(), () => openChat()) },
-        { label: strings.menu.copy, icon: "copy", shortcut: `${mod}C`, run: () => void copyElement() },
-        { label: strings.menu.pasteAfter, icon: "copy", shortcut: `${mod}V`, run: () => void pasteElement() },
-        ...(el?.tagName === "IMG" ? [{ label: strings.menu.replaceImage, icon: "page" as IconName, run: () => replaceImage(path, true) }] : []),
-        { label: strings.menu.copyForAI, icon: "copy", run: () => void navigator.clipboard.writeText(`${editFile} ${path} <${el?.tagName.toLowerCase()}> "${(el?.textContent ?? "").trim().slice(0, 60)}"`).then(() => toast({ tone: "ok", text: strings.toast.copied })) },
+        // The long list of the element's properties is the column's: one item opens it (the toolbar's ⋯ and the right-click menu)
+        { label: strings.menu.openProps, shortcut: `${mod}\\`, run: () => { setRightTab("inspect"); setPanelTab("props"); setCmtAll(false); setPanelForced(true); setRightOpen(true); } },
         "sep",
-        { label: strings.menu.duplicate, icon: "copy", shortcut: `${mod}D`, run: async () => void doEdit({ op: "duplicate", path, hash: await getHash() }) },
+        { label: strings.menu.editText, disabled: !el || el.children.length > 0, run: () => el && onTextEdit(editFile, el as HTMLElement, path) },
+        { label: strings.menu.selectParent, shortcut: "↑", disabled: up == null, run: () => up != null && void edit.select([up]) },
+        ...(el?.tagName === "IMG" ? [{ label: strings.menu.replaceImage, run: () => replaceImage(path, true) }] : []),
+        "sep",
+        { label: strings.menu.copy, shortcut: `${mod}C`, run: () => void copyElement() },
+        { label: strings.menu.pasteAfter, shortcut: `${mod}V`, run: () => void pasteElement() },
+        { label: strings.menu.duplicate, shortcut: `${mod}D`, run: async () => void doEdit({ op: "duplicate", path, hash: await getHash() }) },
+        "sep",
+        { label: strings.menu.copyPng, shortcut: `⇧${mod}C`, run: () => void copyPng(editFile, path) },
+        { label: strings.menu.copyProps, shortcut: `⌥${mod}C`, run: copyProps },
+        { label: strings.menu.pasteProps, shortcut: `⌥${mod}V`, run: () => void pasteProps() },
+        { label: strings.menu.copyForAI, run: () => void navigator.clipboard.writeText(`${editFile} ${path} <${el?.tagName.toLowerCase()}> "${(el?.textContent ?? "").trim().slice(0, 60)}"`).then(() => toast({ tone: "ok", text: strings.toast.copied })) },
+        "sep",
+        { label: strings.menu.flipH, shortcut: "⇧H", run: () => flip("x") },
+        { label: strings.menu.flipV, shortcut: "⇧V", run: () => flip("y") },
+        "sep",
+        { label: strings.menu.elementToAI, run: () => askAi(elementTarget(), () => openInline(elementTarget())) },
+        "sep",
         {
           label: strings.menu.delete,
-          icon: "trash",
           shortcut: "⌫",
           danger: true,
           run: async () => {
@@ -1387,8 +1820,37 @@ export function App() {
   }, [inlinePlay, frameTick]);
   const stopInlineRef = useRef(() => {});
   stopInlineRef.current = stopInline;
-  /** ⌘\: hide or show both panels together */
-  const [rightOpen, setRightOpen] = useState(() => !window.matchMedia("(max-width: 1000px)").matches);
+  /** ⌘\: hide or show both panels together. At pane width (PANE_MAX) the card rests as its header and opens on demand: Properties
+   * or AI in its header, Comment in the element toolbar, a pin, ⌘J. It goes back to its header on Esc and when the person turns back
+   * to the canvas (paneTurnBack). The wide window's choice comes back when the window widens again */
+  /** The column opens only from the panel toggle, Comments and the AI history (2026-12-02, actions on the element): picking never opens it */
+  const [rightOpen, setRightOpen] = useState(false);
+  /** The panel toggle (⌘\\) opened it with nothing picked: it stays, showing the page's comments, until toggled or Esc */
+  const [panelForced, setPanelForced] = useState(false);
+  /** The app bar's Comments: the panel lists every comment on the page (until a pick, a toggle or Esc) */
+  const [cmtAll, setCmtAll] = useState(false);
+  /** The right column's tab (2026-12-01, as Claude Design): Properties, Code, Tweaks; Layers too in the phone sheet. Comments and AI
+   * are views of their own, opened from the app bar */
+  const [panelTab, setPanelTab] = useState<"props" | "code" | "tweaks" | "layers">("props");
+  /** A pin or the element toolbar's Comment picks something and opens the comments view in one step: that pick keeps the view */
+  const keepCmt = useRef(0);
+  /** Comment mode (batch 7, the app bar's Comments or ⌥C): the comments view stays open and a press on a board or an element drops a
+   * pin there instead of picking it. The element toolbar's Comment and a pin open the comments view without the mode */
+  const [cmtMode, setCmtMode] = useState(false);
+  /** Comment mode: the composer dropped at a press */
+  const [draft, setDraft] = useState<{ file: string; path: string; x: number; y: number; crumbs: string[] } | null>(null);
+  /** A pin pressed while the column is closed: its thread beside it */
+  const [popCmt, setPopCmt] = useState<{ id: string; x: number; y: number } | null>(null);
+  const wideRight = useRef(false);
+  const prevPaneR = useRef(pane);
+  useEffect(() => {
+    if (prevPaneR.current !== pane) {
+      prevPaneR.current = pane;
+      setRightOpen(pane ? false : wideRight.current);
+      return;
+    }
+    if (!pane) wideRight.current = rightOpen;
+  }, [pane, rightOpen]);
   /** Boards in view, for the chat's "visible boards" chip: followed only while the chat is open */
   const visibleCount = useViewValue(viewStore, (v) => {
     if (!board || !rightOpen || rightTab !== "chat") return 0;
@@ -1397,15 +1859,29 @@ export function App() {
   });
   /** The phone sheet sits under the selection, so it follows the view while it is open */
   const sheetView = useViewWhen(viewStore, phone && rightOpen);
+  // Pane width: a pick opens Properties at once (one action, one result), not on the restore of a saved selection. A pick while the
+  // request list or a thread shows switches to Properties (Easel chat keeps its tab: picks are its context)
   const settledRef = useRef(false);
   useEffect(() => {
     const t = setTimeout(() => (settledRef.current = true), 1500);
     return () => clearTimeout(t);
   }, []);
-  // Narrow windows: the right drawer opens when the user picks something (not on restore), and only one drawer is open at a time
+  /** Programmatic selections (a request in the AI list shows its board) do not open Properties over that list */
+  const quietPick = useRef(false);
+  /** A press on what is already picked, at rest: asked for Properties again once; the column no longer opens on a pick (it opens from the
+   *  panel toggle only), so this is kept for the callers and does nothing */
+  const [openAsk, setOpenAsk] = useState(0);
+  void openAsk;
+  const elReady = !editFile || edit.state.selection?.file === editFile;
+  // Pane width: with nothing picked Properties has nothing to show, so the card goes back to its header (unless the toggle or Comments
+  // opened it for the page's comments)
+  // (Pane width used to put the column away when nothing was picked: it is the person's now, open until they close it)
+  // A pick turns the page's comment list back into Properties
   useEffect(() => {
-    if (narrow && settledRef.current) setRightOpen(true);
-  }, [narrow, selected, editFile, rightTab]);
+    if (Date.now() - keepCmt.current < 600) return;
+    if (editFile || selected.length || selectedNotes.length || selectedShapes.length) setCmtAll(false);
+  }, [editFile, selected, selectedNotes, selectedShapes]);
+  // Narrow windows: only one drawer is open at a time
   useEffect(() => {
     if (narrow && leftOpen) setRightOpen(false);
   }, [narrow, leftOpen]);
@@ -1416,25 +1892,11 @@ export function App() {
     setAnnounce(clean ? strings.app.cleanOff : strings.app.cleanOn);
     setClean(!clean);
   };
-  // A session in which the everyday hint was on screen for a while counts toward putting it away (hints.ts)
-  const hintSessionDone = useRef(false);
-  const everydayHint = !hintRetired(hints) && !firstRunHint && tool === "select" && !editFile && !clean;
-  useEffect(() => {
-    if (!everydayHint || hintSessionDone.current) return;
-    const t = window.setTimeout(() => {
-      hintSessionDone.current = true;
-      bumpHint("sessions");
-    }, HINT_SESSION_MS);
-    return () => window.clearTimeout(t);
-  }, [everydayHint]);
-  const toggleUi = () => {
-    const hide = leftOpen || rightOpen;
-    setLeftOpen(!hide);
-    setRightOpen(!hide);
-  };
+  // The everyday hint is gone (2026-11-30): nothing explains the canvas at rest. The first run's two hints show once, for 8 seconds or
+  // until the first press or key
   /** F6: cycle focus between the dock → left card → canvas → inspector card */
   const cycleFocus = (back: boolean) => {
-    const regions = [".oc-dock", ".oc-left", ".canvas", ".oc-right"].map((q) => document.querySelector<HTMLElement>(q)).filter(Boolean) as HTMLElement[];
+    const regions = [".oc-left", ".canvas", ".oc-right", ".oc-dock"].map((q) => document.querySelector<HTMLElement>(q)).filter(Boolean) as HTMLElement[];
     const cur = regions.findIndex((r) => r.contains(document.activeElement));
     const next = regions[(cur + (back ? -1 : 1) + regions.length) % regions.length];
     const target = next.matches(".canvas") ? next : next.querySelector<HTMLElement>("button:not([disabled]), input, select, textarea, [tabindex]");
@@ -1549,6 +2011,7 @@ export function App() {
       y: at.clientY,
       up: true,
       title: strings.toolbar.canvasTools,
+      icons: true,
       items: TOOLS.slice(0, 5).map((t) => ({ label: t.label, icon: t.icon, shortcut: t.key, check: tool === t.id, run: () => setTool(t.id) })),
     });
   /** At pane width the shapes fold into one button; Insert image stays in its menu */
@@ -1558,6 +2021,7 @@ export function App() {
       y: at.clientY,
       up: true,
       title: strings.toolbar.shapes,
+      icons: true,
       items: [
         ...TOOLS.slice(5).map((t) => ({ label: t.label, icon: t.icon, shortcut: t.key, check: tool === t.id, run: () => setTool(t.id) })),
         "sep" as const,
@@ -1565,77 +2029,138 @@ export function App() {
       ],
     });
 
-  /** "View" menu, from the inspector header: toggles and settings without a button of their own. In narrow windows the navigation
-   * card is gone, so its zoom row (and History) lead the menu */
-  const viewMenu = (at: { clientX: number; clientY: number }) => {
-    const themeNames = tokens ? Object.keys(tokens.themes) : [];
+  /** The zoom menu, from the percent in the top-right card (and the percent on the minimap): steps, fits, presets, then what the canvas
+   * shows. Easel's own shortcuts where it had them (guides ⌃G) */
+  const zoomMenu = (at: { clientX: number; clientY: number }, up = false) => {
+    const pct = Math.round(viewStore.get().zoom * 100);
     setMenu({
       x: at.clientX,
       y: at.clientY,
-      right: true,
-      className: "view oc-menu",
-      title: strings.toolbar.viewMenu,
-      head: narrow ? <ZoomRowOf store={viewStore} onZoom={zoomBy} onZoom100={() => zoomTo(1)} onFit={fitAll} menu /> : undefined,
+      right: !up,
+      up,
+      className: "zoom-menu oc-menu",
       items: [
-        ...(narrow
-          ? [
-              { label: strings.toolbar.history, icon: "clock" as IconName, run: () => openHist() },
-              "sep" as const,
-            ]
-          : []),
-        { label: strings.toolbar.guides, icon: "grid", shortcut: "⌃G", check: guidesOn, run: () => setGuidesOn((v) => !v) },
-        { label: strings.toolbar.minimap, icon: "map", shortcut: "M", check: narrow ? mapNarrow : minimapOpen, run: toggleMinimap },
-        { label: strings.toolbar.leftPanel, icon: "panel", shortcut: `${mod}\\`, check: leftOpen, run: () => setLeftOpen((v) => !v) },
-        { label: strings.toolbar.cleanView, icon: "eye", shortcut: `⇧${mod}\\`, check: clean, run: toggleClean },
-        { label: strings.toolbar.canvasHints, icon: "info", check: !hintRetired(hints), run: () => setHintsShown(hintRetired(hints)) },
+        { label: strings.toolbar.zoomIn, shortcut: `${mod}+`, run: () => zoomBy(2) },
+        { label: strings.toolbar.zoomOut, shortcut: `${mod}−`, run: () => zoomBy(1 / 2) },
+        { label: strings.toolbar.fitAll, shortcut: "⇧1", run: fitAll },
+        { label: strings.toolbar.zoomToSelection, shortcut: "⇧2", disabled: !selected.length, run: () => goTo(selected) },
         "sep",
-        { label: strings.toolbar.appearance(theme), icon: theme === "system" ? "system" : theme === "light" ? "sun" : "moon", run: () => setTheme((t) => (t === "system" ? "light" : t === "light" ? "dark" : "system")) },
-        ...(themeNames.length > 1
-          ? themeNames.map((n) => ({ label: strings.toolbar.themeOption(n), icon: "layers" as IconName, check: tokens!.active === n, run: () => void saveTokens({ ...tokens!, active: n }, strings.history.changeTheme) }))
-          : []),
-        // The UI language, named in itself; switching reloads, because labels are read once when the app loads
-        { label: strings.toolbar.language(LANGUAGES.find((l) => l.id === lang)!.name), icon: "globe", run: () => setLang(LANGUAGES[(LANGUAGES.findIndex((l) => l.id === lang) + 1) % LANGUAGES.length].id) },
+        { label: strings.toolbar.zoomNow(pct), disabled: true, run: () => {} },
+        ...[50, 100, 200].map((z) => ({ label: `${z}%`, shortcut: z === 100 ? `${mod}0` : undefined, check: pct === z, run: () => zoomTo(z / 100) })),
         "sep",
-        { label: strings.toolbar.snapshot, icon: "layers", run: () => void snapshotMenu(at, true) },
-        "sep",
-        // Where AI requests go, for this project (the AI tab says more in host mode)
-        { label: strings.requests.menuChat, icon: "comment", check: !req.host, run: () => void req.save({ mode: "chat", intro: true }) },
-        { label: strings.requests.menuHost, icon: "comment", check: req.host, run: () => void req.save({ mode: "host", intro: true }) },
+        { label: strings.toolbar.layoutGuides, shortcut: "⌃G", check: guidesOn, run: () => setGuidesOn((v) => !v) },
+        { label: strings.toolbar.minimap, shortcut: "M", check: minimapOpen, run: toggleMinimap },
+        { label: strings.toolbar.cleanView, shortcut: `⇧${mod}\\`, check: clean, run: toggleClean },
       ],
     });
   };
-  const toggleMinimap = () => (narrow ? setMapNarrow((v) => !v) : setMinimapOpen((v) => !v));
-  /** The project button in the left card: the folder it serves (today's title tooltip), finding a board, a snapshot */
-  const projectMenu = (at: { clientX: number; clientY: number }) =>
+  const toggleMinimap = () => setMinimapOpen((v) => !v);
+  /** Every shortcut in one list (from the project menu): reading it is the point, a row does nothing */
+  const shortcutsMenu = (at: { clientX: number; clientY: number }) =>
+    setMenu({
+      x: at.clientX,
+      y: at.clientY,
+      title: strings.toolbar.shortcuts,
+      className: "keys-menu",
+      items: [
+        ...TOOLS.map((t) => ({ label: t.label, shortcut: t.key, run: () => setTool(t.id) })),
+        "sep" as const,
+        { label: strings.toolbar.undo, shortcut: `${mod}Z`, run: () => {} },
+        { label: strings.toolbar.redo, shortcut: `⇧${mod}Z`, run: () => {} },
+        { label: strings.toolbar.aiChat, shortcut: `${mod}J`, run: () => {} },
+        { label: strings.boardList.search, shortcut: `${mod}K`, run: () => {} },
+        { label: strings.toolbar.fitAll, shortcut: "⇧1", run: () => {} },
+        { label: strings.toolbar.zoomToSelection, shortcut: "⇧2", run: () => {} },
+        { label: strings.toolbar.zoom100, shortcut: `${mod}0`, run: () => {} },
+        { label: strings.toolbar.layoutGuides, shortcut: "⌃G", run: () => {} },
+        { label: strings.toolbar.minimap, shortcut: "M", run: () => {} },
+        { label: strings.toolbar.viewPrototype, shortcut: "F", run: () => {} },
+        { label: strings.menu.playInPlace, shortcut: "P", run: () => {} },
+        { label: strings.toolbar.panelToggle, shortcut: `${mod}\\`, run: () => {} },
+        { label: strings.toolbar.cleanView, shortcut: `⇧${mod}\\`, run: () => {} },
+      ],
+    });
+  /** The project's title menu in the app bar: what the old View menu and the left card's project button held (find, share, snapshot,
+   * appearance, theme, language, where AI requests go) and the shortcut list. The folder it serves is its title */
+  const projectMenu = (at: { clientX: number; clientY: number }) => {
+    const themeNames = tokens ? Object.keys(tokens.themes) : [];
+    void loadOthers(); // for the next opening: the list shown is the one fetched last (on load, on focus, on the last opening)
+    // A name that is not unique (another project's, or this one's) gets its folder's name after it
+    const base = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
+    const named = (o: Other) => (others.some((x) => x !== o && x.title === o.title) || o.title === board?.title ? `${o.title} · ${base(o.root)}` : o.title);
     setMenu({
       x: at.clientX,
       y: at.clientY,
       title: data?.dir ?? board?.title,
+      className: "project-menu oc-menu",
       items: [
-        { label: strings.boardList.search, icon: "search", shortcut: "⌘K", run: () => { setLeftTab("boards"); setLeftOpen(true); setTimeout(() => searchRef.current?.focus(), 0); } },
-        { label: strings.toolbar.snapshot, icon: "layers", run: () => void snapshotMenu(at) },
-        // A canvas still on one page: the switcher is not there yet, so New page starts here
-        ...(pages.length ? [] : ["sep" as const, { label: strings.boardList.newPage, icon: "plus" as IconName, run: () => void addPage() }]),
+        { label: strings.boardList.search, shortcut: `${mod}K`, run: () => { setLeftTab("boards"); setLeftOpen(true); setTimeout(() => searchRef.current?.focus(), 0); } },
+        { label: strings.toolbar.shareMenu, run: () => document.querySelector<HTMLButtonElement>(".oc-rhead .share-btn")?.click() },
+        { label: strings.toolbar.snapshot, run: () => void snapshotMenu(at) },
+        ...(narrow ? [{ label: strings.toolbar.history, run: () => openHist() }] : []),
+        "sep",
+        { label: strings.toolbar.appearance(theme), run: () => setTheme((t) => (t === "system" ? "light" : t === "light" ? "dark" : "system")) },
+        ...(themeNames.length > 1
+          ? themeNames.map((n) => ({ label: strings.toolbar.themeOption(n), check: tokens!.active === n, run: () => void saveTokens({ ...tokens!, active: n }, strings.history.changeTheme) }))
+          : []),
+        // The UI language, named in itself; switching reloads, because labels are read once when the app loads
+        { label: strings.toolbar.language(LANGUAGES.find((l) => l.id === lang)!.name), run: () => setLang(LANGUAGES[(LANGUAGES.findIndex((l) => l.id === lang) + 1) % LANGUAGES.length].id) },
+        "sep",
+        // Where AI requests go, for this project (the AI tab says more in host mode)
+        { label: strings.requests.menuChat, check: !req.host, run: () => void req.save({ mode: "chat", intro: true }) },
+        { label: strings.requests.menuHost, check: req.host, run: () => void req.save({ mode: "host", intro: true }) },
+        // Easel chat's agent and model live here now (2026-12-02): the column's AI view is the conversation only
+        ...(!req.host && chatHandle.current
+          ? (() => {
+              const h = chatHandle.current!;
+              return [
+                { label: strings.inline.agentItem(h.label), run: () => window.setTimeout(() => h.openAgentMenu({ right: Math.max(8, window.innerWidth - at.clientX - 340), top: at.clientY }), 0) },
+                ...(!h.isCustom
+                  ? [
+                      {
+                        label: strings.inline.modelItem(h.model),
+                        run: () =>
+                          void ask.prompt({ title: strings.inline.modelTitle, label: strings.inline.modelLabel, value: h.model, ok: strings.dialog.ok }).then((r) => r && chatHandle.current?.setModel(r.value.trim())),
+                      },
+                    ]
+                  : []),
+              ];
+            })()
+          : []),
+        "sep",
+        { label: strings.toolbar.shortcuts, run: () => window.setTimeout(() => shortcutsMenu(at), 0) },
+        // Other canvases running on this machine (what easel-canvas status lists): one opens in this tab. None, no section
+        ...(others.length
+          ? [
+              "sep" as const,
+              { label: strings.toolbar.otherProjects, heading: true, run: () => {} },
+              ...others.map((o) => ({ label: named(o), tip: o.root, run: () => window.location.assign(`http://localhost:${o.port}/`) })),
+            ]
+          : []),
       ],
     });
-  /** The page switcher in the left card's header: every page in order (the current one checked, each with its ⋯ for the page menu),
-   *  then New page. The list in the open card is the same pages, with drag-reorder */
+  };
+  /** The page switcher in the top-left card: every page in order (the current one checked, each with its ⋯ for the page menu), then
+   *  New page. A canvas without pages shows its one page (Main) the same way. The list in the open left card is the same pages */
   const pagesMenu = (at: { clientX: number; clientY: number }) =>
     setMenu({
       x: at.clientX,
       y: at.clientY,
-      title: strings.boardList.pages,
+      title: titled(strings.boardList.pages, at).title,
       className: "pages-menu",
       items: [
-        ...pages.map((pg) => ({
-          label: pg.name,
-          tip: pg.name,
-          check: pg.id === currentPage,
-          run: () => setPage(pg.id),
-          more: { label: strings.boardList.pageMore(pg.name), open: (a: { clientX: number; clientY: number }) => pageMenu(pg.id, a) },
-        })),
+        ...titled(strings.boardList.pages, at).items,
+        ...(pages.length
+          ? pages.map((pg) => ({
+              label: pg.name,
+              tip: pg.name,
+              check: pg.id === currentPage,
+              run: () => setPage(pg.id),
+              more: { label: strings.boardList.pageMore(pg.name), open: (a: { clientX: number; clientY: number }) => pageMenu(pg.id, a) },
+            }))
+          : [{ label: strings.boardList.mainPage, check: true, run: () => {} }]),
         "sep" as const,
-        { label: strings.boardList.newPage, icon: "plus" as IconName, disabled: pages.length >= 40, run: () => void addPage() },
+        { label: strings.boardList.newPage, disabled: pages.length >= 40, run: () => void addPage() },
       ],
     });
   /** Boards that cannot be read: jump to one, ask the AI to fix them, or clean up missing files */
@@ -1646,14 +2171,13 @@ export function App() {
       y: at.clientY,
       title: strings.toolbar.erroredBoardsN(files.length),
       items: [
-        ...files.slice(0, 12).map((f) => ({ label: `${board.boards[f]?.title ?? f} — ${(errors[f]?.[0]?.message ?? strings.menu.fileMissing).slice(0, 40)}`, icon: "warn" as IconName, run: () => { select([f]); goTo([f]); } })),
+        ...files.slice(0, 12).map((f) => ({ label: `${board.boards[f]?.title ?? f} — ${(errors[f]?.[0]?.message ?? strings.menu.fileMissing).slice(0, 40)}`, run: () => { select([f]); goTo([f]); } })),
         "sep" as const,
-        { label: strings.menu.askFixAll, icon: "comment" as IconName, run: () => askFix(files) },
+        { label: strings.menu.askFixAll, run: () => askFix(files) },
         ...(data.missing.length
           ? [
               {
                 label: strings.menu.cleanMissing(data.missing.length),
-                icon: "trash" as IconName,
                 danger: true,
                 run: () => {
                   update((b) => {
@@ -1681,7 +2205,6 @@ export function App() {
       items: [
         {
           label: s.changed ? strings.menu.snapshotNow : strings.menu.nothingChanged,
-          icon: "check",
           disabled: !s.changed,
           run: async () => {
             const r = await ask.prompt({ title: strings.dialog.snapshotTitle, label: strings.dialog.snapshotLabel, value: strings.dialog.snapshotMessage(new Date().toLocaleDateString("en-CA")), hint: strings.dialog.snapshotHint, ok: strings.dialog.commit });
@@ -1832,8 +2355,37 @@ export function App() {
   /* ---------- Shortcuts ---------- */
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = (e: KeyboardEvent) => {
-    if (!board || ask.state || focusFile || playFile) return;
+    if (!board || ask.state || playFile) return;
+    // The prototype view: ← → between boards, Esc back to the canvas where it was; the canvas's keys wait
+    if (focusFile) {
+      if (isTyping(e) || menu || document.activeElement?.closest(".menu")) return;
+      if (e.altKey && e.code === "KeyC") {
+        e.preventDefault();
+        return toggleComments();
+      }
+      if (e.key === "Escape" || e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        if (e.key === "Escape") closeProto();
+        else stepProto(e.key === "ArrowLeft" ? -1 : 1);
+      }
+      return;
+    }
+    // The full window: Esc goes back to the canvas with the board selected; the canvas's keys wait
+    if (fullFile) {
+      if (e.key === "Escape" && !isTyping(e)) {
+        e.preventDefault();
+        closeFull();
+      }
+      return;
+    }
+    // ⌘\ puts the column away from inside it too (its text fields included): \ typed with ⌘ writes nothing
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === "\\" && !e.isComposing && isTyping(e)) {
+      e.preventDefault();
+      return togglePanel();
+    }
     if (isTyping(e) || e.isComposing) return;
+    // Enter or Space on a focused button is that button's (a pin, a label control), not the canvas's
+    if ((e.key === "Enter" || e.key === " ") && e.target instanceof Element && e.target.closest("button, a[href], [role=button]")) return;
     const cmd = e.metaKey || e.ctrlKey;
     const k = e.key.toLowerCase();
     const one = selected.length === 1 ? selected[0] : null;
@@ -1843,7 +2395,7 @@ export function App() {
     };
     if (cmd && k === "z") return run(() => void undoRedo(e.shiftKey ? "redo" : "undo"));
     if (cmd && k === "y") return run(() => void undoRedo("redo"));
-    if (cmd && k === "j") return run(() => (rightTab === "chat" ? setRightTab("inspect") : askAi(elementTarget() ?? (one ? boardTarget(one) : null), () => openChat())));
+    if (cmd && k === "j") return run(() => (rightTab === "chat" && pane && !rest ? restRight() : rightTab === "chat" && !pane ? setRightTab("inspect") : askAi(elementTarget() ?? (one ? boardTarget(one) : null), () => openInline(elementTarget() ?? (one ? boardTarget(one) : null)))));
     if (cmd && k === "k") return run(() => { setLeftOpen(true); setTimeout(() => searchRef.current?.focus(), 0); });
     if (cmd && k === "a" && !editFile) return run(() => select(visibleBoards));
     // ⌘A while editing: all siblings of the selected element (or the board's top-level elements)
@@ -1854,6 +2406,12 @@ export function App() {
       const kids = parentEl ? Array.from(parentEl.children).filter((c) => !/^(SCRIPT|STYLE)$/.test(c.tagName)).map((c) => pathOf(c)).filter((x): x is string => x != null) : [];
       return run(() => kids.length && void edit.select(kids));
     }
+    if (cmd && k === "l" && (selected.length || selectedNotes.length)) return run(() => lockTargets());
+    if (cmd && e.altKey && e.code === "KeyC" && editFile && edit.state.selection) return run(copyProps);
+    if (cmd && e.altKey && e.code === "KeyV" && editFile && edit.state.paths.length) return run(() => void pasteProps());
+    if (cmd && e.shiftKey && k === "c" && editFile && edit.state.selection) return run(() => void copyPng(editFile, edit.state.selection!.path));
+    if (cmd && e.shiftKey && k === "c" && one && !editFile) return run(() => void copyPng(one));
+    if (!cmd && e.shiftKey && (k === "h" || k === "v") && editFile && edit.state.selection) return run(() => flip(k === "h" ? "x" : "y"));
     if (cmd && k === "c" && editFile && edit.state.selection) return run(() => void copyElement());
     if (cmd && k === "v" && editFile) return run(() => void pasteElement());
     if (cmd && k === "d" && editFile && edit.state.selection) {
@@ -1868,17 +2426,25 @@ export function App() {
     if (cmd && (e.key === "=" || e.key === "+")) return run(() => zoomBy(2));
     if (cmd && e.key === "-") return run(() => zoomBy(1 / 2));
     if (cmd && e.shiftKey && e.code === "Backslash") return run(() => toggleClean());
-    if (cmd && e.key === "\\") return run(() => toggleUi());
+    if (cmd && e.key === "\\") return run(() => togglePanel());
     if (e.ctrlKey && !e.metaKey && k === "g") return run(() => setGuidesOn((v) => !v));
     if (cmd && k === "g" && editFile && edit.state.paths.length >= 2) return run(() => void wrapSelected("flex"));
     if (cmd) return;
     if (e.shiftKey && e.code === "Digit1") return run(fitAll);
     if (e.shiftKey && e.code === "Digit2") return run(() => goTo(selected));
+    if (e.altKey && !cmd && e.code === "KeyC") return run(toggleComments);
     if (e.key === "Escape") {
+      if (draft) return run(() => setDraft(null));
+      if (popCmt) return run(closePop);
       if (clean) return run(() => toggleClean());
       if (inlinePlay) return run(() => stopInline());
       // At pane width the open left card lies over the canvas: Esc puts it away first
       if (pane && leftOpen) return run(() => setLeftOpen(false));
+      // ...and the open right card goes back to its header (the selection stays; the next Esc lets go of it)
+      // ...wider, the column the toggle, Comments or AI opened goes back too (not while you work inside it: an Esc there is its own)
+      // (the card's own row is not inside: Comments, AI and the toggle keep the focus after a press there)
+      const inside = !!document.activeElement?.closest(".oc-right") && !document.activeElement?.closest(".oc-rhead");
+      if (!rest && (pane || ((nothingPicked || cmtAll || rightTab === "chat") && !inside))) return run(restRight);
       // Esc lets go of the element (the board stays selected), the next Esc of the board
       if (editFile) return run(() => setEditFile(null));
       if (tool !== "select") return run(() => setTool("select"));
@@ -1959,7 +2525,7 @@ export function App() {
       return run(() => nudge(e.key === "ArrowLeft" ? -d : e.key === "ArrowRight" ? d : 0, e.key === "ArrowUp" ? -d : e.key === "ArrowDown" ? d : 0));
     }
     if (e.key === "F2" && one) return run(() => void renameBoard(one));
-    if (k === "f" && one) return run(() => setFocusFile(one));
+    if (k === "f" && one) return run(() => openProto(one));
     if (k === "m") return run(toggleMinimap);
     const t = TOOLS.find((x) => x.key.toLowerCase() === k);
     if (t) return run(() => setTool(t.id));
@@ -1985,9 +2551,80 @@ export function App() {
     return v;
   };
 
-  /* ---------- Overlays on boards: hover and selection outlines, comment pins ---------- */
-  const renderOverlay = (f: string, zoom: number) => {
+  /** A pin opens its comment where it can be read and acted on: the inspector's comment list, that thread highlighted, with the
+   * element (or the board) selected. The view does not move, except at pane width where the card would cover the pin */
+  const openPin = (c: Comment) => {
+    // The column closed: the thread opens beside its pin (it never shows in both places)
+    if (rest) {
+      const r = document.querySelector(`.pin-layer [data-comment="${c.id}"]`)?.getBoundingClientRect();
+      setPopCmt({ id: c.id, x: r ? r.right : win.w / 2, y: r ? r.top : 80 });
+      setOpenCmt(c.id);
+      return;
+    }
+    setPopCmt(null);
+    setOpenCmt(c.id);
+    setRightOpen(true);
+    setRightTab("inspect");
+    keepCmt.current = Date.now();
+    setCmtAll(true);
+    if (c.path) pickElement(c.file, [c.path]);
+    else {
+      setEditFile(null);
+      setSelected([c.file]);
+      setSelectedNotes([]);
+      setSelectedShapes([]);
+    }
+    window.setTimeout(() => {
+      const pin = document.querySelector(`.pin-layer [data-comment="${c.id}"]`)?.getBoundingClientRect();
+      const card = document.querySelector(".oc-right")?.getBoundingClientRect();
+      if (!pin || !card || pin.right + 12 <= card.left || pin.left >= card.right) return;
+      const dx = pin.right + 24 - card.left;
+      setView((v) => ({ ...v, x: v.x - dx }));
+    }, 260);
+  };
+
+  /** Comment pins, above the board so the frame's clip never cuts a pin, its ring or the For AI flag. A pin keeps its size on screen.
+   * A pin is a button with the select tool; with a drawing tool or the hand, during Play and in clean view it lets the gesture through */
+  const renderPins = (f: string, zoom: number) => {
     const pins = comments.filter((c) => c.file === f && !c.resolved);
+    if (!pins.length) return null;
+    const doc = frames.current.get(f)?.contentDocument;
+    const live = tool === "select" && !clean && inlinePlay !== f && !playFile;
+    return (
+      <div className={`pins ${live ? "live" : ""}`}>
+        {pins.map((c, i) => {
+          const el = doc && c.path ? elementAt(doc, c.path) : null;
+          const r = el ? rectOf(el) : null;
+          // pins on the board itself: a column 8 px in from the top right on screen, 30 px apart, whatever the zoom
+          const k = 1 / Math.max(zoom, 0.25);
+          return (
+            <button
+              key={c.id}
+              className={`pin ${isReq(c) ? `req-pin is-${c.request!.state}` : ""} ${openCmt === c.id ? "on" : ""}`}
+              title={c.text}
+              aria-label={isReq(c) ? strings.requests.pinLabel(i + 1, c.request!.state === "waiting", c.text.split("\n")[0].slice(0, 80)) : strings.comments.pinLabel(i + 1, c.author, c.text.split("\n")[0].slice(0, 80))}
+              aria-pressed={openCmt === c.id}
+              tabIndex={live ? 0 : -1}
+              data-comment={c.id}
+              onPointerDown={(e) => e.stopPropagation()}
+              onDoubleClick={(e) => e.stopPropagation()}
+              onClick={() => openPin(c)}
+              // A pin grows from its tail (bottom left) to keep its size on screen; its top never rises above the board, so the
+              // label row and its play button stay clear (a pin on an element at the board's top edge sits just inside it)
+              style={r ? { left: r.x + r.w - 12, top: Math.max(r.y - 12, 24 / Math.max(zoom, 0.25) - 24), transform: `scale(${1 / Math.max(zoom, 0.25)})` } : { right: 32 * k - 24, top: (8 + i * 30) * k + 24 * k - 24, transform: `scale(${k})` }}
+            >
+              {i + 1}
+              {/* A request: the AI flag, turning while an agent works on it */}
+              {isReq(c) && <span className="req-flag" aria-hidden="true" title={strings.requests.forAi}>{c.request!.state === "taken" ? <span className="spinner" aria-hidden="true" /> : <Icon name="ai" size={14} />}</span>}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
+  /* ---------- Overlays on boards: hover and selection outlines (the pins have their own layer, renderPins) ---------- */
+  const renderOverlay = (f: string, zoom: number) => {
     const doc = frames.current.get(f)?.contentDocument;
     const editing = editFile === f;
     const lg = guidesOn ? (board?.guides?.[f] ?? []).filter((g) => !g.hidden) : [];
@@ -1996,7 +2633,7 @@ export function App() {
     const hov = hover?.file === f && inlinePlay !== f && !(editing && edit.state.paths.includes(hover.path)) ? hover : null;
     const mq = elMarquee?.file === f ? elMarquee.rect : null;
     const png = exportingPng.includes(f);
-    if (!editing && !pins.length && !lg.length && !changed && !hov && !mq && !png) return null;
+    if (!editing && !lg.length && !changed && !hov && !mq && !png) return null;
     // Outlines stay the same width on screen whatever the zoom
     const px = 1 / Math.max(zoom, 0.05);
     return (
@@ -2026,23 +2663,6 @@ export function App() {
             }}
           />
         )}
-        {pins.map((c, i) => {
-          const el = doc && c.path ? elementAt(doc, c.path) : null;
-          const r = el ? rectOf(el) : null;
-          return (
-            <div
-              key={c.id}
-              className={`pin ${isReq(c) ? `req-pin is-${c.request!.state}` : ""}`}
-              title={c.text}
-              data-comment={c.id}
-              style={r ? { left: r.x + r.w - 12, top: r.y - 12, transform: `scale(${1 / Math.max(zoom, 0.25)})` } : { right: 8, top: 8 + i * 30, transform: `scale(${1 / Math.max(zoom, 0.25)})` }}
-            >
-              {i + 1}
-              {/* A request: the AI flag, turning while an agent works on it */}
-              {isReq(c) && <span className="req-flag">{c.request!.state === "taken" ? <span className="spinner" aria-hidden="true" /> : "AI"}</span>}
-            </div>
-          );
-        })}
       </div>
     );
   };
@@ -2081,63 +2701,205 @@ export function App() {
   const rects = visibleBoards.map((f) => ({ file: f, ...board.boards[f] }));
   const nothingPicked = !editFile && !selected.length && !selectedNotes.length && !selectedShapes.length;
   /** Decision b: with nothing selected and the AI tab closed the inspector is only its header (closed with × or ⌘\ too) */
-  const rest = !rightOpen || (rightTab === "inspect" && nothingPicked);
+  /** Pane width: while a picked element's properties are still on their way the card stays a header, so it opens once, whole */
+  const elPending = pane && rightTab === "inspect" && !!editFile && !(edit.state.selection?.file === editFile && edit.state.paths.length > 0);
+  const rest = !rightOpen || elPending;
   /** Under 480 the open inspector is a sheet from the foot; the dock and the context line step aside while it is open */
   const sheet = phone && !rest;
-  const inset = narrow ? 8 : 12;
-  /** The navigation card lives in the left column (the left card's 240 and an inset either side) and never covers another card.
-   * overBand: from the window's foot to 8px above the context line (the dock, 8, the context line's 36 or the stacked hints, 8) */
-  const column = inset + 240 + inset;
-  const overBand = (narrow ? 64 : 68) + Math.max(36, hintH) + 8;
-  /** Wide: on the bottom band beside the dock; where the dock reaches into the column (1001 to about 1240 wide) it rises above the
-   * context line instead. Its map stays only while that leaves room under the left card's header */
-  const navLift = !narrow && dockW > 0 && Math.max(8, (win.w - Math.max(dockW, hintW)) / 2) < column;
-  const navBottom = navLift ? overBand : 12;
-  const navMap = minimapOpen && rects.length > 0 && win.h - navBottom - 160 >= inset + 48 + inset;
-  /** Narrow: the map alone, 8px under the left card (its header, or the open list), above the context line. It gives way to an open
-   * inspector that reaches its column (the sheet under 480, a full-height card up to 544) */
-  const rightReaches = !rest && win.w - inset - 288 < column;
-  const mapTop = (leftBottom || inset + 48) + 8;
-  const narrowMap = narrow && mapNarrow && rects.length > 0 && !rightReaches;
-  /** The left card ends under its last row; a long list scrolls inside, above the navigation card (or above the dock; in narrow
-   * windows with the map on, above the map and the context line) */
-  const leftMax = Math.max(48, win.h - inset - (narrow ? (narrowMap ? 8 + 112 + overBand : 8 + 48 + 8) : 12 + 160 + navBottom));
-  const leftCls = `oc-card oc-left ${leftOpen ? "" : "is-collapsed"} ${leftOpen && leftTab !== "boards" ? "is-tall" : ""}`;
+  const inset = edge;
+  /** Pane width: the card goes back to its header (what is picked stays picked) */
+  const restRight = () => {
+    setCmtMode(false);
+    setRightOpen(false);
+    setOpenCmt(null);
+    setPanelForced(false);
+    setCmtAll(false);
+  };
+  /** The panel toggle in the top-right card (⌘\\): the open panel goes back to its card; a resting one opens on Properties, or on the
+   * page's comments when nothing is picked */
+  const togglePanel = () => {
+    if (!rest) return restRight();
+    setRightTab("inspect");
+    setCmtAll(false);
+    setPanelForced(true);
+    setRightOpen(true);
+  };
+  /** The app bar's Comments: every comment on the page in the panel; pressed again, the panel goes back */
+  const closePop = () => {
+    setPopCmt(null);
+    setOpenCmt(null);
+  };
+  /** A comment's ⋯: Edit (its text, in a dialog) and Delete */
+  const commentMenu = (c: Comment, at: { clientX: number; clientY: number }) =>
+    setMenu({
+      x: at.clientX,
+      y: at.clientY,
+      items: [
+        {
+          label: strings.comments.edit,
+          run: async () => {
+            const r = await ask.prompt({ title: strings.comments.edit, label: strings.comments.title, value: c.text, ok: strings.dialog.save });
+            if (r?.value.trim() && r.value.trim() !== c.text) await api.post("/api/comments", { action: "edit", id: c.id, text: r.value.trim() });
+          },
+        },
+        "sep",
+        {
+          label: strings.comments.deleteThread,
+          danger: true,
+          run: async () => {
+            if (popCmt?.id === c.id) closePop();
+            await api.post("/api/comments", { action: "delete", id: c.id });
+          },
+        },
+      ],
+    });
+  /** The app bar's Comments and ⌥C: comment mode, with the page's comments in the column. Off, the column goes back */
+  const toggleComments = () => {
+    setDraft(null);
+    setPopCmt(null);
+    if (cmtMode && cmtAll && !rest) return restRight();
+    setCmtMode(true);
+    setOpenCmt(null);
+    setRightTab("inspect");
+    setCmtAll(true);
+    setRightOpen(true);
+  };
+  /** The view toggle: Prototype is the Focus view for now (one board at a time); batch 3 brings the full prototype view */
+  const prototypeOf = editFile ?? one ?? visibleBoards[0] ?? null;
+  /** Easel's own chat (not the host-mode request list): a conversation, so it keeps the card's full height and stays through pans */
+  const easelChat = rightTab === "chat" && (!req.host || chatOnce);
+  /** A thread opened from its pin, shown alone at pane width */
+  const threadOnly = pane && rightTab === "inspect" && !!openCmt && comments.some((c) => c.id === openCmt);
+  /**
+   * Pane width: the person turns back to the canvas. A press on its empty background puts the open card away; a pan (hand tool, Space,
+   * middle button, wheel) or a zoom does not, since 2026-12-02 (the column is opened and put away by hand). A press on a board or an element keeps Properties and Easel chat (they follow the pick)
+   * but puts away the request list and a thread, which are read, not worked in. A wheel never does while a field in the card has
+   * focus (mid-edit) or over the board whose element is picked (it scrolls that board's page); Easel chat stays through pans and zooms
+   * (it is watched while it works). A pin is never a turn back (it opens its own thread)
+   */
+  const paneTurnBack = (e: { target: EventTarget | null; button?: number; type: string }) => {
+    if (!pane || clean) return;
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t || t.closest(".pin, .oc-card, .etb, .req-composer, .oc-dock")) return;
+    // At rest, a press on a board or an element opens Properties again (also on what is already picked, after an Esc)
+    if (rest) {
+      if (e.type === "pointerdown" && e.button === 0 && !t.matches(".canvas, .pan-capture") && t.closest(".board") && !document.querySelector(".canvas.tool-hand")) {
+        setOpenCmt(null);
+        setOpenAsk((n) => n + 1);
+      }
+      return;
+    }
+    const reading = (rightTab === "chat" && !easelChat) || threadOnly;
+    // A wheel pan or zoom leaves it (2026-12-02): the column is opened by hand now, and stays until put away by hand
+    if (e.type === "wheel") return;
+    // A pan (hand tool, Space, middle button) never puts it away either: the column is opened and put away by hand (2026-12-02)
+    const pan = e.button === 1 || !!document.querySelector(".canvas.tool-hand");
+    if (pan) return;
+    if (t.matches(".canvas, .pan-capture") || reading) restRight();
+  };
+  /** The open card's width (the context line and the dock keep left of it in narrow windows) */
+  const rightW = COL_W;
+  /** Pane width: resting bars keep their place, open panels fit around them. The open card is as tall as what it shows, down to 8px
+   * above the context line (so the dock and the line above it never move for it); short content, a short card */
+  /** The open right column: flush right and full height under the app bar, always. Where the dock (centred on the window, it never
+   * moves) and the context line reach over it, they float above the column's foot, and the column's contents end 8px above them */
+  const colOpen = !rest && !sheet;
+  /** overBand: from the canvas area's foot to 8px above the context line (the dock, 8, the context line or the stacked first-run hints, 8) */
+  const overBand = ctxBottom + Math.max(ctxH, hintH) + 8;
+  /** The minimap, on by default at every width that can hold it: a compact card at the bottom left (144 × 96 at pane width, 192 × 128
+   * wider), the −, percent, +, fit over its foot. Beside the dock where it fits left of it with 8 between; else directly above the
+   * dock row (8 over the dock's top). Which of the two depends only on the window and the dock (which never moves), so it never
+   * jumps while panels open and close. It steps away while the left card is open over it (pane width), under the phone sheet, in the
+   * prototype view, where the window is too short to hold it under the top-left card, and while the context line (the element
+   * toolbar, a hint, the request composer) reaches over it */
+  const MAP_W = pane ? 144 : 192;
+  const MAP_H = pane ? 96 : 128;
+  const mapBeside = dockW > 0 && Math.floor((win.w - dockW) / 2) >= inset + MAP_W + 8;
+  const mapBottom = mapBeside ? inset : ctxBottom;
+  const mapRoom = dockW > 0 && win.h - mapBottom - MAP_H >= inset + barH + 8;
+  mapRect.current = mapRoom ? { left: inset, right: inset + MAP_W, top: win.h - mapBottom - MAP_H, bottom: win.h - mapBottom } : null;
+  /** At pane width the open left card lies over the map's corner (the map steps away); wider, the left card ends 8px above the map */
+  const paneMap = mapRoom && minimapOpen && rects.length > 0 && (!leftOpen || !pane) && !sheet && !focusFile && !ctxOverMap;
+  /** The left card ends under its last row; a long list scrolls inside, above the context line (or the map, wider) */
+  const leftMax = Math.max(barH, win.h - inset - (paneMap && !pane ? mapBottom + MAP_H + 8 : overBand));
+  /** The prototype view keeps the top-left card as its bar: the left panel stays folded under it (and comes back after) */
+  const leftShown = leftOpen && !focusFile;
+  const leftCls = `oc-card oc-left ${leftShown ? "" : "is-collapsed"} ${leftShown && leftTab !== "boards" ? "is-tall" : ""}`;
   /** Room for the resting left card beside the resting inspector (both are headers along the top): under about 420 the two would meet */
-  const leftRoom = !leftOpen && restRightW > 0 ? Math.min(240, win.w - inset * 2 - 8 - restRightW) : 240;
+  /** Room for the resting top-left card: up to 8px short of the top-right card (or of the open column, which runs to the window's top) */
+  const leftRoom = Math.max(0, win.w - inset - 8 - (!rest && !sheet ? COL_W : rightStep >= RIGHT_STEPS ? inset - 8 : restRightW > 0 ? restRightW + inset : 0));
+  /** The open left card: 240, or as wide as its resting row when that is wider, so opening it changes nothing in the row */
+  const openLeftW = Math.max(240, Math.min(restLeftW, leftRoom));
   const leftHeader = (
     <>
+      {/* The top-left card: the view toggle, the left panel's button, then the page (its count when there are several) ⌄, which the
+          prototype view turns into its board switcher. The part that changes width comes last, so the toggle never moves. It stays
+          36 tall and in place when the panel opens under it */}
       <div className="oc-head">
+        <div className="oc-views" role="radiogroup" aria-label={strings.toolbar.viewToggle}>
+          <button role="radio" aria-checked={!focusFile} className={`icon-btn oc-vb ${!focusFile ? "on" : ""}`} aria-label={strings.toolbar.viewCanvas} title={strings.toolbar.viewCanvas} onClick={() => focusFile && closeProto()}>
+            <Icon name="canvas" />
+          </button>
+          <button role="radio" aria-checked={!!focusFile} className={`icon-btn oc-vb ${focusFile ? "on" : ""}`} aria-label={strings.toolbar.viewPrototype} title={strings.toolbar.viewPrototypeTitle} disabled={!prototypeOf} onClick={() => !focusFile && prototypeOf && openProto(prototypeOf)}>
+            <Icon name="focus" />
+          </button>
+        </div>
+        {/* The left panel's button follows the view toggle; the prototype view has no left panel, so it leaves (the toggle, first, stays put) */}
+        {!focusFile && (
+        <button className={`icon-btn oc-ib oc-lp ${leftShown ? "on" : ""}`} aria-label={strings.toolbar.boardsPanel} aria-pressed={leftShown} title={strings.toolbar.boardsPanel} onClick={() => setLeftOpen((v) => !v)}>
+          <Icon name="panel" />
+        </button>
+        )}
+        <span className="oc-hsep" aria-hidden="true" />
+        {/* The project's name opens the project menu; then › and the page (or, in the prototype view, the board). The project's name
+            only changes with the project, so the page after it stays put while pages are switched; it is the first to be cut short */}
+        {rightStep !== 6 && (
         <button
           className="oc-project"
-          title={data.dir ?? board.title}
+          title={data?.dir ?? board.title}
           aria-haspopup="menu"
+          aria-label={strings.toolbar.projectMenu(board.title ?? "")}
+          aria-expanded={!!menu?.className?.startsWith("project")}
           onClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
+            const r = e.currentTarget.closest(".oc-head")!.getBoundingClientRect();
             projectMenu({ clientX: r.left, clientY: r.bottom + 8 });
           }}
         >
-          <strong className="app-title">{board.title}</strong>
+          <span className="app-title">{board.title}</span>
           <Icon name="chevronDown" size={16} />
         </button>
-        {pages.length > 0 && (
+        )}
+        {rightStep !== 6 && <span className="oc-crumb" aria-hidden="true"><Icon name="chevronRight" size={14} /></span>}
+        {focusFile && board.boards[focusFile] ? (
           <button
-            className="oc-page"
-            title={pages.find((p) => p.id === currentPage)?.name}
+            className="oc-page oc-proto-board"
+            title={`${board.boards[focusFile].title ?? focusFile} · ${focusFile}`}
             aria-haspopup="menu"
-            aria-label={strings.boardList.pageSwitch(pages.find((p) => p.id === currentPage)?.name ?? "")}
+            aria-label={strings.toolbar.protoBoard(board.boards[focusFile].title ?? focusFile)}
             onClick={(e) => {
-              const r = e.currentTarget.getBoundingClientRect();
-              pagesMenu({ clientX: r.left, clientY: r.bottom + 8 });
+              const r = e.currentTarget.closest(".oc-head")!.getBoundingClientRect();
+              protoBoardsMenu({ clientX: r.left, clientY: r.bottom + 8 });
             }}
           >
-            <span className="oc-page-name">{pages.find((p) => p.id === currentPage)?.name}</span>
+            <span className="oc-page-name">{board.boards[focusFile].title ?? focusFile}</span>
             <Icon name="chevronDown" size={16} />
           </button>
-        )}
-        <button className={`icon-btn oc-ib ${leftOpen ? "on" : ""}`} aria-label={strings.toolbar.leftPanel} aria-pressed={leftOpen} title={strings.toolbar.leftPanelTitle(mod)} onClick={() => setLeftOpen((v) => !v)}>
-          <Icon name="panel" />
+        ) : (
+        <button
+          className="oc-page"
+          title={pages.find((p) => p.id === currentPage)?.name ?? strings.boardList.mainPage}
+          aria-haspopup="menu"
+          aria-label={strings.boardList.pageSwitch(pages.find((p) => p.id === currentPage)?.name ?? strings.boardList.mainPage)}
+          onClick={(e) => {
+            const r = e.currentTarget.closest(".oc-head")!.getBoundingClientRect();
+            pagesMenu({ clientX: r.left, clientY: r.bottom + 8 });
+          }}
+        >
+          {pages.length > 1 && <span className="oc-pcount" aria-label={strings.toolbar.pageCount(pages.length)}>{pages.length}</span>}
+          <span className="oc-page-name">{pages.find((p) => p.id === currentPage)?.name ?? strings.boardList.mainPage}</span>
+          <Icon name="chevronDown" size={16} />
         </button>
+        )}
       </div>
       {(erroredFiles.length > 0 || error) && (
         <div className="oc-status">
@@ -2149,17 +2911,50 @@ export function App() {
           {error && <span className="warn">{error}</span>}
         </div>
       )}
-      {leftOpen && leftTabs}
+      {leftShown && leftTabs}
     </>
   );
   // The element toolbar takes the context line when exactly one element is selected (and it is not being typed in or played)
   const etbSel = edit.state.selection;
+  /** Where things at the element may go: under the top cards, above the dock (8 over it), inside the edges, left of an open column */
+  const anchorBounds: Bounds = { left: inset, top: edge + barH + 8, right: win.w - inset - (!rest && !sheet ? COL_W : 0), bottom: win.h - ctxBottom };
+  /** The picked element's box in window px (the canvas starts at the window's corner), from the view as it is now */
+  const elementBox = (): Box | null => {
+    const r = editFile ? edit.state.rects[0] : null;
+    const b = editFile ? board.boards[editFile] : null;
+    if (!r || !b) return null;
+    const v = viewStore.get();
+    return { x: v.x + (b.x + r.x) * v.zoom, y: v.y + (b.y + r.y) * v.zoom, w: r.w * v.zoom, h: r.h * v.zoom };
+  };
+  /** A board's box with its label above it (28): what sits at a board goes above its name */
+  const boardBox = (f: string): Box | null => {
+    const b = board.boards[f];
+    if (!b) return null;
+    const v = viewStore.get();
+    return { x: v.x + b.x * v.zoom, y: v.y + b.y * v.zoom - 28, w: b.w * v.zoom, h: b.h * v.zoom + 28 };
+  };
+  /** The top-right AI button's box: the canvas-wide composer and result hang under it */
+  const aiButtonBox = (): Box | null => {
+    const r = document.querySelector<HTMLElement>(".oc-rhead .ask-ai")?.getBoundingClientRect();
+    return r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
+  };
+  const boxOf = (at: { kind: string; file?: string; path?: string }): Box | null => {
+    if (at.kind === "element" && at.file === editFile && edit.state.selection?.path === at.path) return elementBox();
+    if (at.file) return boardBox(at.file);
+    return aiButtonBox();
+  };
   const etbOn = !!editFile && !!board.boards[editFile] && !!etbSel && etbSel.file === editFile && edit.state.paths.length === 1 && !typing && tool === "select" && inlinePlay !== editFile;
   /** A menu from the dock (History, New board, tools, shapes) takes the slot above the dock: the context line is empty meanwhile */
   const dockMenu = histOpen || !!menu?.up;
   /** The first-run hint stays as before; the everyday hint only until it has been learned (hints.ts) */
   const firstHint = firstRunHint && visibleBoards.length > 0;
-  const hintOn = !etbOn && tool === "select" && !typing && !dockMenu && !(one && inlinePlay === one) && (firstHint || !hintRetired(hints));
+  const hintOn = !etbOn && tool === "select" && !typing && !dockMenu && !(one && inlinePlay === one) && firstHint;
+  /** What the column keeps clear at its foot: only what actually floats over it. The dock (centred, it never moves) reaches the column:
+   * its height and 8; the context line on screen too (the element toolbar, the hint, the request composer): up to its top and 8.
+   * Nothing reaches it: nothing kept */
+  const dockOver = dockW > 0 && (win.w + dockW) / 2 > win.w - COL_W;
+  const ctxShown = !sheet && (!!intro || hintOn);
+  const colBottom = !dockOver ? 0 : ctxShown ? ctxBottom + ctxH + 8 : ctxBottom;
   /** The sheet's top: 8px under the selection's handles, so what you picked stays in view above it */
   const sheetTop = (() => {
     if (!sheet) return 0;
@@ -2168,10 +2963,32 @@ export function App() {
     const view = sheetView ?? viewStore.get();
     const bottom = b ? view.y + (b.y + (r ? r.y + r.h : b.h)) * view.zoom + 4 : 0;
     // The chat needs its head, a few lines of thread and the composer: it keeps 480px when the window allows
-    return Math.round(clamp(bottom + 8, inset + 48 + inset, win.h - (rightTab === "chat" ? 480 : 280)));
+    return Math.round(clamp(bottom + 8, inset + barH + inset, win.h - 8 - (rightTab === "chat" ? 480 : 280)));
   })();
   const elSel = editFile && edit.state.selection?.file === editFile ? edit.state.selection : null;
-  const checks = lintTarget && board.boards[lintTarget] && (
+  /** The picked board's layer tree in Properties: picking a row selects that element */
+  const layersOf = () => !sheet && (editFile ?? (selectedShapes.length || selectedNotes.length ? null : one)) && (() => {
+            // Layers of the selected board: picking a row selects that element
+            const lf = (editFile ?? one)!;
+            return (
+              <Layers
+                file={lf}
+                version={versions[lf] ?? 0}
+                selected={editFile ? edit.state.paths : []}
+                onSelect={(p, add) => {
+                  const cur = editFile ? edit.state.paths : [];
+                  pickElement(lf, add ? (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]) : [p]);
+                }}
+                onMove={async (path, toParentPath, index) => {
+                  const hash = await hashOf(lf, path);
+                  if (await doEdit({ op: "move", path, hash, toParentPath, index }, lf)) pickElement(lf, [toParentPath ? `${toParentPath}/${index}` : String(index)]);
+                }}
+              />
+            );
+  })();
+
+  /** Token check and accessibility stay quiet until they have findings */
+  const checks = lintTarget && board.boards[lintTarget] && (lint?.length ?? 0) + (a11y?.length ?? 0) > 0 && (
     <section className="pp-group">
       <h3 className="pp-group-h">{strings.sections.checks}</h3>
       {tokens && !tokens.registered ? (
@@ -2195,27 +3012,30 @@ export function App() {
     </section>
   );
 
+  /** Unresolved comments on this page: the app bar's Comments count */
+  const openComments = comments.filter((c) => !c.resolved && visibleBoards.includes(c.file)).length;
   return (
-    <div className={`app oc ${narrow ? "oc-n" : ""} ${pane ? "oc-pane" : ""} ${win.w <= 760 ? "narrow" : ""} ${phone ? "oc-phone" : ""} ${clean ? "oc-clean" : ""}`}>
-      {leftOpen && leftTab === "tokens" ? (
-        <aside ref={setLeftEl} className={leftCls} style={{ maxHeight: leftMax }} aria-label={strings.app.tokensAside}>
+    <>
+    <div className={`app oc oc-cd rs-${rightStep} ${narrow ? "oc-n" : ""} ${pane ? "oc-pane" : ""} ${win.w <= 760 ? "narrow" : ""} ${phone ? "oc-phone" : ""} ${clean ? "oc-clean" : ""} ${focusFile ? "is-proto" : ""} ${inlinePlay ? "is-playing" : ""}`}>
+      {leftShown && leftTab === "tokens" ? (
+        <aside ref={setLeftEl} className={leftCls} style={{ maxHeight: leftMax, width: openLeftW }} aria-label={strings.app.tokensAside}>
           {leftHeader}
           {tokens ? <TokenPanel tokens={tokens} onSave={(t, label) => void saveTokens(t, label)} /> : <p className="oc-empty">{strings.app.loading}</p>}
         </aside>
-      ) : leftOpen && leftTab === "assets" ? (
-        <aside ref={setLeftEl} className={leftCls} style={{ maxHeight: leftMax }} aria-label={strings.app.assetsAside}>
+      ) : leftShown && leftTab === "assets" ? (
+        <aside ref={setLeftEl} className={leftCls} style={{ maxHeight: leftMax, width: openLeftW }} aria-label={strings.app.assetsAside}>
           {leftHeader}
           <AssetGrid version={assetsVersion} onError={(m) => toast({ tone: "error", text: m })} onUploaded={(a) => toast({ tone: "ok", text: strings.toast.uploaded(a.map((x) => x.name).join(", ")) })} />
         </aside>
-      ) : !leftOpen ? (
-        <aside ref={setLeftEl} className={leftCls} style={leftRoom < 240 ? { width: leftRoom } : undefined} aria-label={strings.boardList.aria}>
+      ) : !leftShown ? (
+        <aside ref={setLeftEl} className={leftCls} style={!leftShown && leftRoom > 0 ? { maxWidth: leftRoom } : undefined} aria-label={strings.boardList.aria}>
           {leftHeader}
         </aside>
       ) : (
           <LeftPanel
             cardRef={setLeftEl}
             className={leftCls}
-            style={{ maxHeight: leftMax }}
+            style={{ maxHeight: leftMax, width: openLeftW }}
             header={leftHeader}
             ref={searchRef}
             board={board}
@@ -2244,13 +3064,11 @@ export function App() {
                   ...(key
                     ? [{
                         label: strings.menu.renameGroup,
-                        icon: "title" as IconName,
                         run: () => void renameGroup(key),
                       }]
                     : []),
                   {
                     label: strings.menu.pageFromGroup,
-                    icon: "page" as IconName,
                     run: async () => {
                       // With no pages yet, the rest of the boards need a page of their own first
                       if (!pages.length && !(await pageApi({ action: "add", name: strings.boardList.mainPage }))) return;
@@ -2273,7 +3091,25 @@ export function App() {
         <div
           className="canvas-wrap"
           // At pane width the open left card lies over the canvas: a press on the canvas puts it away
-          onPointerDownCapture={() => pane && leftOpen && setLeftOpen(false)}
+          onPointerDownCapture={(e) => {
+            // Comment mode: a press on a board or an element (not on a pin) drops a pin there and opens the composer
+            const tgt = e.target instanceof Element ? e.target : null;
+            const onBoard = tgt?.closest<HTMLElement>(".board");
+            if (cmtMode && cmtAll && !rest && tool === "select" && e.button === 0 && onBoard && !tgt!.closest(".pin, .board-btns, .board-resize")) {
+              e.stopPropagation();
+              e.preventDefault();
+              const f = onBoard.dataset.file!;
+              const hit = elementUnder(frames.current.get(f), e.clientX, e.clientY);
+              const el = hit && tgt!.closest(".board-frame") ? hit : null;
+              const name = el ? (() => { const { kind, label } = kindLabel(el.el); return label ? `${strings.inspector.kindName(kind)} “${label.slice(0, 24)}”` : strings.inspector.kindName(kind); })() : null;
+              setPopCmt(null);
+              setDraft({ file: f, path: el?.path ?? "", x: e.clientX, y: e.clientY, crumbs: [board.boards[f]?.title ?? f, ...(name ? [name] : [])] });
+              return;
+            }
+            if (pane && leftOpen) setLeftOpen(false);
+            paneTurnBack(e);
+          }}
+          onWheelCapture={paneTurnBack}
           onDragOver={(e) => {
             if (Array.from(e.dataTransfer.items).some((i) => i.kind === "file")) e.preventDefault();
           }}
@@ -2342,6 +3178,8 @@ export function App() {
             }
             onDeleteNote={(id) => deleteNotes([id])}
             onPlay={(f) => (inlinePlay === f ? stopInline() : setInlinePlay(f))}
+            onBoardAction={boardAction}
+            hasTweaks={hasTweaks}
             playing={inlinePlay}
             typing={typing}
             onPickElement={(f, at, how) => {
@@ -2385,6 +3223,7 @@ export function App() {
             onContext={onContext}
             onSize={setCanvasSize}
             renderBoardOverlay={renderOverlay}
+            renderBoardPins={renderPins}
             frameInfo={frameInfo}
             renderBoardTags={(f) => {
               const tags = act.tagsOf(f);
@@ -2444,10 +3283,10 @@ export function App() {
                     y: at.clientY,
                     title: strings.menu.shape,
                     items: [
-                      { label: strings.menu.front, icon: "front", shortcut: `${mod}]`, run: () => shapeZ(id, "front") },
-                      { label: strings.menu.back, icon: "back", shortcut: `${mod}[`, run: () => shapeZ(id, "back") },
+                      { label: strings.menu.front, shortcut: `${mod}]`, run: () => shapeZ(id, "front") },
+                      { label: strings.menu.back, shortcut: `${mod}[`, run: () => shapeZ(id, "back") },
                       "sep",
-                      { label: strings.menu.delete, icon: "trash", shortcut: "⌫", danger: true, run: () => deleteShapes([id]) },
+                      { label: strings.menu.delete, shortcut: "⌫", danger: true, run: () => deleteShapes([id]) },
                     ],
                   })
                 }
@@ -2475,117 +3314,206 @@ export function App() {
             </div>
           )}
         </div>
-        {/* Decision a · the context line: the element toolbar when one element is selected, otherwise the hint. Never both */}
-        {!sheet && (composer || intro) ? (
-          composer ? (
-            <RequestComposer
-              target={composer}
-              win={win}
-              bottom={narrow ? 64 : 68}
-              room={narrow && !rest ? win.w - inset - 288 : win.w}
-              forAgent={req.settings.to}
-              onSubmit={(text) => submitRequest(composer, text)}
-              onCancel={() => setComposer(null)}
-            />
-          ) : (
-            <IntroCard
-              win={win}
-              bottom={narrow ? 64 : 68}
-              room={narrow && !rest ? win.w - inset - 288 : win.w}
-              onSwitch={() => {
-                const t = intro!.target;
-                void req.save({ mode: "host", intro: true }).then(() => hostAsk(t));
-              }}
-              onKeep={() => {
-                const chat = intro!.chat;
-                setIntro(null);
-                void req.save({ intro: true });
-                chat();
-              }}
-            />
-          )
-        ) : !sheet &&
-          (etbOn && etbSel && !dockMenu ? (
-            <ElementBar
-              win={win}
-              bottom={narrow ? 64 : 68}
-              room={narrow && !rest ? win.w - inset - 288 : win.w}
-              selection={etbSel}
-              inline={(() => {
-                const doc = frames.current.get(editFile!)?.contentDocument;
-                const el = doc ? elementAt(doc, etbSel.path) : null;
-                return el ? inlineStyles(el) : {};
-              })()}
-              tokens={tokens}
-              vars={vars}
-              onStyle={setElementStyle}
-              onAskAi={() => askAi(elementTarget(), () => openChat())}
-              onComment={() => {
-                setRightTab("inspect");
-                setRightOpen(true);
-                setTimeout(() => commentRef.current?.focus(), 0);
-              }}
-            />
-          ) : (
-            hintOn && <CanvasHint win={win} first={firstHint} onSize={onHintSize} />
-          ))}
-        {!narrow && (
-          <nav className={`oc-card oc-nav ${navMap ? "" : "is-collapsed"}`} style={navLift ? { bottom: navBottom } : undefined} aria-label={strings.app.navigation}>
-            {navMap && <MinimapOf store={viewStore} className="oc-map" w={240} h={112} inset={8} rects={rects} selected={selected} size={size} onJump={centreOn} />}
-            <ZoomRowOf store={viewStore} onZoom={zoomBy} onZoom100={() => zoomTo(1)} onFit={fitAll} />
-          </nav>
+        {/* The context line keeps the request intro and the first-run hints; the element toolbar, the AI composer and a run's result sit
+            at the element (2026-12-02, actions on the element) */}
+        {!sheet && intro ? (
+          <IntroCard
+            win={win}
+            bottom={ctxBottom}
+            room={narrow && !rest ? win.w - inset - rightW : win.w}
+            onSwitch={() => {
+              const t = intro!.target;
+              void req.save({ mode: "host", intro: true }).then(() => hostAsk(t));
+            }}
+            onKeep={() => {
+              const chat = intro!.chat;
+              setIntro(null);
+              void req.save({ intro: true });
+              chat();
+            }}
+          />
+        ) : (
+          !sheet && hintOn && <CanvasHint win={win} first={firstHint} onSize={onHintSize} />
         )}
-        {narrowMap && mapTop + 112 <= win.h - overBand && (
-          <nav className="oc-card oc-nav oc-nav-n" style={{ top: mapTop }} aria-label={strings.app.navigation}>
-            <MinimapOf store={viewStore} className="oc-map" w={240} h={112} inset={8} rects={rects} selected={selected} size={size} onJump={centreOn} />
+        {!sheet && etbOn && etbSel && !dockMenu && !inlineAt && !result && (
+          <ElementBar
+            store={viewStore}
+            target={elementBox}
+            bounds={anchorBounds}
+            selection={etbSel}
+            inline={(() => {
+              const doc = frames.current.get(editFile!)?.contentDocument;
+              const el = doc ? elementAt(doc, etbSel.path) : null;
+              return el ? inlineStyles(el) : {};
+            })()}
+            tokens={tokens}
+            vars={vars}
+            onStyle={setElementStyle}
+            onAskAi={() => askAi(elementTarget(), () => openInline(elementTarget()))}
+            onComment={() => {
+              // The comment composer beside the element; the column stays as it is
+              const b = elementBox();
+              const f = editFile!;
+              setDraft({ file: f, path: etbSel.path, x: b ? b.x + b.w : win.w / 2, y: b ? b.y : 80, crumbs: [board.boards[f]?.title ?? f, ...(etbSel.label ? [etbSel.label] : [])] });
+            }}
+            onMore={(at) => elementMenuRef.current?.(etbSel.path, at)}
+          />
+        )}
+        {inlineAt && (
+          <InlineAsk
+            key={`${inlineAt.kind}:${inlineAt.file ?? ""}:${inlineAt.path ?? ""}`}
+            store={viewStore}
+            target={() => boxOf(inlineAt)}
+            bounds={anchorBounds}
+            gap={inlineAt.kind === "element" ? ELEMENT_GAP : 8}
+            about={inlineAt.about}
+            onSend={(text) => sendInline(inlineAt, text)}
+            onClose={() => setInlineAt(null)}
+            onHistory={inlineAt.kind === "canvas" ? () => { setInlineAt(null); openChat(); } : undefined}
+            initial={inlineAt.target?.text}
+            sendLabel={req.host ? strings.requests.addForAi : undefined}
+          />
+        )}
+        {result && !inlineAt && (
+          <ResultMarker
+            key={result.id}
+            store={viewStore}
+            target={() => boxOf(result.at)}
+            bounds={anchorBounds}
+            gap={result.at.kind === "element" && result.at.file === editFile && edit.state.selection?.path === result.at.path ? ELEMENT_GAP : 8}
+            status={result.status}
+            reply={result.reply}
+            onUndo={result.files.length || result.at.file ? () => chatHandle.current?.undo(result.id) ?? Promise.resolve() : undefined}
+            onOpen={() => { setResult(null); openChat(); }}
+            onClose={() => setResult(null)}
+          />
+        )}
+        {paneMap && (
+          <nav className="oc-card oc-nav oc-nav-c" style={{ left: inset, bottom: mapBottom, width: MAP_W }} aria-label={strings.app.navigation}>
+            <MinimapOf store={viewStore} className="oc-map" w={MAP_W} h={MAP_H} inset={6} reserve={32} rects={rects} selected={selected} size={size} onJump={centreOn} />
+            <ZoomRowOf store={viewStore} onZoom={zoomBy} onPct={(e) => { const r = e.currentTarget.getBoundingClientRect(); zoomMenu({ clientX: r.left, clientY: r.top - 8 }, true); }} onFit={fitAll} over />
           </nav>
         )}
         <aside
-          className={`oc-card oc-right ${rest ? "is-rest" : ""} ${sheet ? "oc-sheet" : ""}`}
+          className={`oc-card oc-right ${rest ? "is-rest" : ""} ${sheet ? "oc-sheet" : ""} ${colOpen ? "is-col" : ""} ${colOpen && colBottom ? "is-short" : ""}`}
           aria-label={strings.app.inspectorAside}
-          style={sheet ? { top: sheetTop, height: win.h - sheetTop - 8 } : undefined}
+          style={sheet ? { top: sheetTop, height: win.h - sheetTop - 8 } : colOpen ? { width: COL_W, bottom: 0, paddingBottom: colBottom } : undefined}
         >
+          {/* The top-right card: Comments, AI, Share, then ▷, the panel toggle, the zoom percent ⌄. 36 tall, right-aligned, in place when
+              the panel opens under it */}
           <div className="oc-rhead" ref={rheadRef}>
-            <ShareButton pages={pages} currentPage={currentPage} selected={selected} />
-            <button className={`ask-ai ${rightTab === "chat" && !rest ? "on" : ""}`} aria-label={strings.toolbar.aiChat} aria-pressed={rightTab === "chat" && !rest} title={strings.toolbar.aiChatTitle(mod)} onClick={() => (rightTab === "chat" && !rest ? setRightTab("inspect") : askAi(null, () => openChat()))}>
-              <Icon name="comment" size={16} /> <span className="ask-ai-label">{strings.toolbar.askAi}</span>
+            {/* What used to be the app bar's: Comments (with the open count), AI, Share. Labels give way to icons as the window narrows
+                (compact steps, see rightStep), before anything could reach the top-left card */}
+            <button className={`oc-abtn oc-cmts ${cmtMode && cmtAll && !rest ? "on" : ""}`} aria-label={strings.toolbar.commentsTitle(openComments)} aria-pressed={cmtMode && cmtAll && !rest} title={strings.comments.modeTitle} onClick={toggleComments}>
+              <Icon name="comment" />
+              {openComments > 0 && <span className="oc-acount">{openComments}</span>}
+            </button>
+            <button className={`ask-ai ${(rightTab === "chat" && !rest) || inlineAt?.kind === "canvas" ? "on" : ""}`} aria-label={strings.toolbar.aiChat} aria-pressed={(rightTab === "chat" && !rest) || inlineAt?.kind === "canvas"} title={strings.toolbar.aiChatTitle(mod)} onClick={() => (inlineAt?.kind === "canvas" ? setInlineAt(null) : rightTab === "chat" && !rest ? (pane ? restRight() : setRightTab("inspect")) : askAi(null, () => openInline(null)))}>
+              <span className="ask-ai-label">{strings.toolbar.askAi}</span>
+              <span className="ask-ai-short" aria-hidden="true">AI</span>
               {req.host && <ReqCount n={waitingOn(comments)} />}
             </button>
+            <ShareButton pages={pages} currentPage={currentPage} selected={selected} />
+            {!focusFile && (
             <button
-              className={`icon-btn ${menu?.className?.startsWith("view") ? "on" : ""}`}
-              aria-label={strings.toolbar.viewMenu}
+              className={`icon-btn oc-ib oc-play ${menu?.className?.startsWith("play-menu") ? "on" : ""}`}
+              aria-label={strings.toolbar.playMenu}
               aria-haspopup="menu"
-              aria-expanded={!!menu?.className?.startsWith("view")}
-              title={narrow ? strings.toolbar.viewMenuTitleNarrow : strings.toolbar.viewMenuTitle}
+              aria-expanded={!!menu?.className?.startsWith("play-menu")}
+              title={strings.toolbar.playMenu}
+              disabled={!visibleBoards.length}
               onClick={(e) => {
-                const r = e.currentTarget.getBoundingClientRect();
-                viewMenu({ clientX: r.right, clientY: r.bottom + 8 });
+                const r = e.currentTarget.closest(".oc-rhead")!.getBoundingClientRect();
+                playMenu({ clientX: r.right, clientY: r.bottom + 8 });
               }}
             >
-              <Icon name="more" />
+              <Icon name="play" />
             </button>
-          </div>
-          {!rest && (
-            <div className="oc-tabs" role="tablist" aria-label={strings.tabs.right} ref={rightTabsRef}>
-              <button role="tab" aria-selected={rightTab === "inspect"} className={rightTab === "inspect" ? "on" : ""} onClick={() => setRightTab("inspect")}>
-                {strings.tabs.properties}
-              </button>
-              <button role="tab" aria-selected={rightTab === "chat"} className={rightTab === "chat" ? "on" : ""} onClick={() => openChat()}>
-                {strings.tabs.ai} {req.host && waitingOn(comments) > 0 ? <ReqCount n={waitingOn(comments)} /> : <kbd>{mod}J</kbd>}
-              </button>
-              {narrow && (
-                <button className="icon-btn oc-close" aria-label={strings.tabs.closePanel} title={`${strings.tabs.closePanel} (${mod}\\)`} onClick={() => setRightOpen(false)}>
-                  <Icon name="close" size={16} />
+            )}
+            {focusFile ? (
+              <>
+                {/* The prototype view's own: start the board again, export it, copy its link (the left picker lists the boards) */}
+                {rightStep >= 5 ? (
+                  <button
+                    className={`icon-btn oc-ib oc-proto-more ${menu?.className === "proto-more" ? "on" : ""}`}
+                    aria-label={strings.toolbar.protoMore}
+                    aria-haspopup="menu"
+                    title={strings.toolbar.protoMore}
+                    onClick={(e) => {
+                      const r = e.currentTarget.getBoundingClientRect();
+                      setMenu({ x: r.left, y: r.bottom + 8, className: "proto-more", items: [
+                        { label: strings.toolbar.restart, run: () => setProtoKey((k) => k + 1) },
+                        { label: strings.canvas.exportBoard, run: () => void exportPng(focusFile) },
+                        { label: strings.toolbar.copyLink, run: () => void copyLink(linkTo("play", focusFile)) },
+                      ] });
+                    }}
+                  >
+                    <Icon name="more" />
+                  </button>
+                ) : (
+                  <>
+                    <button className="icon-btn oc-ib oc-restart" aria-label={strings.toolbar.restart} title={strings.toolbar.restart} onClick={() => setProtoKey((k) => k + 1)}>
+                      <Icon name="restore" />
+                    </button>
+                    <button className="icon-btn oc-ib oc-export" aria-label={strings.canvas.exportBoard} title={strings.canvas.exportBoard} onClick={() => void exportPng(focusFile)}>
+                      <Icon name="download" />
+                    </button>
+                    <button className="icon-btn oc-ib oc-copylink" aria-label={strings.toolbar.copyLink} title={strings.toolbar.copyLink} onClick={() => void copyLink(linkTo("play", focusFile))}>
+                      <Icon name="link" />
+                    </button>
+                  </>
+                )}
+                <button className="icon-btn oc-ib oc-prev" aria-label={strings.toolbar.prevBoard} title={strings.toolbar.prevBoard} disabled={protoList.flatMap((g) => g.files)[0] === focusFile} onClick={() => stepProto(-1)}>
+                  <Icon name="chevronLeft" />
                 </button>
-              )}
-            </div>
-          )}
+                <button className="icon-btn oc-ib oc-next" aria-label={strings.toolbar.nextBoard} title={strings.toolbar.nextBoard} disabled={protoList.flatMap((g) => g.files).slice(-1)[0] === focusFile} onClick={() => stepProto(1)}>
+                  <Icon name="chevronRight" />
+                </button>
+                <div className="oc-seg oc-full-mode" role="radiogroup" aria-label={strings.full.mode}>
+                  {(["fill", "fit"] as const).map((m) => (
+                    <button key={m} role="radio" aria-checked={fullMode === m} className={fullMode === m ? "on" : ""} title={m === "fill" ? strings.full.fillTitle : strings.full.fitTitle} onClick={() => setFullMode(m)}>
+                      {m === "fill" ? strings.full.fill : strings.full.fit}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+            <>
+            <button className={`icon-btn oc-ib oc-ptoggle ${!rest ? "on" : ""}`} aria-label={strings.toolbar.panelToggle} aria-pressed={!rest} title={strings.toolbar.panelToggleTitle(mod)} onClick={togglePanel}>
+              <Icon name="panelRight" />
+            </button>
+            <ZoomButtonOf store={viewStore} expanded={!!menu?.className?.startsWith("zoom")} onOpen={(e) => { const r = e.currentTarget.getBoundingClientRect(); zoomMenu({ clientX: r.right, clientY: r.bottom + 8 }); }} />
+            </>
+            )}
+          </div>
+          {/* Open, the column (or the phone sheet) has its own row under the card's: its tabs, or the view's name. The card's row is
+              too full now to share (Comments, AI, Share joined it), and it stays where it rests */}
+          {!rest && (
+              <div className="oc-col-head">
+                {rightTab === "chat" ? (
+                  <h2 className="oc-col-title">{strings.tabs.ai}</h2>
+                ) : cmtAll ? (
+                  <h2 className="oc-col-title">{strings.comments.title}</h2>
+                ) : (
+                  <div className="oc-tabs oc-col-tabs" role="tablist" aria-label={strings.tabs.right} ref={rightTabsRef}>
+                    {(sheet ? (["props", "layers", "code", "tweaks"] as const) : (["props", "code", "tweaks"] as const)).map((t) => (
+                      <button key={t} role="tab" aria-selected={panelTab === t} className={panelTab === t ? "on" : ""} onClick={() => setPanelTab(t)}>
+                        {t === "props" ? strings.tabs.properties : t === "code" ? strings.tabs.code : t === "tweaks" ? strings.tabs.tweaks : strings.tabs.layers}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           {rightTab === "chat" && !rest && req.host && !chatOnce && (
             <RequestsPanel
               req={req}
               comments={comments}
               actions={reqActions}
+              compact={pane}
               onOpen={(c) => {
+                quietPick.current = true;
+                window.setTimeout(() => (quietPick.current = false), 0);
                 setSelected([c.file]);
                 setLocate([c.file]);
               }}
@@ -2613,10 +3541,83 @@ export function App() {
               onLocate={setLocate}
               inputRef={chatInputRef}
               open={rightTab === "chat" && !rest}
+              handle={chatHandle}
+              onRunEnd={onRunEnd}
+              settingsElsewhere
             />
           </div>
-          {rightTab === "inspect" && !rest && (
+          {rightTab === "inspect" && !rest && !cmtAll && panelTab === "code" && (() => {
+            // The Code tab: the picked element's inline style as text; a board, a note or nothing picked: its empty state
+            const doc = editFile ? frames.current.get(editFile)?.contentDocument : null;
+            const el = elSel && editFile && doc ? elementAt(doc, elSel.path) : null;
+            return el && elSel && editFile ? (
+              <CodePanel
+                key={`${editFile}:${elSel.path}`}
+                el={el}
+                tag={elSel.tag}
+                label={elSel.label}
+                path={elSel.path}
+                onSave={async (text) => {
+                  const hash = await hashOf(editFile, elSel.path).catch(() => null);
+                  return !!hash && !!(await doEdit({ op: "setStyleText", path: elSel.path, hash, text }, editFile));
+                }}
+              />
+            ) : (
+              <div className="pp inspector oc-code">
+                <p className="oc-empty oc-col-empty">{strings.tabs.codeEmpty}</p>
+              </div>
+            );
+          })()}
+          {rightTab === "inspect" && !rest && !cmtAll && panelTab === "tweaks" && (() => {
+            const tf = editFile ?? one;
+            const doc = tf ? frames.current.get(tf)?.contentDocument : null;
+            return (
+              <div className="pp inspector oc-tweaks">
+                {tf && readTweaks(doc) ? (
+                  <div className="pp-scroll">
+                    <TweaksPanel
+                      key={`${tf}-${versions[tf] ?? 0}-${frameTick}`}
+                      doc={doc!}
+                      onSave={async (values) => {
+                        try {
+                          await api.post("/api/edit", { file: tf, op: "setTweaks", values });
+                          toast({ tone: "ok", text: strings.toast.tweaksSaved, action: undoAction });
+                        } catch (e) {
+                          toast({ tone: "error", text: String((e as Error).message) });
+                        }
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <p className="oc-empty oc-col-empty">{strings.tabs.tweaksEmpty}</p>
+                )}
+              </div>
+            );
+          })()}
+          {rightTab === "inspect" && !rest && !cmtAll && panelTab === "layers" && sheet && (
+            <div className="pp inspector oc-layers-tab">
+              <div className="pp-scroll">
+                {(editFile ?? one) ? (
+                  <Layers
+                    file={(editFile ?? one)!}
+                    version={versions[(editFile ?? one)!] ?? 0}
+                    selected={editFile ? edit.state.paths : []}
+                    onSelect={(p, add) => {
+                      const lf = (editFile ?? one)!;
+                      const cur = editFile ? edit.state.paths : [];
+                      pickElement(lf, add ? (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]) : [p]);
+                    }}
+                    onMove={() => {}}
+                  />
+                ) : (
+                  <PageOutline boards={visibleBoards.map((f) => ({ file: f, title: board.boards[f].title ?? f }))} versions={versions} onPickBoard={(f) => select([f])} onPickElement={(f, path) => pickElement(f, [path])} />
+                )}
+              </div>
+            </div>
+          )}
+          {rightTab === "inspect" && !rest && (cmtAll || panelTab === "props" || (panelTab === "layers" && !sheet)) && (
         <Inspector
+          section={cmtAll ? "comments" : "props"}
           author={author || strings.app.defaultAuthor}
           onAuthor={async () => {
             const r = await ask.prompt({ title: strings.dialog.authorTitle, label: strings.dialog.name, value: author, ok: strings.dialog.save });
@@ -2665,6 +3666,22 @@ export function App() {
           multi={edit.state.paths.length}
           error={edit.state.error}
           comments={comments}
+          listAll={cmtAll && !(editFile ?? one) ? "comments" : null}
+          titleOf={(f) => board.boards[f]?.title ?? f}
+          pageFiles={visibleBoards}
+          onCommentMenu={commentMenu}
+          focusComment={openCmt}
+          nameOf={(f, p) => {
+            const doc = frames.current.get(f)?.contentDocument;
+            const el = doc ? elementAt(doc, p) : null;
+            if (!el) return null;
+            const { kind, label } = kindLabel(el);
+            return label ? `${strings.inspector.kindName(kind)} “${label.slice(0, 24)}”` : strings.inspector.kindName(kind);
+          }}
+          compact={pane}
+          threadOnly={threadOnly}
+          onOpenThread={(c) => (cmtAll && !(editFile ?? one) ? openPin(c) : setOpenCmt(c.id))}
+          onAllComments={() => setOpenCmt(null)}
           onSelectPath={(p) => {
             const f = editFile ?? one;
             if (f) pickElement(f, [p]);
@@ -2679,10 +3696,20 @@ export function App() {
           }
           footer={
             !editFile && one && board.boards[one] ? (
-              <BoardActions onFocus={() => setFocusFile(one)} onDuplicate={() => void duplicateBoard(one)} onFront={() => reorder([one], "front")} onBack={() => reorder([one], "back")} onDelete={() => void deleteBoards([one])} />
+              <BoardActions onFocus={() => openProto(one)} onDuplicate={() => void duplicateBoard(one)} onFront={() => reorder([one], "front")} onBack={() => reorder([one], "back")} onDelete={() => void deleteBoards([one])} />
             ) : undefined
           }
         >
+          {nothingPicked && (
+            <PageOutline
+              boards={visibleBoards.map((f) => ({ file: f, title: board.boards[f].title ?? f }))}
+              versions={versions}
+              onPickBoard={(f) => select([f])}
+              onPickElement={(f, path) => pickElement(f, [path])}
+            />
+          )}
+          {/* An element: its layer tree first, under its name (as Claude Design); a board: its own name and options first, its layers last */}
+          {editFile && layersOf()}
           {!editFile && selectedShape && shapes[selectedShape] && (
             <ShapeOptions shape={shapes[selectedShape]} onPatch={(pt) => patchShape(selectedShape, pt, strings.history.shapeStyle)} onDelete={() => deleteShapes([selectedShape])} onFront={() => shapeZ(selectedShape, "front")} onBack={() => shapeZ(selectedShape, "back")} />
           )}
@@ -2720,22 +3747,7 @@ export function App() {
             />
             </Collapsible>
           )}
-          {!editFile && one && board.boards[one] && readTweaks(frames.current.get(one)?.contentDocument) && (
-            <Collapsible id="tweaks" title={strings.sections.tweaks}>
-              <TweaksPanel
-              key={`${one}-${versions[one] ?? 0}-${frameTick}`}
-              doc={readTweaks(frames.current.get(one)?.contentDocument) ? frames.current.get(one)!.contentDocument : null}
-              onSave={async (values) => {
-                try {
-                  await api.post("/api/edit", { file: one, op: "setTweaks", values });
-                  toast({ tone: "ok", text: strings.toast.tweaksSaved, action: undoAction });
-                } catch (e) {
-                  toast({ tone: "error", text: String((e as Error).message) });
-                }
-              }}
-            />
-            </Collapsible>
-          )}
+
           {!editFile && selectedShapes.length > 1 && (
             <section className="pp-group">
               <h3 className="pp-group-h">{strings.shapes.selectedN(selectedShapes.length)}</h3>
@@ -2787,6 +3799,23 @@ export function App() {
                   if (!ops) return toast({ text: strings.toast.blockFlow });
                   await doEdit({ op: "batch", ops });
                 }}
+                onExport={async () => {
+                  try {
+                    const png = await api.blob("/api/screenshot", { file: editFile, path: sel.path, inline: true });
+                    const href = URL.createObjectURL(png);
+                    const a = document.createElement("a");
+                    a.href = href;
+                    a.download = `${pngName(editFile).replace(/\.png$/, "")}-${sel.tag}.png`;
+                    document.body.append(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(href), 10000);
+                  } catch (e) {
+                    const err = e as Error & { status?: number };
+                    if (pngFailure(err.status, err.message) === "browser") toast({ tone: "error", text: strings.toast.pngNeedsBrowser, code: "npx playwright install chromium", ms: 10000 });
+                    else toast({ tone: "error", text: strings.toast.pngFailed(shortReason(err.message)) });
+                  }
+                }}
                 onReplaceImage={sel.tag === "img" || /url\(/.test(sel.styles["background-image"] ?? "") ? () => replaceImage(sel.path, sel.tag === "img") : null}
                 selection={sel}
                 inline={el ? inlineStyles(el) : {}}
@@ -2805,25 +3834,7 @@ export function App() {
               </Properties>
             );
           })()}
-          {(editFile ?? (selectedShapes.length || selectedNotes.length ? null : one)) && (() => {
-            // Layers of the selected board: picking a row selects that element
-            const lf = (editFile ?? one)!;
-            return (
-              <Layers
-                file={lf}
-                version={versions[lf] ?? 0}
-                selected={editFile ? edit.state.paths : []}
-                onSelect={(p, add) => {
-                  const cur = editFile ? edit.state.paths : [];
-                  pickElement(lf, add ? (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]) : [p]);
-                }}
-                onMove={async (path, toParentPath, index) => {
-                  const hash = await hashOf(lf, path);
-                  if (await doEdit({ op: "move", path, hash, toParentPath, index }, lf)) pickElement(lf, [toParentPath ? `${toParentPath}/${index}` : String(index)]);
-                }}
-              />
-            );
-          })()}
+          {!editFile && layersOf()}
         </Inspector>
           )}
         </aside>
@@ -2832,9 +3843,9 @@ export function App() {
           tool={tool}
           setTool={setTool}
           phone={phone}
-          foldShapes={pane}
+          foldShapes
           win={win}
-          room={narrow && !rest ? win.w - inset - 288 : win.w}
+          room={win.w} // a resting bar keeps its place: open panels fit around it
           hist={hist}
           histOpen={histOpen}
           caretRef={caretRef}
@@ -2858,16 +3869,11 @@ export function App() {
           }}
         />
       )}
+      {fullFile && board.boards[fullFile] && (
+        <FullView board={board} file={fullFile} mode={fullMode} onMode={setFullMode} onClose={closeFull} onExport={() => void exportPng(fullFile)} />
+      )}
       {focusFile && board.boards[focusFile] && (
-        <FocusView
-          board={board}
-          file={focusFile}
-          onClose={() => {
-            setSelected([focusFile]);
-            setFocusFile(null);
-          }}
-          onNav={setFocusFile}
-        />
+        <FullView bare className="is-proto" board={board} file={focusFile} mode={fullMode} onMode={setFullMode} onClose={closeProto} reloadKey={protoKey} style={colOpen ? { right: COL_W } : undefined} onKey={(k) => (k === "Escape" ? closeProto() : stepProto(k === "ArrowLeft" ? -1 : 1))} />
       )}
       <AssetPicker open={!!picker} version={assetsVersion} onClose={() => setPicker(null)} onPick={(a) => picker?.(a)} onError={(m) => toast({ tone: "error", text: m })} />
       {clean && (
@@ -2878,7 +3884,7 @@ export function App() {
       <div className="sr-only" role="status" aria-live="polite">
         {announce}
       </div>
-      <ContextMenu menu={menu} onClose={() => setMenu(null)} head={menu?.className?.startsWith("view") && narrow ? <ZoomRowOf store={viewStore} onZoom={zoomBy} onZoom100={() => zoomTo(1)} onFit={fitAll} menu /> : undefined} />
+      <ContextMenu menu={menu} onClose={() => setMenu(null)} />
       {tagPop && !playFile && (() => {
         const t = tagOf(tagPop.file, tagPop.key);
         return t ? (
@@ -2909,8 +3915,55 @@ export function App() {
         />
       )}
       {histOpen && <HistoryMenu steps={act.data?.steps ?? []} me={me} now={act.now} anchor={caretRef.current?.getBoundingClientRect() ?? null} busy={histBusy} onGo={(s) => void goBack(s)} onClose={closeHist} />}
+      {draft && board.boards[draft.file] && (
+        <CommentComposer
+          at={{ x: draft.x, y: draft.y }}
+          crumbs={draft.crumbs}
+          host={req.host}
+          onCancel={() => setDraft(null)}
+          onSubmit={async (text, forAi) => {
+            if (req.host && forAi) await api.post("/api/requests", { action: "create", file: draft.file, path: draft.path, text, author: me, attach: { kind: draft.path ? "element" : "board" } });
+            else await api.post("/api/comments", { file: draft.file, path: draft.path, text, author: author || strings.app.defaultAuthor });
+            setDraft(null);
+          }}
+        />
+      )}
+      {/* never twice: with the column open the thread shows there */}
+      {popCmt && rest && comments.some((c) => c.id === popCmt.id) && (
+        <PinCard at={{ x: popCmt.x, y: popCmt.y }} onClose={closePop}>
+          <Inspector
+            author={author || strings.app.defaultAuthor}
+            onAuthor={() => {}}
+            file={comments.find((c) => c.id === popCmt.id)!.file}
+            selection={null}
+            multi={0}
+            error={null}
+            comments={comments}
+            focusComment={popCmt.id}
+            threadOnly
+            section="comments"
+            host={req.host}
+            reqActions={reqActions}
+            onAskAI={(c) => askAi(() => markComment(c), () => sendCommentToChat(c))}
+            onCommentMenu={commentMenu}
+            nameOf={(f, p) => {
+              const doc = frames.current.get(f)?.contentDocument;
+              const el = doc ? elementAt(doc, p) : null;
+              if (!el) return null;
+              const { kind, label } = kindLabel(el);
+              return label ? `${strings.inspector.kindName(kind)} “${label.slice(0, 24)}”` : strings.inspector.kindName(kind);
+            }}
+            onSelectPath={(p) => {
+              const c = comments.find((x) => x.id === popCmt.id)!;
+              closePop();
+              pickElement(c.file, [p]);
+            }}
+          />
+        </PinCard>
+      )}
       <Dialog state={ask.state} onClose={ask.close} />
     </div>
+    </>
   );
 }
 
@@ -2937,29 +3990,35 @@ function focusCanvas() {
   c.focus({ preventScroll: true });
 }
 
-/** − value + … Fit all: the navigation card's zoom row, and the View menu's in narrow windows */
-function ZoomRow(p: { zoom: number; onZoom: (k: number) => void; onZoom100: () => void; onFit: () => void; menu?: boolean }) {
+/** − percent + fit, laid over the minimap's foot (no row of its own); the buttons take the pointer, the gaps between them let it
+ * through to the map. The percent opens the same zoom menu as the top-right card's */
+function ZoomRow(p: { zoom: number; onZoom: (k: number) => void; onPct: (e: React.MouseEvent<HTMLButtonElement>) => void; onFit: () => void; over?: boolean }) {
   return (
-    <div className={p.menu ? "menu-zoom" : "oc-zoom"}>
+    <div className={`oc-zoom ${p.over ? "is-over" : ""}`}>
       <button className="icon-btn oc-ib" aria-label={strings.toolbar.zoomOut} title={strings.toolbar.zoomOutTitle(mod)} onClick={() => p.onZoom(1 / 2)}>
         <Icon name="minus" />
       </button>
-      <button className="zoom" aria-label={strings.toolbar.zoom100} title={strings.toolbar.zoom100Title(mod)} onClick={p.onZoom100}>
+      <button className="zoom" aria-haspopup="menu" aria-label={strings.toolbar.zoomMenu(Math.round(p.zoom * 100))} onClick={p.onPct}>
         {Math.round(p.zoom * 100)}%
       </button>
       <button className="icon-btn oc-ib" aria-label={strings.toolbar.zoomIn} title={strings.toolbar.zoomInTitle(mod)} onClick={() => p.onZoom(2)}>
         <Icon name="plus" />
       </button>
-      {p.menu ? (
-        <button className="btn" title={strings.toolbar.fitAllTitle} onClick={p.onFit}>
-          <Icon name="fit" size={16} /> {strings.toolbar.fitAll}
-        </button>
-      ) : (
-        <button className="icon-btn oc-ib oc-fit" aria-label={strings.toolbar.fitAll} title={strings.toolbar.fitAllTitle} onClick={p.onFit}>
-          <Icon name="fit" />
-        </button>
-      )}
+      <button className="icon-btn oc-ib oc-fit" aria-label={strings.toolbar.fitAll} title={strings.toolbar.fitAllTitle} onClick={p.onFit}>
+        <Icon name="fit" />
+      </button>
     </div>
+  );
+}
+
+/** The zoom percent ⌄ in the top-right card, following the view on its own */
+function ZoomButtonOf({ store, expanded, onOpen }: { store: ViewStore; expanded: boolean; onOpen: (e: React.MouseEvent<HTMLButtonElement>) => void }) {
+  const pct = Math.round(useViewValue(store, (v) => v.zoom) * 100);
+  return (
+    <button className={`oc-zoom-btn ${expanded ? "on" : ""}`} aria-haspopup="menu" aria-expanded={expanded} aria-label={strings.toolbar.zoomMenu(pct)} onClick={onOpen}>
+      <span className="zoom-pct">{pct}%</span>
+      <Icon name="chevronDown" size={16} />
+    </button>
   );
 }
 
@@ -2995,12 +4054,12 @@ function CanvasHint({ win, first, onSize }: { win: { w: number; h: number }; fir
   return (
     <div ref={ref} className={`canvas-hint oc-first ${stacked ? "is-stacked" : ""}`} role="status" style={{ ...place, minWidth: stacked ? undefined : dockW || undefined }}>
       <span className="oc-fr">
-        <Icon name="select" size={16} />
+        <Icon name="select" />
         <span>{strings.app.firstRunEdit}</span>
       </span>
       <span className="oc-fr-sep" aria-hidden="true" />
       <span className="oc-fr">
-        <Icon name="comment" size={16} />
+        <Icon name="ai" />
         <span>
           {before}
           <kbd>{key}</kbd>

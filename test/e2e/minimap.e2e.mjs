@@ -1,9 +1,7 @@
-// AI-generated with Claude Code, 2026-11-29, reviewed by Hyun Park
-// The minimap never covers another card: in narrow windows (1000 or less) it floats 8px under the left card, whether the card is
-// its header or the open list, and above the context line; in wide windows whose dock reaches the left column (1001 to about 1240)
-// the navigation card rises above the context line instead of sitting beside the dock (or where the first-run hints, wider than
-// the dock with its shapes folded at pane width, reach it). An open inspector that reaches its column
-// takes the place of the narrow map.
+// AI-generated with Claude Code, 2026-11-29, reviewed by Hyun Park (2026-11-30: the compact strip at pane width)
+// The minimap never covers another card. At pane width (1200 or less) it is a compact strip at the bottom left (the map over the zoom
+// row), on by default (an explicit "off" is kept), left of the dock where it fits, else right above the dock row (2026-12-02); the dock
+// stays centred on the window. It steps away while the left card is open over it, and yields while the context line reaches over it. Wider windows (2026-11-30) have the same card, 192 × 128, under the open left card.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -24,7 +22,7 @@ const boxes = (page) =>
     };
     const shown = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden";
     const nav = document.querySelector(".oc-nav");
-    const others = [...document.querySelectorAll(".oc-left, .oc-right, .oc-dock, .canvas-hint, .etb.oc-context")].filter(shown).map((e) => ({ cls: String(e.className), ...box(e) }));
+    const others = [...document.querySelectorAll(".oc-left, .oc-right, .oc-dock, .canvas-hint, .etb, .oc-ask, .oc-result, .calm-handle")].filter(shown).map((e) => ({ cls: String(e.className), ...box(e) }));
     return { nav: nav && box(nav), map: !!document.querySelector(".oc-nav .oc-map"), others };
   });
 const meets = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -34,66 +32,123 @@ function assertClear(b, label) {
   assert.deepEqual(hit, [], `${label}: the navigation card ${JSON.stringify(b.nav)} covers ${hit.join(", ")}`);
 }
 
-/** A fresh window at w × h with the left card open and, in narrow windows, the minimap switched on (M) */
-async function open(w, h, { left = true } = {}) {
+/** A fresh window at w × h with the left card open or at rest; the map is on by default */
+async function open(w, h, { left = true, map = true } = {}) {
   const { page, url } = env;
   await page.setViewportSize({ width: w, height: h });
   await page.goto(url);
   await page.evaluate(() => (sessionStorage.clear(), localStorage.clear()));
   await page.goto(url);
   await page.locator(".board iframe").first().waitFor();
+  await page.waitForTimeout(1600); // past the first moments, when a restored pick does not open the inspector
   const toggle = page.locator(".oc-head .oc-ib");
   if ((await toggle.getAttribute("aria-pressed")) !== String(left)) await toggle.click();
   await page.locator(`.oc-left${left ? ":not(.is-collapsed)" : ".is-collapsed"}`).waitFor();
-  if (w <= 1000) {
-    await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
-    await page.keyboard.press("m");
-  }
-  await page.locator(".oc-nav .oc-map").waitFor();
+  if (map) await page.locator(".oc-nav .oc-map").waitFor();
   await settled(page);
   return page;
 }
 
-test("narrow windows, left card open: the map sits under the list, clear of every card (the 990 × 940 report)", async () => {
-  for (const [w, h] of [[990, 940], [800, 600], [630, 830], [520, 800]]) {
-    const page = await open(w, h);
+test("pane width: a compact strip at the bottom left, on by default, clear of the dock, the hint and the cards; the left card covers it while open", async () => {
+  for (const [w, h] of [[835, 829], [990, 940], [1200, 800]]) {
+    const page = await open(w, h, { left: false });
     const b = await boxes(page);
     assertClear(b, `${w}×${h}`);
-    const left = b.others.find((o) => o.cls.includes("oc-left"));
-    assert.equal(b.nav.y, left.y + left.h + 8, `${w}×${h}: 8px under the left card`);
-    assert.equal(b.nav.x, left.x, `${w}×${h}: in the left card's column`);
+    const inset = 12;
+    assert.deepEqual([b.nav.x, Math.round(h - b.nav.y - b.nav.h), b.nav.w], [inset, inset, 144], `${w}: bottom left, 144 wide`);
+    assert.ok(b.nav.h <= 112.5, `${w}: compact (${b.nav.h} tall)`);
+    const dock = b.others.find((o) => o.cls.includes("oc-dock"));
+    assert.ok(dock.x >= b.nav.x + b.nav.w + 8, `${w}: 8px or more between it and the dock`);
+    // The left card open: the strip steps away (it does not peek through or take clicks)
+    await page.locator(".oc-head .oc-ib").click();
+    await page.locator(".oc-left:not(.is-collapsed)").waitFor();
+    assert.equal(await page.locator(".oc-nav").count(), 0, `${w}: under the open left card`);
+    await page.keyboard.press("Escape");
+    await page.locator(".oc-nav .oc-map").waitFor();
   }
   assert.deepEqual(env.errors, []);
 });
 
-test("narrow windows, left card collapsed: the map stays 8px under its header, as before", async () => {
+test("pane width: with an element picked, its toolbar and the open inspector stay clear of the strip; the request composer too", async () => {
   const page = await open(990, 940, { left: false });
-  const b = await boxes(page);
-  assertClear(b, "990×940 collapsed");
-  assert.deepEqual([b.nav.x, b.nav.y], [8, 64]);
-  assert.deepEqual(env.errors, []);
-});
-
-test("narrow windows: an open inspector that reaches the map's column takes its place", async () => {
-  const page = await open(520, 800, { left: false });
-  await page.locator(".oc-rhead .ask-ai").click();
+  await page.evaluate(() => { const l = document.querySelector('.board[data-file="scr-02.html"] .board-label'); for (const t of ["pointerdown", "pointerup"]) l.dispatchEvent(new PointerEvent(t, { bubbles: true, button: 0, pointerId: 1 })); });
+  await page.keyboard.press("Shift+Digit2");
+  await page.waitForTimeout(600);
+  const fr = page.frameLocator('.board[data-file="scr-02.html"] iframe').locator("h1").first();
+  const bb = await fr.boundingBox();
+  await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await page.locator(".etb").waitFor();
+  await page.locator(".oc-ptoggle").click();
   await page.locator(".oc-right:not(.is-rest)").waitFor();
   await settled(page);
-  const b = await boxes(page);
-  if (b.nav) assertClear(b, "520×800 inspector open");
+  assertClear(await boxes(page), "990 element picked");
   assert.deepEqual(env.errors, []);
 });
 
-test("wide windows: beside the dock where it leaves room, above the context line where the dock reaches the left column", async () => {
-  for (const [w, h] of [[1001, 700], [1100, 800], [1280, 800], [1440, 900]]) {
+test("on by default at 751 and 835: beside the dock where it fits, else right above the dock row; the dock never moves", async () => {
+  for (const [w, h, beside] of [[835, 829, true], [751, 829, false], [600, 829, false]]) {
+    const page = await open(w, h, { left: false });
+    const b = await boxes(page);
+    assertClear(b, `${w}×${h}`);
+    const dock = b.others.find((o) => o.cls.includes("oc-dock"));
+    assert.ok(Math.abs(dock.x + dock.w / 2 - w / 2) <= 1, `${w}: the dock stays centred`);
+    const foot = Math.round(h - b.nav.y - b.nav.h);
+    if (beside) assert.equal(foot, 12, `${w}: beside the dock, 12 from the foot`);
+    else assert.equal(Math.round(dock.y - (b.nav.y + b.nav.h)), 8, `${w}: 8 above the dock's top`);
+    assert.equal(b.nav.x, 12, `${w}: at the left`);
+  }
+  assert.deepEqual(env.errors, []);
+});
+
+test("raised above the dock row, the map yields while the element toolbar reaches over it, and comes back with it gone", async () => {
+  const page = await open(600, 829, { left: false });
+  const at = await page.locator(".oc-nav").boundingBox();
+  await page.evaluate(() => { const l = document.querySelector('.board[data-file="scr-02.html"] .board-label'); for (const t of ["pointerdown", "pointerup"]) l.dispatchEvent(new PointerEvent(t, { bubbles: true, button: 0, pointerId: 1 })); });
+  await page.keyboard.press("Shift+Digit2");
+  await page.waitForTimeout(600);
+  // The board's left part (the open column covers its right at 600), clear of the cards at the top: a click picks the element under it
+  const bb = await page.locator('.board[data-file="scr-02.html"] .board-frame').boundingBox();
+  await page.mouse.click(bb.x + 24, bb.y + bb.height / 2);
+  await page.locator(".etb").waitFor();
+  await settled(page);
+  const etb = await page.locator(".etb").boundingBox();
+  const over = etb.x < at.x + at.width + 8 && etb.x + etb.width > at.x - 8 && etb.y < at.y + at.height + 8 && etb.y + etb.height > at.y - 8;
+  if (over) assert.equal(await page.locator(".oc-nav").count(), 0, "yields to the toolbar over it");
+  else assertClear(await boxes(page), "600 element picked");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.locator(".oc-nav .oc-map").waitFor();
+  assert.deepEqual(await page.locator(".oc-nav").boundingBox(), at, "back in the same place");
+  assert.deepEqual(env.errors, []);
+});
+
+test("pane width: M and the zoom menu's Minimap switch the strip, and an explicit off is kept", async () => {
+  let page = await open(990, 940, { left: false });
+  await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+  await page.keyboard.press("m");
+  await page.locator(".oc-nav").waitFor({ state: "detached" });
+  await page.waitForTimeout(500); // the view state is saved 300 ms after a change
+  await page.reload();
+  await page.locator(".board iframe").first().waitFor();
+  await page.waitForTimeout(800);
+  assert.equal(await page.locator(".oc-nav").count(), 0, "off is kept");
+  await page.locator(".oc-zoom-btn").click();
+  await page.getByRole("menuitemcheckbox", { name: /Minimap/ }).click();
+  await page.locator(".oc-nav .oc-map").waitFor();
+  assert.deepEqual(env.errors, []);
+});
+
+test("wide windows: the same card at the bottom left, 192 × 128, clear of the dock; the open left card ends above it", async () => {
+  for (const [w, h] of [[1201, 700], [1280, 800], [1440, 900]]) {
     const page = await open(w, h);
     const b = await boxes(page);
     assertClear(b, `${w}×${h}`);
     assert.equal(b.map, true, `${w}×${h}: the map is shown`);
-    // The dock and the hint above it (the first-run hints can be wider than a folded dock) decide whether the column is clear
-    const line = b.others.filter((o) => o.cls.includes("oc-dock") || o.cls.includes("canvas-hint"));
-    const beside = line.every((o) => o.x >= 12 + 240 + 12);
-    assert.equal(h - (b.nav.y + b.nav.h), beside ? 12 : 68 + 36 + 8, `${w}×${h}: ${beside ? "on the bottom band" : "above the context line"}`);
+    assert.deepEqual([b.nav.x, Math.round(h - (b.nav.y + b.nav.h)), b.nav.w, b.nav.h], [12, 12, 192, 128], `${w}×${h}: bottom left`);
+    // its percent opens the zoom menu (the same as the top-right card's)
+    await page.locator(".oc-nav .zoom").click();
+    await page.getByRole("menuitem", { name: /Zoom to selection/ }).waitFor();
+    await page.keyboard.press("Escape");
   }
   assert.deepEqual(env.errors, []);
 });

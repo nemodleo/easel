@@ -11,9 +11,17 @@ type Node = { path: string; tag: string; cls?: string; text: string; children: N
 const parentOf = (p: string) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
 const indexOf = (p: string) => Number(p.split("/").pop());
 
-export function Layers(props: { file: string; version: number; selected: string[]; onSelect: (path: string, add: boolean) => void; onMove: (path: string, toParentPath: string, index: number) => void }) {
+export function Layers(props: {
+  file: string;
+  version: number;
+  selected: string[];
+  onSelect: (path: string, add: boolean) => void;
+  onMove: (path: string, toParentPath: string, index: number) => void;
+  /** Inside the page outline: the tree alone, one step in, first level closed */
+  bare?: boolean;
+}) {
   const [tree, setTree] = useState<Node[]>([]);
-  const [open, setOpen] = useState<Record<string, boolean>>({ "0": true });
+  const [open, setOpen] = useState<Record<string, boolean>>(() => (props.bare ? ({} as Record<string, boolean>) : { "0": true }));
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
@@ -94,7 +102,7 @@ export function Layers(props: { file: string; version: number; selected: string[
           aria-expanded={has ? !!isOpen : undefined}
           aria-level={depth + 1}
           className={`layer ${props.selected.includes(n.path) ? "on" : ""} ${over === n.path ? "over" : ""} ${cur === n.path ? "kbd-focus" : ""}`}
-          style={{ paddingLeft: 8 + depth * 16 }}
+          style={{ paddingLeft: 8 + (depth + (props.bare ? 1 : 0)) * 16 }}
           draggable
           onDragStart={(e) => {
             setDragging(n.path);
@@ -144,14 +152,56 @@ export function Layers(props: { file: string; version: number; selected: string[
     );
   };
 
+  const treeEl = (
+    <ul className="layer-tree" role={props.bare ? "group" : "tree"} aria-label={props.bare ? undefined : strings.layers.title} title={strings.layers.hint} tabIndex={0} onKeyDown={onKey}>
+      {tree.map((n) => row(n, 0))}
+    </ul>
+  );
+  if (props.bare) return treeEl;
   return (
     <section className="pp-group layers">
       {/* How to drag, multi-select and move by keys: the heading's tooltip, so the tree starts right under it */}
       <h3 className="pp-group-h" title={strings.layers.hint}>
         {strings.layers.title}
       </h3>
-      <ul className="layer-tree" role="tree" aria-label={strings.layers.title} title={strings.layers.hint} tabIndex={0} onKeyDown={onKey}>
-        {tree.map((n) => row(n, 0))}
+      {treeEl}
+    </section>
+  );
+}
+
+/** Properties with nothing picked (2026-12-01, as Claude Design): the page's outline, each board a row that picks it, opening to its
+ * element tree (a row there picks that element) */
+export function PageOutline(props: {
+  boards: { file: string; title: string }[];
+  versions: Record<string, number>;
+  onPickBoard: (file: string) => void;
+  onPickElement: (file: string, path: string) => void;
+}) {
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  if (!props.boards.length) return <p className="oc-empty pp-nothing">{strings.comments.nothingSelected}</p>;
+  return (
+    <section className="pp-group layers page-outline" aria-label={strings.layers.outline}>
+      <ul className="layer-tree" role="tree" aria-label={strings.layers.outline}>
+        {props.boards.map((b) => (
+          <li key={b.file}>
+            <div role="treeitem" aria-expanded={!!open[b.file]} aria-level={1} className="layer board-layer" style={{ paddingLeft: 8 }} onClick={() => props.onPickBoard(b.file)}>
+              <button
+                className="twisty"
+                tabIndex={-1}
+                aria-label={open[b.file] ? strings.layers.collapse : strings.layers.expand}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen((o) => ({ ...o, [b.file]: !o[b.file] }));
+                }}
+              >
+                <Icon name={open[b.file] ? "chevronDown" : "chevronRight"} size={14} />
+              </button>
+              <Icon name="board" size={14} className="layer-icon" />
+              <span className="lname">{b.title}</span>
+            </div>
+            {open[b.file] && <Layers bare file={b.file} version={props.versions[b.file] ?? 0} selected={[]} onSelect={(p) => props.onPickElement(b.file, p)} onMove={() => {}} />}
+          </li>
+        ))}
       </ul>
     </section>
   );

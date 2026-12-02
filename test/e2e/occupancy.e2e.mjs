@@ -12,7 +12,7 @@ import { after, before, test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
-import { startEnv, TOOL, wait } from "./helpers.mjs";
+import { startEnv, TOOL, wait, openConversation } from "./helpers.mjs";
 
 let env;
 before(async () => {
@@ -121,7 +121,7 @@ test("two agents on one board: fork beside it with the arrow and both labels →
 test("variants from the chat land in a free row; Use this → confirm → toast → Undo; Keep all keeps them as ordinary boards", async () => {
   const { page } = env;
   await page.locator('.oc-left .row[title="scr-32.html"]').click();
-  await page.keyboard.press("Meta+j");
+  await openConversation(page);
   await page.getByLabel("Number of variants").selectOption("3");
   const box = page.getByRole("textbox", { name: "Message to AI" });
   await box.fill("Make 3 variants of this screen");

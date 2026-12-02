@@ -16,7 +16,7 @@ import { createHistory, requestScope } from "./history.mjs";
 import { contentHash } from "./livePatch.mjs";
 import { createOccupancy } from "./occupancy.mjs";
 import { createStamps } from "./stamps.mjs";
-import { writeEntry } from "./registry.mjs";
+import { isAlive, readEntries, real, writeEntry } from "./registry.mjs";
 import { checkUpdate } from "./update.mjs";
 
 export const MIME = {
@@ -232,6 +232,29 @@ export async function createServer({ dir, port, dev = true, extraRoutes = [], au
   const routes = [
     ["GET", "/api/update", async (req, res) => sendJson(res, 200, { update: await update })],
     ["GET", "/api/health", async (req, res) => sendJson(res, 200, { ok: true, dir, root: rootOf(dir), screens: screensRel, pid: process.pid })],
+    // Other Easel canvases running on this machine (the registry easel-canvas status reads), for the project menu: only those that
+    // answer for their own folder, never this one. Title from each one's board.json; nothing else of theirs is read
+    [
+      "GET",
+      "/api/projects",
+      async (req, res) => {
+        const me = real(dir);
+        const entries = readEntries().filter((e) => real(e.dir) !== me);
+        const live = (await Promise.all(entries.map(async (e) => ((await isAlive(e, 600)) ? e : null)))).filter(Boolean);
+        const projects = await Promise.all(
+          live.map(async (e) => {
+            let title = null;
+            try {
+              title = JSON.parse(await fs.readFile(path.join(e.dir, "board.json"), "utf8")).title ?? null;
+            } catch {
+              /* no title: the folder's name */
+            }
+            return { port: e.port, title: title || path.basename(e.root), root: e.root };
+          }),
+        );
+        sendJson(res, 200, { projects });
+      },
+    ],
     [
       "GET",
       "/api/board",
