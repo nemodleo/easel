@@ -8,7 +8,9 @@ import { BoardTags, ChangeOutline, HistoryMenu, TagPopover, useActivity, type St
 import { api, clientId, connectEvents, reportEditing, setAuthorName, type ServerEvent } from "./api";
 import { Canvas, clamp, fitView, isTyping, MAX_ZOOM, MIN_ZOOM, type BoardAction, type ContextTarget, type Rect } from "./Canvas";
 import { AssetGrid, AssetPicker, uploadAssets, type Asset } from "./assets";
-import { ChatPanel, type Attach, type ChatEvent } from "./chat";
+import { ChatPanel, type Attach, type ChatEvent, type ChatHandle, type RunEnd } from "./chat";
+import { InlineAsk, ResultMarker } from "./InlineAsk";
+import { ELEMENT_GAP, type Bounds, type Box } from "./anchor";
 import { Compare, stepBefore } from "./compare";
 import { CheckList, checkA11y, readTweaks, TokenCheckOff, TokenPanel, TweaksPanel, useTokens, type A11yItem, type LintItem, type Tokens } from "./ds";
 import { GuidesEditor, GuidesOverlay, MAX_NOTES, NoteOptions, ShapeDrawer, ShapeOptions, ShapesLayer } from "./drawing";
@@ -193,7 +195,7 @@ export function App() {
     const m = mapRect.current;
     const over =
       !!m &&
-      [...document.querySelectorAll<HTMLElement>(".oc .etb.oc-context, .oc .canvas-hint, .oc .req-composer")].some((e) => {
+      [...document.querySelectorAll<HTMLElement>(".oc .etb.oc-anchored, .oc .canvas-hint, .oc .oc-ask, .oc .oc-result")].some((e) => {
         const r = e.getBoundingClientRect();
         return r.width > 0 && r.left < m.right + 8 && r.right > m.left - 8 && r.top < m.bottom + 8 && r.bottom > m.top - 8;
       });
@@ -229,8 +231,14 @@ export function App() {
   const [comments, setComments] = useState<Comment[]>([]);
   /* ---------- AI requests for the agent you're talking to (host mode, requests.tsx) ---------- */
   const req = useRequests();
-  /** The request composer in the context line (where the element toolbar sits) */
+  /** The request composer in the context line (where the element toolbar sat): replaced by the inline composer, kept empty */
   const [composer, setComposer] = useState<ComposerTarget | null>(null);
+  /** AI at the element (2026-12-02): the inline composer's place and what it is about; a run sent from it; its result marker */
+  type InlineAt = { kind: "element" | "board" | "canvas"; file?: string; path?: string; about: string; target: ComposerTarget | null };
+  const [inlineAt, setInlineAt] = useState<InlineAt | null>(null);
+  const runAt = useRef<{ id: string; at: InlineAt } | null>(null);
+  const [result, setResult] = useState<(RunEnd & { at: InlineAt }) | null>(null);
+  const chatHandle = useRef<ChatHandle | null>(null);
   /** The one-time Switch / Keep Easel chat card, holding the Ask AI that opened it */
   const [intro, setIntro] = useState<{ target: AskTarget; chat: () => void } | null>(null);
   /** Host mode, after Use Easel chat: the AI tab shows Easel's chat until Back to requests */
@@ -1087,8 +1095,45 @@ export function App() {
   const hostAsk = (target: AskTarget) => {
     setIntro(null);
     if (typeof target === "function") target();
-    else if (target) setComposer(target);
-    else openChat();
+    else openInline(target);
+  };
+  /** The inline composer: at the element, at a board, or (nothing picked) under the top-right AI for the boards in view */
+  const openInline = (target: ComposerTarget | null) => {
+    setResult(null);
+    chatHandle.current?.check();
+    if (target && target.kind === "element") return setInlineAt({ kind: "element", file: target.file, path: target.path, about: target.label, target });
+    if (target) return setInlineAt({ kind: "board", file: target.file, about: target.label, target });
+    const v = viewStore.get();
+    const vx = -v.x / v.zoom, vy = -v.y / v.zoom, vw = size.w / v.zoom, vh = size.h / v.zoom;
+    const inView = visibleBoards.filter((f) => { const b = board!.boards[f]; return b.x < vx + vw && b.x + b.w > vx && b.y < vy + vh && b.y + b.h > vy; });
+    setInlineAt({ kind: "canvas", about: strings.inline.visible(inView.length), target: inView.length ? boardTarget(inView[0], "board", undefined, inView) : null });
+  };
+  /** Sends from the inline composer: a request in host mode, an Easel chat run otherwise (the column stays as it is) */
+  const sendInline = async (at: InlineAt, text: string): Promise<string | null> => {
+    if (req.host) {
+      const t = at.target ?? (visibleBoards[0] ? boardTarget(visibleBoards[0], "board", undefined, visibleBoards) : null);
+      if (!t) return strings.app.emptyPage;
+      try {
+        await api.post("/api/requests", { action: "create", file: t.file, path: t.path, text, author: me, attach: { kind: t.kind, label: t.label, ...(t.boards ? { boards: t.boards } : {}) } });
+        setInlineAt(null);
+        toast({ tone: "ok", text: strings.requests.added });
+        return null;
+      } catch (e) {
+        return (e as Error).message;
+      }
+    }
+    const h = chatHandle.current;
+    if (!h) return "";
+    const r = await h.send(text);
+    if ("error" in r) return r.error;
+    runAt.current = { id: r.id, at };
+    setInlineAt(null);
+    return null;
+  };
+  const onRunEnd = (r: RunEnd) => {
+    if (runAt.current?.id !== r.id) return;
+    setResult({ ...r, at: runAt.current.at });
+    runAt.current = null;
   };
   const requestError = (e: unknown) => toast({ tone: "error", text: (e as Error).message });
   /** Easel chat with a comment attached (the comment's Send to AI in Easel-chat mode, and Use Easel chat on a request) */
@@ -1650,7 +1695,7 @@ export function App() {
       { label: strings.menu.back, shortcut: `${mod}[`, run: () => reorder(files, "back") },
       "sep",
       { label: strings.menu.askReview, run: () => askAi(boardTarget(file, "review", strings.prompts.review, files), () => openChat(strings.prompts.review, files)) },
-      { label: strings.menu.askAI, aria: strings.menu.askAIAria, shortcut: `${mod}J`, run: () => askAi(boardTarget(file, "board", undefined, files), () => openChat(undefined, files)) },
+      { label: strings.menu.askAI, aria: strings.menu.askAIAria, shortcut: `${mod}J`, run: () => askAi(boardTarget(file, "board", undefined, files), () => openInline(boardTarget(file, "board", undefined, files))) },
       ...(errors[file] || data?.missing.includes(file) ? [{ label: strings.menu.askFixErrors, run: () => askFix([file]) }] : []),
       "sep",
       { label: many ? strings.menu.deleteBoards(files.length) : strings.menu.delete, shortcut: "⌫", danger: true, run: () => void deleteBoards(files) },
@@ -1705,6 +1750,9 @@ export function App() {
       y: at.clientY,
       title: el ? `<${el.tagName.toLowerCase()}>` : strings.menu.element,
       items: [
+        // The long list of the element's properties is the column's: one item opens it (the toolbar's ⋯ and the right-click menu)
+        { label: strings.menu.openProps, shortcut: `${mod}\\`, run: () => { setRightTab("inspect"); setPanelTab("props"); setCmtAll(false); setPanelForced(true); setRightOpen(true); } },
+        "sep",
         { label: strings.menu.editText, disabled: !el || el.children.length > 0, run: () => el && onTextEdit(editFile, el as HTMLElement, path) },
         { label: strings.menu.selectParent, shortcut: "↑", disabled: up == null, run: () => up != null && void edit.select([up]) },
         ...(el?.tagName === "IMG" ? [{ label: strings.menu.replaceImage, run: () => replaceImage(path, true) }] : []),
@@ -1721,7 +1769,7 @@ export function App() {
         { label: strings.menu.flipH, shortcut: "⇧H", run: () => flip("x") },
         { label: strings.menu.flipV, shortcut: "⇧V", run: () => flip("y") },
         "sep",
-        { label: strings.menu.elementToAI, run: () => askAi(elementTarget(), () => openChat()) },
+        { label: strings.menu.elementToAI, run: () => askAi(elementTarget(), () => openInline(elementTarget())) },
         "sep",
         {
           label: strings.menu.delete,
@@ -1775,7 +1823,8 @@ export function App() {
   /** ⌘\: hide or show both panels together. At pane width (PANE_MAX) the card rests as its header and opens on demand: Properties
    * or AI in its header, Comment in the element toolbar, a pin, ⌘J. It goes back to its header on Esc and when the person turns back
    * to the canvas (paneTurnBack). The wide window's choice comes back when the window widens again */
-  const [rightOpen, setRightOpen] = useState(() => window.innerWidth > PANE_MAX);
+  /** The column opens only from the panel toggle, Comments and the AI history (2026-12-02, actions on the element): picking never opens it */
+  const [rightOpen, setRightOpen] = useState(false);
   /** The panel toggle (⌘\\) opened it with nothing picked: it stays, showing the page's comments, until toggled or Esc */
   const [panelForced, setPanelForced] = useState(false);
   /** The app bar's Comments: the panel lists every comment on the page (until a pick, a toggle or Esc) */
@@ -1792,7 +1841,7 @@ export function App() {
   const [draft, setDraft] = useState<{ file: string; path: string; x: number; y: number; crumbs: string[] } | null>(null);
   /** A pin pressed while the column is closed: its thread beside it */
   const [popCmt, setPopCmt] = useState<{ id: string; x: number; y: number } | null>(null);
-  const wideRight = useRef(true);
+  const wideRight = useRef(false);
   const prevPaneR = useRef(pane);
   useEffect(() => {
     if (prevPaneR.current !== pane) {
@@ -1819,31 +1868,14 @@ export function App() {
   }, []);
   /** Programmatic selections (a request in the AI list shows its board) do not open Properties over that list */
   const quietPick = useRef(false);
-  /** A press on what is already picked, at rest: asks for Properties again (the effect below opens it) */
+  /** A press on what is already picked, at rest: asked for Properties again once; the column no longer opens on a pick (it opens from the
+   *  panel toggle only), so this is kept for the callers and does nothing */
   const [openAsk, setOpenAsk] = useState(0);
+  void openAsk;
   const elReady = !editFile || edit.state.selection?.file === editFile;
-  const askedAt = useRef(0);
-  useEffect(() => {
-    // A press asks for it whenever it comes; otherwise the restored selection of the first moments does not open it
-    const asked = openAsk !== askedAt.current;
-    if (!pane || (!settledRef.current && !asked)) return;
-    if (quietPick.current) return void (quietPick.current = false);
-    if (!editFile && !selected.length && !selectedNotes.length && !selectedShapes.length) return;
-    // An element opens once its properties are known, so the card opens once, at its size, with no half-drawn frame first
-    if (!elReady) return;
-    askedAt.current = openAsk;
-    // A closed card opens on Properties; an open one switches from the request list, and Easel chat keeps its tab (picks are its context)
-    setRightTab((t) => (!rightOpen || (t === "chat" && req.host && !chatOnce) ? "inspect" : t));
-    setRightOpen(true);
-  }, [pane, editFile, selected, selectedNotes, selectedShapes, elReady, openAsk]);
   // Pane width: with nothing picked Properties has nothing to show, so the card goes back to its header (unless the toggle or Comments
   // opened it for the page's comments)
-  useEffect(() => {
-    if (pane && rightTab === "inspect" && !panelForced && !cmtAll && !editFile && !selected.length && !selectedNotes.length && !selectedShapes.length) {
-      setRightOpen(false);
-      setOpenCmt(null);
-    }
-  }, [pane, rightTab, editFile, selected, selectedNotes, selectedShapes]);
+  // (Pane width used to put the column away when nothing was picked: it is the person's now, open until they close it)
   // A pick turns the page's comment list back into Properties
   useEffect(() => {
     if (Date.now() - keepCmt.current < 600) return;
@@ -2077,6 +2109,24 @@ export function App() {
         // Where AI requests go, for this project (the AI tab says more in host mode)
         { label: strings.requests.menuChat, check: !req.host, run: () => void req.save({ mode: "chat", intro: true }) },
         { label: strings.requests.menuHost, check: req.host, run: () => void req.save({ mode: "host", intro: true }) },
+        // Easel chat's agent and model live here now (2026-12-02): the column's AI view is the conversation only
+        ...(!req.host && chatHandle.current
+          ? (() => {
+              const h = chatHandle.current!;
+              return [
+                { label: strings.inline.agentItem(h.label), run: () => window.setTimeout(() => h.openAgentMenu({ right: Math.max(8, window.innerWidth - at.clientX - 340), top: at.clientY }), 0) },
+                ...(!h.isCustom
+                  ? [
+                      {
+                        label: strings.inline.modelItem(h.model),
+                        run: () =>
+                          void ask.prompt({ title: strings.inline.modelTitle, label: strings.inline.modelLabel, value: h.model, ok: strings.dialog.ok }).then((r) => r && chatHandle.current?.setModel(r.value.trim())),
+                      },
+                    ]
+                  : []),
+              ];
+            })()
+          : []),
         "sep",
         { label: strings.toolbar.shortcuts, run: () => window.setTimeout(() => shortcutsMenu(at), 0) },
         // Other canvases running on this machine (what easel-canvas status lists): one opens in this tab. None, no section
@@ -2340,7 +2390,7 @@ export function App() {
     };
     if (cmd && k === "z") return run(() => void undoRedo(e.shiftKey ? "redo" : "undo"));
     if (cmd && k === "y") return run(() => void undoRedo("redo"));
-    if (cmd && k === "j") return run(() => (rightTab === "chat" && pane && !rest ? restRight() : rightTab === "chat" && !pane ? setRightTab("inspect") : askAi(elementTarget() ?? (one ? boardTarget(one) : null), () => openChat())));
+    if (cmd && k === "j") return run(() => (rightTab === "chat" && pane && !rest ? restRight() : rightTab === "chat" && !pane ? setRightTab("inspect") : askAi(elementTarget() ?? (one ? boardTarget(one) : null), () => openInline(elementTarget() ?? (one ? boardTarget(one) : null)))));
     if (cmd && k === "k") return run(() => { setLeftOpen(true); setTimeout(() => searchRef.current?.focus(), 0); });
     if (cmd && k === "a" && !editFile) return run(() => select(visibleBoards));
     // ⌘A while editing: all siblings of the selected element (or the board's top-level elements)
@@ -2389,7 +2439,7 @@ export function App() {
       // ...wider, the column the toggle, Comments or AI opened goes back too (not while you work inside it: an Esc there is its own)
       // (the card's own row is not inside: Comments, AI and the toggle keep the focus after a press there)
       const inside = !!document.activeElement?.closest(".oc-right") && !document.activeElement?.closest(".oc-rhead");
-      if (!rest && (pane || ((panelForced || cmtAll || rightTab === "chat") && !inside))) return run(restRight);
+      if (!rest && (pane || ((nothingPicked || cmtAll || rightTab === "chat") && !inside))) return run(restRight);
       // Esc lets go of the element (the board stays selected), the next Esc of the board
       if (editFile) return run(() => setEditFile(null));
       if (tool !== "select") return run(() => setTool("select"));
@@ -2648,7 +2698,7 @@ export function App() {
   /** Decision b: with nothing selected and the AI tab closed the inspector is only its header (closed with × or ⌘\ too) */
   /** Pane width: while a picked element's properties are still on their way the card stays a header, so it opens once, whole */
   const elPending = pane && rightTab === "inspect" && !!editFile && !(edit.state.selection?.file === editFile && edit.state.paths.length > 0);
-  const rest = !rightOpen || (rightTab === "inspect" && nothingPicked && !panelForced && !cmtAll) || elPending;
+  const rest = !rightOpen || elPending;
   /** Under 480 the open inspector is a sheet from the foot; the dock and the context line step aside while it is open */
   const sheet = phone && !rest;
   const inset = edge;
@@ -2864,6 +2914,33 @@ export function App() {
   );
   // The element toolbar takes the context line when exactly one element is selected (and it is not being typed in or played)
   const etbSel = edit.state.selection;
+  /** Where things at the element may go: under the top cards, above the dock (8 over it), inside the edges, left of an open column */
+  const anchorBounds: Bounds = { left: inset, top: edge + barH + 8, right: win.w - inset - (!rest && !sheet ? COL_W : 0), bottom: win.h - ctxBottom };
+  /** The picked element's box in window px (the canvas starts at the window's corner), from the view as it is now */
+  const elementBox = (): Box | null => {
+    const r = editFile ? edit.state.rects[0] : null;
+    const b = editFile ? board.boards[editFile] : null;
+    if (!r || !b) return null;
+    const v = viewStore.get();
+    return { x: v.x + (b.x + r.x) * v.zoom, y: v.y + (b.y + r.y) * v.zoom, w: r.w * v.zoom, h: r.h * v.zoom };
+  };
+  /** A board's box with its label above it (28): what sits at a board goes above its name */
+  const boardBox = (f: string): Box | null => {
+    const b = board.boards[f];
+    if (!b) return null;
+    const v = viewStore.get();
+    return { x: v.x + b.x * v.zoom, y: v.y + b.y * v.zoom - 28, w: b.w * v.zoom, h: b.h * v.zoom + 28 };
+  };
+  /** The top-right AI button's box: the canvas-wide composer and result hang under it */
+  const aiButtonBox = (): Box | null => {
+    const r = document.querySelector<HTMLElement>(".oc-rhead .ask-ai")?.getBoundingClientRect();
+    return r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
+  };
+  const boxOf = (at: { kind: string; file?: string; path?: string }): Box | null => {
+    if (at.kind === "element" && at.file === editFile && edit.state.selection?.path === at.path) return elementBox();
+    if (at.file) return boardBox(at.file);
+    return aiButtonBox();
+  };
   const etbOn = !!editFile && !!board.boards[editFile] && !!etbSel && etbSel.file === editFile && edit.state.paths.length === 1 && !typing && tool === "select" && inlinePlay !== editFile;
   /** A menu from the dock (History, New board, tools, shapes) takes the slot above the dock: the context line is empty meanwhile */
   const dockMenu = histOpen || !!menu?.up;
@@ -2874,7 +2951,7 @@ export function App() {
    * its height and 8; the context line on screen too (the element toolbar, the hint, the request composer): up to its top and 8.
    * Nothing reaches it: nothing kept */
   const dockOver = dockW > 0 && (win.w + dockW) / 2 > win.w - COL_W;
-  const ctxShown = !sheet && (!!composer || !!intro || (etbOn && !dockMenu) || hintOn);
+  const ctxShown = !sheet && (!!intro || hintOn);
   const colBottom = !dockOver ? 0 : ctxShown ? ctxBottom + ctxH + 8 : ctxBottom;
   /** The sheet's top: 8px under the selection's handles, so what you picked stays in view above it */
   const sheetTop = (() => {
@@ -2884,7 +2961,7 @@ export function App() {
     const view = sheetView ?? viewStore.get();
     const bottom = b ? view.y + (b.y + (r ? r.y + r.h : b.h)) * view.zoom + 4 : 0;
     // The chat needs its head, a few lines of thread and the composer: it keeps 480px when the window allows
-    return Math.round(clamp(bottom + 8, inset + barH + inset, win.h - (rightTab === "chat" ? 480 : 280)));
+    return Math.round(clamp(bottom + 8, inset + barH + inset, win.h - 8 - (rightTab === "chat" ? 480 : 280)));
   })();
   const elSel = editFile && edit.state.selection?.file === editFile ? edit.state.selection : null;
   /** The picked board's layer tree in Properties: picking a row selects that element */
@@ -3235,63 +3312,80 @@ export function App() {
             </div>
           )}
         </div>
-        {/* Decision a · the context line: the element toolbar when one element is selected, otherwise the hint. Never both */}
-        {!sheet && (composer || intro) ? (
-          composer ? (
-            <RequestComposer
-              target={composer}
-              win={win}
-              bottom={ctxBottom}
-              room={narrow && !rest ? win.w - inset - rightW : win.w}
-              forAgent={req.settings.to}
-              onSubmit={(text) => submitRequest(composer, text)}
-              onCancel={() => setComposer(null)}
-            />
-          ) : (
-            <IntroCard
-              win={win}
-              bottom={ctxBottom}
-              room={narrow && !rest ? win.w - inset - rightW : win.w}
-              onSwitch={() => {
-                const t = intro!.target;
-                void req.save({ mode: "host", intro: true }).then(() => hostAsk(t));
-              }}
-              onKeep={() => {
-                const chat = intro!.chat;
-                setIntro(null);
-                void req.save({ intro: true });
-                chat();
-              }}
-            />
-          )
-        ) : !sheet &&
-          (etbOn && etbSel && !dockMenu ? (
-            <ElementBar
-              win={win}
-              bottom={ctxBottom}
-              room={win.w}
-              selection={etbSel}
-              inline={(() => {
-                const doc = frames.current.get(editFile!)?.contentDocument;
-                const el = doc ? elementAt(doc, etbSel.path) : null;
-                return el ? inlineStyles(el) : {};
-              })()}
-              tokens={tokens}
-              vars={vars}
-              onStyle={setElementStyle}
-              onAskAi={() => askAi(elementTarget(), () => openChat())}
-              onComment={() => {
-                setRightTab("inspect");
-                setOpenCmt(null);
-                keepCmt.current = Date.now();
-                setCmtAll(true);
-                setRightOpen(true);
-                setTimeout(() => commentRef.current?.focus(), 0);
-              }}
-            />
-          ) : (
-            hintOn && <CanvasHint win={win} first={firstHint} onSize={onHintSize} />
-          ))}
+        {/* The context line keeps the request intro and the first-run hints; the element toolbar, the AI composer and a run's result sit
+            at the element (2026-12-02, actions on the element) */}
+        {!sheet && intro ? (
+          <IntroCard
+            win={win}
+            bottom={ctxBottom}
+            room={narrow && !rest ? win.w - inset - rightW : win.w}
+            onSwitch={() => {
+              const t = intro!.target;
+              void req.save({ mode: "host", intro: true }).then(() => hostAsk(t));
+            }}
+            onKeep={() => {
+              const chat = intro!.chat;
+              setIntro(null);
+              void req.save({ intro: true });
+              chat();
+            }}
+          />
+        ) : (
+          !sheet && hintOn && <CanvasHint win={win} first={firstHint} onSize={onHintSize} />
+        )}
+        {!sheet && etbOn && etbSel && !dockMenu && !inlineAt && (
+          <ElementBar
+            store={viewStore}
+            target={elementBox}
+            bounds={anchorBounds}
+            selection={etbSel}
+            inline={(() => {
+              const doc = frames.current.get(editFile!)?.contentDocument;
+              const el = doc ? elementAt(doc, etbSel.path) : null;
+              return el ? inlineStyles(el) : {};
+            })()}
+            tokens={tokens}
+            vars={vars}
+            onStyle={setElementStyle}
+            onAskAi={() => askAi(elementTarget(), () => openInline(elementTarget()))}
+            onComment={() => {
+              // The comment composer beside the element; the column stays as it is
+              const b = elementBox();
+              const f = editFile!;
+              setDraft({ file: f, path: etbSel.path, x: b ? b.x + b.w : win.w / 2, y: b ? b.y : 80, crumbs: [board.boards[f]?.title ?? f, ...(etbSel.label ? [etbSel.label] : [])] });
+            }}
+            onMore={(at) => elementMenuRef.current?.(etbSel.path, at)}
+          />
+        )}
+        {inlineAt && (
+          <InlineAsk
+            key={`${inlineAt.kind}:${inlineAt.file ?? ""}:${inlineAt.path ?? ""}`}
+            store={viewStore}
+            target={() => boxOf(inlineAt)}
+            bounds={anchorBounds}
+            gap={inlineAt.kind === "element" ? ELEMENT_GAP : 8}
+            about={inlineAt.about}
+            onSend={(text) => sendInline(inlineAt, text)}
+            onClose={() => setInlineAt(null)}
+            onHistory={inlineAt.kind === "canvas" ? () => { setInlineAt(null); openChat(); } : undefined}
+            initial={inlineAt.target?.text}
+            sendLabel={req.host ? strings.requests.addForAi : undefined}
+          />
+        )}
+        {result && !inlineAt && (
+          <ResultMarker
+            key={result.id}
+            store={viewStore}
+            target={() => boxOf(result.at)}
+            bounds={anchorBounds}
+            gap={result.at.kind === "element" && result.at.file === editFile && edit.state.selection?.path === result.at.path ? ELEMENT_GAP : 8}
+            status={result.status}
+            reply={result.reply}
+            onUndo={result.files.length || result.at.file ? () => chatHandle.current?.undo(result.id) ?? Promise.resolve() : undefined}
+            onOpen={() => { setResult(null); openChat(); }}
+            onClose={() => setResult(null)}
+          />
+        )}
         {paneMap && (
           <nav className="oc-card oc-nav oc-nav-c" style={{ left: inset, bottom: mapBottom, width: MAP_W }} aria-label={strings.app.navigation}>
             <MinimapOf store={viewStore} className="oc-map" w={MAP_W} h={MAP_H} inset={6} reserve={32} rects={rects} selected={selected} size={size} onJump={centreOn} />
@@ -3312,7 +3406,7 @@ export function App() {
               <Icon name="comment" />
               {openComments > 0 && <span className="oc-acount">{openComments}</span>}
             </button>
-            <button className={`ask-ai ${rightTab === "chat" && !rest ? "on" : ""}`} aria-label={strings.toolbar.aiChat} aria-pressed={rightTab === "chat" && !rest} title={strings.toolbar.aiChatTitle(mod)} onClick={() => (rightTab === "chat" && !rest ? (pane ? restRight() : setRightTab("inspect")) : askAi(null, () => openChat()))}>
+            <button className={`ask-ai ${(rightTab === "chat" && !rest) || inlineAt?.kind === "canvas" ? "on" : ""}`} aria-label={strings.toolbar.aiChat} aria-pressed={(rightTab === "chat" && !rest) || inlineAt?.kind === "canvas"} title={strings.toolbar.aiChatTitle(mod)} onClick={() => (inlineAt?.kind === "canvas" ? setInlineAt(null) : rightTab === "chat" && !rest ? (pane ? restRight() : setRightTab("inspect")) : askAi(null, () => openInline(null)))}>
               <span className="ask-ai-label">{strings.toolbar.askAi}</span>
               <span className="ask-ai-short" aria-hidden="true">AI</span>
               {req.host && <ReqCount n={waitingOn(comments)} />}
@@ -3445,6 +3539,9 @@ export function App() {
               onLocate={setLocate}
               inputRef={chatInputRef}
               open={rightTab === "chat" && !rest}
+              handle={chatHandle}
+              onRunEnd={onRunEnd}
+              settingsElsewhere
             />
           </div>
           {rightTab === "inspect" && !rest && !cmtAll && panelTab === "code" && (() => {
