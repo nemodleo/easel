@@ -2,7 +2,7 @@
 // The right card at pane width (1200 or less), driven like a user. At rest it is the 36 px top-right card; since 2026-12-02 (actions on
 // the element) a pick leaves it at rest and the panel toggle opens it, AI's Conversation opens the AI panel, a comment's text (and a
 // pin) its thread. Open, it is the column (2026-12-01): flush right under the app bar, 335 wide, roomy, no transition.
-// One gesture puts it back: Esc, a press on the empty canvas or a pan (a wheel pan or zoom no longer, 2026-12-02); a press on a board or an element keeps
+// One gesture puts it back: Esc or a press on the empty canvas (a pan or a zoom no longer, 2026-12-02); a press on a board or an element keeps
 // Properties (it follows the pick) but puts away the request list and a thread; a wheel never does while a field in it has focus.
 // The AI panel lists the requests first, the line to say once while one waits, the setting as one line at the foot. A board's
 // waiting tag keeps its count on a narrow label. Resting bars are the same at every width since 2026-11-30.
@@ -83,7 +83,7 @@ test("pane width: a pick leaves the column closed; the toggle opens Properties a
   assert.deepEqual(env.errors, []);
 });
 
-test("pane width: a wheel pan or zoom leaves the column open (it is opened by hand, and put away by hand)", async () => {
+test("pane width: a wheel pan, a zoom or a drag pan leaves the column open (it is opened by hand, and put away by hand)", async () => {
   const page = await fresh(990, 940);
   await pickHeading(page);
   await page.locator(".oc-ptoggle").click();
@@ -96,6 +96,21 @@ test("pane width: a wheel pan or zoom leaves the column open (it is opened by ha
   await page.keyboard.up("Control");
   await wait(200);
   assert.equal(await isRest(page), false, "wheel zoom");
+  // A drag pan (middle button, then the hand tool) leaves it too
+  await page.mouse.move(200, 600);
+  await page.mouse.down({ button: "middle" });
+  await page.mouse.move(260, 640, { steps: 4 });
+  await page.mouse.up({ button: "middle" });
+  await wait(200);
+  assert.equal(await isRest(page), false, "middle-button pan");
+  await page.keyboard.press("h");
+  await page.mouse.move(200, 600);
+  await page.mouse.down();
+  await page.mouse.move(240, 620, { steps: 4 });
+  await page.mouse.up();
+  await page.keyboard.press("v");
+  await wait(200);
+  assert.equal(await isRest(page), false, "hand-tool pan");
   // Put away by hand: the toggle
   await page.locator(".oc-ptoggle").click();
   assert.equal(await isRest(page), true);

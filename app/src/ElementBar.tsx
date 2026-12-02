@@ -289,7 +289,7 @@ export function ElementBar(p: {
         <Stepper label={D.size} css="font-size" value={designNumber(cur("font-size"))} chips={sizes} onStep={(d) => set("font-size", `${stepNumber(cur("font-size"), d, 1, 1)}px`)} onCommit={(t) => set("font-size", px(t))} />
         <label className="pop-field">
           <span className="pop-h" title="font-weight">{D.weight}</span>
-          <select value={String(Number(cur("font-weight")) || "")} onChange={(e) => set("font-weight", e.target.value)}>
+          <select className="pop-select" value={String(Number(cur("font-weight")) || "")} onChange={(e) => set("font-weight", e.target.value)}>
             {weights.map((w) => (
               <option key={w} value={String(w)}>
                 {designWeight(w, D.weights)}
@@ -310,9 +310,9 @@ export function ElementBar(p: {
           ))}
           <span className="pop-gap" />
           {([
-            ["left", "alignLeft"],
-            ["center", "alignHcenter"],
-            ["right", "alignRight"],
+            ["left", "textLeft"],
+            ["center", "textCenter"],
+            ["right", "textRight"],
           ] as const).map(([v, icon]) => (
             <button key={v} className={`pop-tog ${cur("text-align") === v || (v === "left" && /^(start|left|)$/.test(cur("text-align"))) ? "on" : ""}`} aria-pressed={cur("text-align") === v} aria-label={S.align(v)} title={S.align(v)} onClick={() => set("text-align", v)}>
               <Icon name={icon} size={14} />

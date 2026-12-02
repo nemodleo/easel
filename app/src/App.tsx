@@ -2771,8 +2771,8 @@ export function App() {
   /** A thread opened from its pin, shown alone at pane width */
   const threadOnly = pane && rightTab === "inspect" && !!openCmt && comments.some((c) => c.id === openCmt);
   /**
-   * Pane width: the person turns back to the canvas. A press on its empty background or a pan (hand tool, Space, middle button) puts
-   * the open card away (a wheel pan or zoom does not, since 2026-12-02). A press on a board or an element keeps Properties and Easel chat (they follow the pick)
+   * Pane width: the person turns back to the canvas. A press on its empty background puts the open card away; a pan (hand tool, Space,
+   * middle button, wheel) or a zoom does not, since 2026-12-02 (the column is opened and put away by hand). A press on a board or an element keeps Properties and Easel chat (they follow the pick)
    * but puts away the request list and a thread, which are read, not worked in. A wheel never does while a field in the card has
    * focus (mid-edit) or over the board whose element is picked (it scrolls that board's page); Easel chat stays through pans and zooms
    * (it is watched while it works). A pin is never a turn back (it opens its own thread)
@@ -2792,9 +2792,10 @@ export function App() {
     const reading = (rightTab === "chat" && !easelChat) || threadOnly;
     // A wheel pan or zoom leaves it (2026-12-02): the column is opened by hand now, and stays until put away by hand
     if (e.type === "wheel") return;
+    // A pan (hand tool, Space, middle button) never puts it away either: the column is opened and put away by hand (2026-12-02)
     const pan = e.button === 1 || !!document.querySelector(".canvas.tool-hand");
-    if (pan && easelChat) return;
-    if (pan || t.matches(".canvas, .pan-capture") || reading) restRight();
+    if (pan) return;
+    if (t.matches(".canvas, .pan-capture") || reading) restRight();
   };
   /** The open card's width (the context line and the dock keep left of it in narrow windows) */
   const rightW = COL_W;

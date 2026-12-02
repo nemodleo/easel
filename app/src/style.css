@@ -1553,3 +1553,11 @@ button.danger { color: var(--warn); }
 .oc-result-text { flex: 1; min-width: 0; margin: 0; font-size: 13px; color: var(--text); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
 .oc-result-acts { display: flex; gap: 6px; margin-top: 8px; }
 .oc-result-acts .btn { height: 28px; padding: 0 10px; font-size: 13px; }
+
+/* Controls in the toolbar's popovers and the composers at the element: the app's own, like the size field (28 tall, the strong
+   line, the small radius, 13 px); a select draws the app's chevron instead of the system's */
+.menu.pop :is(.stepper input, .hex .num, .pop-select) { height: 28px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background-color: var(--panel); color: var(--text); font-size: 13px; }
+.menu.pop .pop-select { width: 100%; appearance: none; -webkit-appearance: none; padding: 0 28px 0 8px; background: var(--panel) var(--chev) no-repeat right 7px center / 14px 14px; }
+.menu.pop .hex .num { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.cmt-composer .check { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 28px; font-size: 13px; cursor: pointer; }
+.cmt-composer .check input { position: absolute; left: 0; width: 16px; height: 16px; margin: 0; opacity: 0; }

@@ -56,6 +56,11 @@ def("title", () => p(H(3, 14, 3), V(8, 3.5, 15)));
 def("bold", () => p(`M5.5 3.5H9.5a2.5 2.5 0 0 1 0 5H5.5Z`, `M5.5 8.5H10.5a3 3 0 0 1 0 6H5.5Z`));
 /** italic: I with its serifs, the stem slanted */
 def("italic", () => p(H(8, 14, 3), H(4, 10, 14), `M11.5 3.5L6.5 14.5`));
+/** text alignment: three lines of text, unequal, flush left / centred / flush right (object alignment keeps alignLeft…, a rule with
+ *  stubs) */
+def("textLeft", () => p(H(3, 15, 5), H(3, 11, 9), H(3, 13, 13)));
+def("textCenter", () => p(H(3, 15, 5), H(5, 13, 9), H(4, 14, 13)));
+def("textRight", () => p(H(3, 15, 5), H(7, 15, 9), H(5, 15, 13)));
 /** underline: U over a rule */
 def("underline", () => p(`M5.5 2.5V8a3.5 3.5 0 0 0 7 0V2.5`, H(3, 15, 15)));
 def("rect", () => p(RECT(2, 5, 16, 13)));

@@ -6,6 +6,7 @@
 //   shows in the column instead, so it never shows twice). The thread itself is the Inspector's thread view.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import { Icon } from "./icons";
 import { strings } from "./strings";
 
 /** Keeps a floating card inside the canvas area, beside a point (8px right of it, or left where it would not fit) */
@@ -71,8 +72,9 @@ export function CommentComposer(p: {
       />
       <div className="cmt-bar">
         {p.host && (
-          <label className="req-check" title={strings.requests.forAiCheckTitle}>
+          <label className="check req-check" title={strings.requests.forAiCheckTitle}>
             <input type="checkbox" checked={forAi} onChange={(e) => setForAi(e.target.checked)} />
+            <i className={forAi ? "on" : ""} aria-hidden="true">{forAi && <Icon name="check" size={12} />}</i>
             {strings.requests.forAiCheck}
           </label>
         )}
