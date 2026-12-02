@@ -1155,9 +1155,9 @@ button.danger { color: var(--warn); }
 .oc-n .oc-dock { bottom: 8px; }
 /* Share and Ask AI as 32px circles under 760: Share, Ask AI, View, 4 apart; the resting header hugs them (120 wide) */
 /* Under 760 Share is its icon; Ask AI keeps its short label ("AI" is as short as an icon), with no icon at any width */
-.oc.narrow .oc-rhead .share-btn { width: 32px; padding: 0; justify-content: center; gap: 0; }
-.oc.narrow .oc-rhead .share-label { display: none; }
-.oc.narrow .oc-rhead .share-btn svg { color: var(--text); }
+.oc.narrow:not(.oc-cd) .oc-rhead .share-btn { width: 32px; padding: 0; justify-content: center; gap: 0; }
+.oc.narrow:not(.oc-cd) .oc-rhead .share-label { display: none; }
+.oc.narrow:not(.oc-cd) .oc-rhead .share-btn svg { color: var(--text); }
 .oc-n .oc-right.is-rest .oc-rhead { padding: 0 8px; }
 .oc-n .oc-right.is-rest .oc-rhead .ask-ai { margin-left: 0; }
 /* The inspector as a sheet (480 or less): 8px from the left, right and bottom; its top under the selection (inline) */
@@ -1300,39 +1300,52 @@ button.danger { color: var(--warn); }
 /* #38's narrow pane value (52) is older than the 40 px dock: the context line keeps 8 above the dock at every width */
 .oc.oc-cd.oc-pane.oc-n { --ctx-bottom: 60px; }
 .oc.oc-cd.oc-phone.oc-phone { --ctx-bottom: 56px; }
-.app.oc.oc-cd { position: absolute; top: 40px; left: 0; right: 0; bottom: 0; height: auto; }
-.app.oc.oc-cd.oc-clean { top: 0; }
+/* Headerless (2026-12-02): no bar above the canvas; it reaches the window's top and the two cards carry what the bar held */
+.app.oc.oc-cd { position: absolute; top: 0; left: 0; right: 0; bottom: 0; height: auto; }
 
-/* The app bar */
-/* Above the prototype view and its cards (101), so its popovers (Share) open over them; menus are higher still */
-.oc-appbar { position: fixed; z-index: 105; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--panel); line-height: 16px; }
-.oc-appbar .oc-project { flex: 0 1 auto; min-width: 0; height: 28px; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); }
-.oc-appbar .oc-project .app-title { min-width: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.oc-appbar .oc-project svg { flex: none; color: var(--muted); }
-.oc-appbar .oc-project[aria-expanded="true"] { background: var(--pressed); }
-.oc-appbar-r { flex: none; margin-left: auto; display: flex; align-items: center; gap: 4px; }
-.oc-appbar :is(.oc-abtn, .share-btn, .ask-ai) { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; font-weight: 500; white-space: nowrap; }
-.oc-appbar .oc-abtn:hover:not(:disabled) { background: var(--hover); }
-.oc-appbar :is(.oc-abtn, .share-btn).on, .oc-appbar :is(.oc-abtn, .share-btn).on:hover { background: var(--pressed); }
+/* The project's name in the top-left card, then › and the page: the name is cut short first, the page keeps a few letters */
+.oc.oc-cd .oc-head .oc-project { flex: 0 1000 auto; min-width: 56px; max-width: 200px; height: 28px; display: inline-flex; align-items: center; gap: 4px; padding: 0 4px 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--text); }
+.oc.oc-cd .oc-head .oc-project .app-title { min-width: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc.oc-cd .oc-head .oc-project svg { flex: none; color: var(--muted); }
+.oc.oc-cd .oc-head .oc-project[aria-expanded="true"] { background: var(--pressed); }
+.oc-crumb { flex: none; display: inline-flex; color: var(--muted); }
+/* Comments, AI and Share in the top-right card: flat text buttons, 28 tall like the card's others, then the canvas's own */
+.oc.oc-cd .oc-rhead :is(.oc-abtn, .share-btn, .ask-ai) { flex: none; height: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.oc.oc-cd .oc-rhead .oc-abtn:hover:not(:disabled) { background: var(--hover); }
+.oc.oc-cd .oc-rhead :is(.oc-abtn, .share-btn) { padding: 0 6px; }
+.oc.oc-cd .oc-rhead :is(.oc-abtn, .share-btn).on, .oc.oc-cd .oc-rhead :is(.oc-abtn, .share-btn).on:hover { background: var(--pressed); }
 .oc-acount { font-size: 13px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
-/* AI: findable but calm. The one filled button in the bar, filled with the quiet hover grey (no orange at rest); its waiting count in
-   the accent; pressed (the AI panel open) a step darker grey, so Send stays the one orange */
-.oc-appbar .ask-ai { margin-left: 0; padding: 0 10px; background: var(--hover); font-weight: 600; }
-.oc-appbar .ask-ai:not(.on):hover:not(:disabled) { background: var(--pressed); }
-.oc-appbar .ask-ai:not(.on):active:not(:disabled) { background: var(--pressed); }
-.oc-appbar .ask-ai.on, .oc-appbar .ask-ai.on:hover:not(:disabled) { background: var(--pressed); color: var(--text); }
-.oc-appbar .ask-ai .req-count { min-width: 20px; height: 20px; margin: 0 -4px 0 0; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--accent-text); font-size: 13px; line-height: 20px; }
-.oc-appbar .share-btn svg { flex: none; }
-.oc-appbar.is-tight .share-btn { width: 28px; padding: 0; justify-content: center; }
-.oc-appbar.is-tight .share-label { display: none; }
+/* AI: findable but calm, the one filled button in the card with the quiet hover grey; its waiting count in the accent */
+.oc.oc-cd .oc-rhead .ask-ai { padding: 0 8px; background: var(--hover); font-weight: 600; }
+.oc.oc-cd .oc-rhead .ask-ai:not(.on):is(:hover, :active):not(:disabled) { background: var(--pressed); }
+.oc.oc-cd .oc-rhead .ask-ai.on, .oc.oc-cd .oc-rhead .ask-ai.on:hover:not(:disabled) { background: var(--pressed); color: var(--text); }
+.oc.oc-cd .oc-rhead .ask-ai .req-count { min-width: 20px; height: 20px; margin: 0 -4px 0 0; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--accent-text); font-size: 13px; line-height: 20px; }
+.oc.oc-cd .oc-rhead .ask-ai-short { display: none; }
+.oc.oc-cd .oc-rhead .share-btn svg { flex: none; color: var(--text); }
+/* Folding as the window narrows (App's rightStep, measured): 1 Share's icon only; 2 Ask AI reads AI; 3 the counts step out; 4 ▷; 5 the prototype view's three into ⋯; 6 the card under the left one */
+.oc.oc-cd:not(.rs-0) .oc-rhead .share-btn { width: 28px; padding: 0; gap: 0; }
+.oc.oc-cd:not(.rs-0) .oc-rhead .share-label { display: none; }
+.oc.oc-cd:is(.rs-2, .rs-3, .rs-4, .rs-5, .rs-6) .oc-rhead .ask-ai-label { display: none; }
+.oc.oc-cd:is(.rs-2, .rs-3, .rs-4, .rs-5, .rs-6) .oc-rhead .ask-ai-short { display: inline; }
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6) .oc-rhead .oc-cmts { width: 28px; padding: 0; }
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6) .oc-rhead .oc-acount { display: none; }
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6) .oc-head .oc-pcount { display: none; }
+.oc.oc-cd:is(.rs-4, .rs-5, .rs-6) .oc-rhead .oc-play { display: none; }
+/* The last step: the right card under the left one (8 between), never over it */
+.oc.oc-cd.rs-6 .oc-right.oc-right.is-rest { top: 56px; }
+.oc.oc-cd.oc-phone.rs-6 .oc-right.oc-right.is-rest { top: 52px; }
+.oc.oc-cd.rs-6 .oc-full.bare .oc-full-stage { margin-top: 104px; }
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6) .oc-head .oc-page:has(.oc-pcount) { padding-left: 6px; }
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6) .oc-head .oc-page { flex-shrink: 1; } /* the page's name is cut only once the right card has folded all it can */
+.oc.oc-cd:is(.rs-3, .rs-4, .rs-5, .rs-6) .oc-rhead .oc-zoom-btn { min-width: 0; }
 
-/* The top-left card: [left panel] [canvas] [prototype] | [count page ⌄] (the page, or the prototype view's board, comes last: its width changes, the toggle stays) */
+/* The top-left card: [canvas] [prototype] [left panel] | project ⌄ › [count page ⌄] (the page, or the prototype view's board, comes last: its width changes, the toggle stays) */
 .oc.oc-cd .oc-left { left: 12px; top: 12px; }
 .oc.oc-cd .oc-left.is-collapsed { width: auto; max-width: none; }
 .oc.oc-cd .oc-left .oc-head { height: 36px; gap: 2px; padding: 0 4px; }
 .oc.oc-cd .oc-head :is(.oc-ib, .oc-vb), .oc.oc-cd .oc-rhead .oc-ib { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; color: var(--text); }
 .oc.oc-cd :is(.oc-head, .oc-rhead) :is(.oc-ib, .oc-vb).on, .oc.oc-cd :is(.oc-head, .oc-rhead) :is(.oc-ib, .oc-vb).on:hover:not(:disabled) { background: var(--pressed); color: var(--text); }
-.oc.oc-cd .oc-head .oc-page { flex: 0 1 auto; min-width: 0; max-width: 132px; height: 28px; gap: 4px; margin: 0; padding: 0 4px 0 6px; color: var(--text); font-weight: 500; }
+.oc.oc-cd .oc-head .oc-page { flex: 0 0 auto; min-width: 56px; max-width: 160px; height: 28px; gap: 4px; margin: 0; padding: 0 4px 0 6px; color: var(--text); font-weight: 500; }
 .oc.oc-cd .oc-head .oc-page svg { color: var(--muted); }
 .oc.oc-cd .oc-head .oc-page:has(.oc-pcount) { padding-left: 4px; }
 .oc-pcount { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--pressed); color: var(--text); font-size: 13px; line-height: 20px; font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
@@ -1407,8 +1420,10 @@ button.danger { color: var(--warn); }
 .oc.oc-cd .oc-right.oc-right.is-col { top: 0; right: 0; height: auto; border-radius: 0; box-shadow: -1px 0 0 var(--line); transition: none; }
 /* The dock and the context line float over the column's foot where they reach it (the column's contents end above them) */
 .oc.oc-cd .oc-dock { z-index: 22; }
-.oc.oc-cd .oc-right.oc-right.is-col .oc-rhead { flex: none; height: 36px; margin: 12px 0 4px; padding: 0 16px 0 8px; justify-content: flex-end; }
+.oc.oc-cd .oc-right.oc-right.is-col .oc-rhead { flex: none; height: 36px; margin: 12px 0 0; padding: 0 16px 0 4px; justify-content: flex-end; }
 .oc-col-head { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; }
+/* Its own row under the card's: the tabs or the view's name, 8 in like the rows below */
+.oc.oc-cd .oc-right.is-col > .oc-col-head { flex: none; height: 36px; margin: 4px 0 4px; padding: 0 8px; }
 .oc.oc-cd .oc-col-tabs { height: 36px; padding: 0; gap: 2px; }
 .oc.oc-cd .oc-col-tabs button { padding: 0 8px; font-size: 13px; }
 .oc-col-title { margin: 0; padding: 0 8px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--text); }
@@ -1417,8 +1432,13 @@ button.danger { color: var(--warn); }
 .oc-right .board-layer .layer-icon { flex: none; color: var(--muted); }
 .oc-right .board-layer .lname { font-weight: 500; }
 /* The phone sheet (≤480) holds the tabs (Properties, Layers, Code, Tweaks); the top-right card stays at the top of the window */
-.oc.oc-cd .oc-right.oc-sheet .oc-rhead { position: fixed; z-index: 21; top: 48px; right: 8px; height: 36px; padding: 0 4px; gap: 2px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); }
+.oc.oc-cd .oc-right.oc-sheet .oc-rhead { position: fixed; z-index: 21; top: 8px; right: 8px; height: 36px; padding: 0 4px; gap: 2px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); }
 .oc.oc-cd .oc-right.oc-sheet > .oc-col-head { flex: none; height: 44px; padding: 4px 8px 0; }
+/* The prototype view: its card holds more than the column's row (restart, export, link, ‹ ›, Fill / Fit), so it stays a card where it
+   rests, over the column's top, and the column's rows start under it */
+.oc.oc-cd.is-proto .oc-right.oc-right.is-col { padding-top: 48px; }
+.oc.oc-cd.is-proto .oc-right.oc-right.is-col .oc-rhead { position: fixed; z-index: 21; top: 12px; right: 12px; margin: 0; padding: 0 4px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); }
+.oc.oc-cd.oc-phone.is-proto .oc-right.oc-right.is-col .oc-rhead { top: 8px; right: 8px; }
 
 /* The Code tab (batch 5b): the element's inline style as text, the text properties it shows without setting them below */
 .oc-code .pp-scroll { gap: 8px; }

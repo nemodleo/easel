@@ -13,7 +13,7 @@ before(async () => (env = await startEnv()));
 after(async () => env?.close());
 
 /** The project's title menu in the app bar, by the end of its spoken name ("…: project menu", "…: 프로젝트 메뉴") */
-const projectMenu = (page, name) => page.locator(`.oc-appbar .oc-project[aria-label$="${name}"]`);
+const projectMenu = (page, name) => page.locator(`.oc-head .oc-project[aria-label$="${name}"]`);
 
 test("en-US starts in English; Language in the project menu switches to Korean and back, across a reload", async () => {
   const { page, url } = env;
@@ -37,8 +37,8 @@ test("en-US starts in English; Language in the project menu switches to Korean a
   assert.equal((await askItem.locator(".menu-label").textContent()).trim(), "AI");
   assert.match(await askItem.getAttribute("title"), /^AI에게 요청 \(.J\)$/);
   await page.keyboard.press("Escape");
-  const ask = page.locator(".oc-appbar .ask-ai");
-  assert.equal((await ask.textContent()).trim(), "AI");
+  const ask = page.locator(".oc-rhead .ask-ai");
+  assert.equal((await ask.locator(".ask-ai-label").textContent()).trim(), "AI");
   assert.equal(await ask.getAttribute("aria-label"), "AI에게 요청");
   assert.match(await ask.getAttribute("title"), /^AI에게 요청 \(.J\)$/);
   // A reload keeps the choice

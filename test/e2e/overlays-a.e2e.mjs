@@ -114,7 +114,8 @@ test("Share: 8px under the header's buttons, right edge on the card's edge; Expo
   await wait(250);
   const p = await pop.boundingBox();
   const btn = await box(page, ".share-btn");
-  assert.equal(p.x + p.width, btn.x + btn.width, "right edges in line (Share ends 8 from the window's edge in the app bar)");
+  const card = await box(page, ".oc-right");
+  assert.equal(p.x + p.width, card.x + card.width, "right edges in line with the top-right card's");
   assert.equal(p.y, btn.y + btn.height + 8);
   assert.equal(p.width, 384);
   assert.equal(await pop.locator(".oc-orow > .btn", { hasText: "Export" }).count(), 3);

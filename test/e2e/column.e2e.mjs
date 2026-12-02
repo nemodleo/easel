@@ -34,7 +34,7 @@ test("the toggle opens the column: flush right under the app bar, 335 wide; the 
     await page.locator(".oc-ptoggle").click();
     await page.locator(".oc-right.is-col").waitFor();
     const [x, y, cw, ch] = await box(page, ".oc-right");
-    assert.deepEqual([x + cw, y, cw], [w, 40, 335], `${w}: flush right, under the app bar`);
+    assert.deepEqual([x + cw, y, cw], [w, 0, 335], `${w}: flush right, from the window's top`);
     assert.equal(y + ch, h, `${w}: to the window's foot, always`);
     const dock = await box(page, ".oc-dock");
     if (dock[0] + dock[2] > w - 335) {
@@ -65,7 +65,7 @@ test("one thing at a time: Comments and AI are views of their own; Code and Twea
   assert.equal(await page.locator(".oc-right").getByRole("tab").count(), 0, "no tabs in the comments view");
   await page.keyboard.press("Escape");
   await page.locator(".oc-right.is-rest").waitFor();
-  await page.locator(".oc-appbar .ask-ai").click();
+  await page.locator(".oc-rhead .ask-ai").click();
   await page.locator(".oc-col-title", { hasText: "AI" }).waitFor();
   await page.keyboard.press("Meta+Backslash");
   await page.locator(".oc-right.is-rest").waitFor();
