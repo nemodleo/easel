@@ -122,6 +122,12 @@ export function ResultMarker(p: {
   const ref = useRef<HTMLDivElement>(null);
   const [undone, setUndone] = useState(false);
   useAnchored(ref, p.store, p.target, p.bounds, p.gap ?? 8);
+  // It takes the toolbar's place until it goes: × or a press anywhere else (the toolbar comes back)
+  useEffect(() => {
+    const down = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && p.onClose();
+    window.addEventListener("pointerdown", down, true);
+    return () => window.removeEventListener("pointerdown", down, true);
+  }, []);
   const text = p.reply || (p.status === "done" ? T.done : p.status === "cancelled" ? T.cancelled : T.failed);
   return (
     <div ref={ref} className={`oc-result oc-anchored is-${p.status}`} role="status" aria-label={T.result} onPointerDown={(e) => e.stopPropagation()}>

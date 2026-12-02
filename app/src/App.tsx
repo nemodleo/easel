@@ -3333,7 +3333,7 @@ export function App() {
         ) : (
           !sheet && hintOn && <CanvasHint win={win} first={firstHint} onSize={onHintSize} />
         )}
-        {!sheet && etbOn && etbSel && !dockMenu && !inlineAt && (
+        {!sheet && etbOn && etbSel && !dockMenu && !inlineAt && !result && (
           <ElementBar
             store={viewStore}
             target={elementBox}
