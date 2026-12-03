@@ -1176,6 +1176,15 @@ button.danger { color: var(--warn); }
 .menu-item.danger, .menu-item.danger .menu-icon { color: var(--warn); }
 .menu-icon { width: 18px; display: inline-flex; color: inherit; }
 .menu-label { flex: 1; }
+/* A row with a quiet second line (the new-version row: the versions, or why it waits); an ink dot is news, never the orange */
+.menu-item:has(.menu-two) { height: auto; min-height: 44px; padding: 6px 8px; }
+.menu-two { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.menu-note { font-size: 13px; line-height: 16px; color: var(--muted); white-space: normal; }
+.menu-two:has(.menu-dot) .menu-note { padding-left: 14px; }
+/* Waiting (an AI run, an update going): the label reads as off, the reason under it stays readable */
+.menu-item:disabled:has(.menu-two) { opacity: 1; }
+.menu-item:disabled:has(.menu-two) .menu-two > span:first-child { color: var(--muted); }
+.menu-dot { display: inline-block; width: 6px; height: 6px; margin: 0 8px 1px 0; border-radius: 50%; background: var(--text); vertical-align: middle; }
 .menu-item kbd { padding: 0; border: 0; background: none; font: 12px/16px inherit; color: var(--muted); font-variant-numeric: tabular-nums; }
 .menu-check { width: 16px; display: inline-flex; color: var(--select); visibility: hidden; }
 .menu-check.on { visibility: visible; }
@@ -1310,6 +1319,10 @@ button.danger { color: var(--warn); }
 .oc.oc-cd .oc-head .oc-project { flex: 0 1000 auto; min-width: 56px; max-width: 200px; height: 28px; display: inline-flex; align-items: center; gap: 4px; padding: 0 4px 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--text); }
 .oc.oc-cd .oc-head .oc-project .app-title { min-width: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oc.oc-cd .oc-head .oc-project svg { flex: none; color: var(--muted); }
+/* A new version: an ink dot on the corner of the project's name (or of the page's, where the project's name left the card), laid over
+   it so nothing in the card moves; never the orange */
+.oc.oc-cd .oc-head :is(.oc-project, .oc-page, .oc-proto-board) { position: relative; }
+.oc-news { position: absolute; top: 4px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 2px var(--panel); pointer-events: none; }
 .oc.oc-cd .oc-head .oc-project[aria-expanded="true"] { background: var(--pressed); }
 .oc-crumb { flex: none; display: inline-flex; color: var(--muted); }
 /* Comments, AI and Share in the top-right card: flat text buttons, 28 tall like the card's others, then the canvas's own */
