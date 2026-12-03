@@ -1190,6 +1190,10 @@ button.danger { color: var(--warn); }
 .menu-item:has(.menu-two) { height: auto; min-height: 44px; padding: 6px 8px; }
 .menu-two { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .menu-note { font-size: 13px; line-height: 16px; color: var(--muted); white-space: normal; }
+.menu-two:has(.menu-dot) .menu-note { padding-left: 14px; }
+/* Waiting (an AI run, an update going): the label reads as off, the reason under it stays readable */
+.menu-item:disabled:has(.menu-two) { opacity: 1; }
+.menu-item:disabled:has(.menu-two) .menu-two > span:first-child { color: var(--muted); }
 .menu-dot { display: inline-block; width: 6px; height: 6px; margin: 0 8px 1px 0; border-radius: 50%; background: var(--text); vertical-align: middle; }
 .menu-item kbd { padding: 0; border: 0; background: none; font: 12px/16px inherit; color: var(--muted); font-variant-numeric: tabular-nums; }
 .menu-check { width: 16px; display: inline-flex; color: var(--select); visibility: hidden; }
