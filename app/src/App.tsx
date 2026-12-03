@@ -381,7 +381,9 @@ export function App() {
           : info?.busy
             ? { label: strings.update.row(u.latest), note: strings.update.why.busy, dot: true, disabled: true, run: () => {} }
             : { label: strings.update.row(u.latest), note: strings.update.versions(u.current, u.latest), dot: true, run: () => void runUpdate() };
-    return [row, "sep"];
+    // After a failure: the command first (what works for sure), then trying again (the network came back, a folder was made writable)
+    const retry: MenuItem[] = st?.phase === "failed" && u.self && !info?.busy ? [{ label: strings.update.retry, run: () => void runUpdate() }] : [];
+    return [row, ...retry, "sep"];
   };
   const getFrame = useCallback((f: string) => frames.current.get(f) ?? null, [frameTick]);
   const editRef = useRef<ReturnType<typeof useElementSelect> | null>(null);

@@ -1318,6 +1318,7 @@ const en = {
     versions: (current: string, latest: string) => `${current} → ${latest}`,
     /** The row when Easel cannot replace itself here: it copies the command */
     copyRow: "Copy the update command",
+    retry: "Try updating again",
     updating: (version: string) => `Updating to ${version}…`,
     done: (version: string) => `Updated to ${version}`,
     failed: (version: string, why: string) => `Could not update to ${version}. ${why}`,
@@ -2643,6 +2644,7 @@ const ko: Strings = {
     row: (version: string) => `${j(version, "으로/로")} 업데이트`,
     versions: (current: string, latest: string) => `${current} → ${latest}`,
     copyRow: "업데이트 명령 복사",
+    retry: "다시 업데이트해 보기",
     updating: (version: string) => `${j(version, "으로/로")} 업데이트 중…`,
     done: (version: string) => `${j(version, "으로/로")} 업데이트했어요`,
     failed: (version: string, why: string) => `${j(version, "으로/로")} 업데이트하지 못했어요. ${why}`,
