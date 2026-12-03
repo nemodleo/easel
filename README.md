@@ -31,10 +31,10 @@ That copies the demo to `./easel-demo` and opens it at http://localhost:4317: In
 Already have HTML screens? Run it in your project:
 
 ```bash
-npx easel-canvas                  # opens ./docs/design (or the current folder if it has screens/)
-npx easel-canvas --init           # starts a new ./docs/design with one screen
-npx easel-canvas --dir ./designs  # any folder of screens/*.html
-npx easel-canvas up               # the same in the background: prints the URL, reuses a canvas already running here
+npx easel-canvas@latest                  # opens ./docs/design (or the current folder if it has screens/)
+npx easel-canvas@latest --init           # starts a new ./docs/design with one screen
+npx easel-canvas@latest --dir ./designs  # any folder of screens/*.html
+npx easel-canvas@latest up               # the same in the background: prints the URL, reuses a canvas already running here
 ```
 
 ## Install into your agent
@@ -49,7 +49,7 @@ One line gives your agent the Easel tools and a skill that knows the canvas: whe
 
 `--sparse` checks out only the plugin's folders instead of the whole repository with its screenshots, so the install stays fast on a slow connection.
 
-Then, in your project, ask for what you want: *"open the design canvas"*, *"make three variants of the sign-up screen side by side"*, *"fix what I selected"*. In Claude Code, `/easel:open` starts the canvas for the project (or shows the one already running) and `/easel:variants signup.html 4` lays out four alternatives in a row below the original. The agent starts the canvas with `npx easel-canvas up`, which prints the URL and never starts a second one for the same folder.
+Then, in your project, ask for what you want: *"open the design canvas"*, *"make three variants of the sign-up screen side by side"*, *"fix what I selected"*. In Claude Code, `/easel:open` starts the canvas for the project (or shows the one already running) and `/easel:variants signup.html 4` lays out four alternatives in a row below the original. The agent starts the canvas with `npx -y easel-canvas@latest up`, which prints the URL and never starts a second one for the same folder.
 
 ## Why Easel
 
@@ -104,7 +104,7 @@ Then, in your project, ask for what you want: *"open the design canvas"*, *"make
 
 ## Connect your AI agent
 
-Keep the canvas running (`npx easel-canvas`). Agents write HTML files directly, and what they change shows up in the canvas's undo history (one step per in-app AI request, or per burst of edits from an outside agent); the MCP server lets them **see** (`list_boards`, `read_board`, `screenshot`, `list_errors`), **know what you mean** (`get_selection` with the selected element, visible boards and the current page), **talk** (comments and replies) and **arrange** (`place_board`, `create_board`, notes, pages, `check_tokens`, `save_snapshot`). When several agents share a canvas, `claim_board` (before editing a file with their own tools) or `write_board` (a whole board through Easel) keeps one writer per board: a second agent on a busy board is given a fork next to it and told which file it is on.
+Keep the canvas running (`npx easel-canvas@latest`). Agents write HTML files directly, and what they change shows up in the canvas's undo history (one step per in-app AI request, or per burst of edits from an outside agent); the MCP server lets them **see** (`list_boards`, `read_board`, `screenshot`, `list_errors`), **know what you mean** (`get_selection` with the selected element, visible boards and the current page), **talk** (comments and replies) and **arrange** (`place_board`, `create_board`, notes, pages, `check_tokens`, `save_snapshot`). When several agents share a canvas, `claim_board` (before editing a file with their own tools) or `write_board` (a whole board through Easel) keeps one writer per board: a second agent on a busy board is given a fork next to it and told which file it is on.
 
 Then, in your project folder (not needed for an agent that has the [plugin](#install-into-your-agent), which brings the same server):
 
@@ -185,7 +185,7 @@ Exporting again replaces what the previous export of the same kind wrote there (
 
 ## Pin it in your project
 
-`npx easel-canvas` is all most projects need. To pin an exact version for your team, add it as a dev dependency (`npm i -D easel-canvas`, then `"design": "easel-canvas"` in your scripts) or as a git submodule. With your designs in `<project>/docs/design/screens/`:
+`npx easel-canvas@latest` is all most projects need. To pin an exact version for your team, add it as a dev dependency (`npm i -D easel-canvas`, then `"design": "easel-canvas"` in your scripts) or as a git submodule. With your designs in `<project>/docs/design/screens/`:
 
 ```bash
 git submodule add https://github.com/nemodleo/easel.git tools/easel

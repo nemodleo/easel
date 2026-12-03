@@ -19,14 +19,14 @@ if (args.help) {
   console.log(`Easel ${pkg.version} — an HTML design canvas for AI agents
 
 Usage
-  npx easel-canvas                 open ./docs/design (or the current folder if it has screens/)
-  npx easel-canvas --demo          copy the demo project to ./easel-demo and open it
-  npx easel-canvas --init          create ./docs/design with a starter screen, then open it
-  npx easel-canvas --dir <folder>  open a specific design folder
-  npx easel-canvas up              start the canvas in the background unless one runs for this project; print its URL
-  npx easel-canvas status          print the URL of the canvas running for this project (exit 1 when there is none)
-  npx easel-canvas connect         add the Easel MCP server to your agents' configs (run in the project)
-  npx easel-canvas export          write a view-only copy of the canvas to ./easel-export (no canvas needed)
+  npx easel-canvas@latest                 open ./docs/design (or the current folder if it has screens/)
+  npx easel-canvas@latest --demo          copy the demo project to ./easel-demo and open it
+  npx easel-canvas@latest --init          create ./docs/design with a starter screen, then open it
+  npx easel-canvas@latest --dir <folder>  open a specific design folder
+  npx easel-canvas@latest up              start the canvas in the background unless one runs for this project; print its URL
+  npx easel-canvas status                 print the URL of the canvas running for this project (exit 1 when there is none)
+  npx easel-canvas connect                add the Easel MCP server to your agents' configs (run in the project)
+  npx easel-canvas export                 write a view-only copy of the canvas to ./easel-export (no canvas needed)
 
 Options
   --port <n>   port to listen on (default 4317; when it is busy and --port is not given, the next free one)
@@ -64,7 +64,7 @@ if (args.command === "connect") {
   try {
     const lines = await connect({ project: args.dirGiven ? rootOf(args.dir) : process.cwd(), agents: args.agents, dryRun: args.dryRun });
     console.log(lines.join("\n"));
-    if (!args.dryRun) console.log("\nStart the canvas with npx easel-canvas, then restart your agent so it loads the MCP server.");
+    if (!args.dryRun) console.log("\nStart the canvas with npx easel-canvas@latest, then restart your agent so it loads the MCP server.");
   } catch (e) {
     console.error(e.message);
     process.exit(1);
@@ -132,9 +132,9 @@ if (!existsSync(dir)) {
   console.error(`No design folder at ${dir}
 
 Try one of:
-  npx easel-canvas --demo          open the demo project
-  npx easel-canvas --init          start a new design folder here (./docs/design)
-  npx easel-canvas --dir <folder>  open an existing folder of screens/*.html`);
+  npx easel-canvas@latest --demo          open the demo project
+  npx easel-canvas@latest --init          start a new design folder here (./docs/design)
+  npx easel-canvas@latest --dir <folder>  open an existing folder of screens/*.html`);
   process.exit(1);
 }
 

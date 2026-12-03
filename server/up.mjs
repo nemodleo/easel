@@ -80,6 +80,6 @@ export async function up({ dir, dirGiven = false, port = null, init = false, ope
 
 /** One line for people (and agents reading the output) */
 export function describe(r, dir) {
-  if (!r) return `No Easel canvas is running for ${dir}. Start one with: npx easel-canvas up`;
+  if (!r) return `No Easel canvas is running for ${dir}. Start one with: npx easel-canvas@latest up`;
   return `${r.started ? "Started Easel" : "Easel is already running"}: ${r.url}  (design folder ${r.dir}, pid ${r.pid})${r.log ? `\nLog: ${r.log}` : ""}`;
 }
