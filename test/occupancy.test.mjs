@@ -51,6 +51,29 @@ test("occupancy: a chat run holds the boards it writes until it ends, then shows
   occ.close();
 });
 
+test("occupancy: a run ends cleanly on a board a person has an element picked on (AI asked at the element): the agent shows done", () => {
+  const occ = createOccupancy();
+  occ.personEdit("conn1", "a.html", { client: "c1", person: "Hyun" });
+  occ.agentWrite("a.html", "Claude Code", { run: "r1" });
+  assert.doesNotThrow(() => occ.runEnded("r1"));
+  assert.deepEqual(states(occ, "a.html").filter((x) => x.startsWith("Claude")), ["Claude Code:done"]);
+  occ.close();
+});
+
+test("occupancy: a run's write noticed after the run ended (a late watcher event) shows the agent done, never editing again", () => {
+  const occ = createOccupancy();
+  occ.agentWrite("b.html", "Claude Code", { run: "r9" });
+  occ.runEnded("r9");
+  assert.deepEqual(states(occ, "b.html"), ["Claude Code:done"]);
+  occ.agentWrite("b.html", "Claude Code", { run: "r9" });
+  assert.deepEqual(states(occ, "b.html"), ["Claude Code:done"], "the late write does not hold the board again");
+  // A board the run first touched after its end: done straight away too
+  occ.agentWrite("c.html", "Claude Code", { run: "r9" });
+  assert.deepEqual(states(occ, "c.html"), ["Claude Code:done"]);
+  assert.deepEqual(occ.agentsOn("c.html"), []);
+  occ.close();
+});
+
 test("occupancy: an MCP client holds a board until it goes quiet or disconnects; a write found on disk keeps it busy", async () => {
   const occ = createOccupancy({ quietMs: 120, doneMs: 150 });
   occ.agentWrite("a.html", "Codex", { client: "mcp-1" });

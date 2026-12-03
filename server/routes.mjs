@@ -151,7 +151,9 @@ export const extraRoutes = [
       }
       if (next === html) return sendJson(res, 200, { ok: true, changed: false, ...fork });
       await writeScreen(ctx, p, next);
-      ctx.history.push(`${to.file} ${b.op}`, [{ path: p, before: html, after: next }]);
+      // What a style step changed (its human name says "colour", "fill", "radius"…): the property, or a batch's when they agree
+      const props = b.op === "setStyle" ? [b.prop] : b.op === "batch" && Array.isArray(b.ops) ? [...new Set(b.ops.filter((o) => o.op === "setStyle").map((o) => o.prop))] : [];
+      ctx.history.push(`${to.file} ${b.op}`, [{ path: p, before: html, after: next }], props.length === 1 && props[0] ? { prop: props[0] } : {});
       ctx.broadcast({ type: "history-changed" });
       // base/hash: the file's content hash before and after; live: the DOM change that turns a board showing base into one showing
       // hash, when that is proven (server/livePatch.mjs). Never for a fork: the caller's board is not the file written

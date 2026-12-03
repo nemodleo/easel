@@ -16,6 +16,8 @@ export function createOccupancy({ quietMs = QUIET_MS, doneMs = DONE_MS, onChange
   /** file → { base, holders: Map<key, holder> } — holder: { key, kind, by | person, client, runs, clients, conns, since, quietUntil, doneAt, timer } */
   const files = new Map();
   const conns = new Map(); // WebSocket id → { file, key }
+  /** In-app runs that have ended: a write of theirs noticed after the end (the watcher can be late) must not hold a board again */
+  const ended = new Set();
   const changed = () => onChange(snapshot());
   const timer = (fn, ms) => {
     const t = setTimeout(fn, ms);
@@ -70,7 +72,13 @@ export function createOccupancy({ quietMs = QUIET_MS, doneMs = DONE_MS, onChange
       h.since = Date.now();
       h.doneAt = null;
     }
-    if (run) h.runs.add(run);
+    if (run && ended.has(run)) {
+      // A late write of a run that is over: the board shows the agent as done, not editing forever
+      if (!h.runs.size && !h.clients.size) {
+        h.quietUntil = 0;
+        settle(file, h);
+      }
+    } else if (run) h.runs.add(run);
     else {
       if (client) h.clients.add(client);
       h.quietUntil = Date.now() + quietMs;
@@ -92,9 +100,12 @@ export function createOccupancy({ quietMs = QUIET_MS, doneMs = DONE_MS, onChange
   }
 
   function runEnded(run) {
+    ended.add(run);
+    if (ended.size > 500) ended.delete(ended.values().next().value);
     for (const [file, r] of [...files])
       for (const h of [...r.holders.values()])
-        if (h.runs.delete(run) && !h.runs.size) settle(file, h); // done now, unless the same agent also wrote over MCP within its quiet time
+        // People on the board have no runs (an element picked there: the usual case for AI asked at the element); only agents end
+        if (h.kind === "agent" && h.runs.delete(run) && !h.runs.size) settle(file, h); // done now, unless the same agent also wrote over MCP within its quiet time
   }
 
   /** An MCP client disconnected: boards it alone kept busy are done now */

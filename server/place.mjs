@@ -108,6 +108,17 @@ export function placeNew(board, size, page) {
   return freeSpot(board, { x: left, y: bottom + GAP_Y, ...size }, { dir: "down", page });
 }
 
+/** A new board of size near a point (the view's centre) or beside board o: the nearer of the first free spot going right and the first
+ *  going down, so it lands in free space close by and never on top of a board or a note */
+export function nearSpot(board, rect, page) {
+  const right = freeSpot(board, rect, { dir: "right", page });
+  const down = freeSpot(board, rect, { dir: "down", page });
+  return Math.hypot(down.x - rect.x, down.y - rect.y) < Math.hypot(right.x - rect.x, right.y - rect.y) ? down : right;
+}
+export function besideOf(board, o, size) {
+  return nearSpot(board, { x: o.x + o.w + GAP_X, y: o.y, w: size.w, h: size.h }, o.page);
+}
+
 /** A row of n copies of board b (variants): the first free row below it */
 export function freeRow(board, b, n) {
   const r = freeSpot(board, { x: b.x, y: b.y + b.h + GAP_Y, w: n * b.w + (n - 1) * GAP_X, h: b.h }, { dir: "down", page: b.page });

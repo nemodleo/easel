@@ -39,7 +39,7 @@ test("with no tokens registered: hover outlines, a click selects (toolbar, bread
   await page.mouse.click(at.x, at.y);
   const bar = page.getByRole("toolbar", { name: "Element" });
   await bar.waitFor();
-  assert.deepEqual(await bar.getByRole("button").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? e.textContent.trim())), ["Text", "Fill", "Radius", "Spacing", "Ask AI", "Comment", "More"]);
+  assert.deepEqual(await bar.getByRole("button").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? e.textContent.trim())), ["Text", "Bold", "Italic", "Underline", "Fill", "Radius", "Spacing", "Ask AI", "Comment", "More"]);
   assert.equal((await selection()).path, "0/1/1/5");
   await page.locator(`.board[data-file="${F}"] .box.sel`).waitFor();
   // A pick leaves the column closed; its toggle opens it (and it stays open through the next picks)
@@ -85,6 +85,10 @@ test("tokens first: the Fill popover lists the registered colours, choosing one 
   await page.locator(".canvas").focus();
   await page.keyboard.press("Tab");
   assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Text");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Bold");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Fill");
   await page.keyboard.press("Enter");

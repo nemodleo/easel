@@ -86,7 +86,7 @@ test("one history: HTML edit -> move board (arrow key) -> two Cmd+Z undo in reve
   await page.keyboard.press("Shift+ArrowRight");
   assert.ok(await until(async () => (await board()).boards[f].x === x0 + 10), "move saved");
   const h = (await env.api("GET", "/api/history")).body;
-  assert.equal(h.undo.at(-1), "Move board");
+  assert.equal(h.undo.at(-1), "Move board SCR-02 농가 목록");
   // Cmd+Z: the move first, then the HTML edit
   await page.keyboard.press("Meta+z");
   assert.ok(await until(async () => (await board()).boards[f].x === x0), "move undone");

@@ -9,7 +9,7 @@ import { api, clientId, connectEvents, reportEditing, setAuthorName, type Server
 import { Canvas, clamp, fitView, isTyping, MAX_ZOOM, MIN_ZOOM, type BoardAction, type ContextTarget, type Rect } from "./Canvas";
 import { AssetGrid, AssetPicker, uploadAssets, type Asset } from "./assets";
 import { ChatPanel, type Attach, type ChatEvent, type ChatHandle, type RunEnd } from "./chat";
-import { InlineAsk, ResultMarker } from "./InlineAsk";
+import { InlineAsk, ResultMarker, RunningMarker } from "./InlineAsk";
 import { ELEMENT_GAP, type Bounds, type Box } from "./anchor";
 import { Compare, stepBefore } from "./compare";
 import { CheckList, checkA11y, readTweaks, TokenCheckOff, TokenPanel, TweaksPanel, useTokens, type A11yItem, type LintItem, type Tokens } from "./ds";
@@ -39,6 +39,7 @@ import { elementsInside, elementUnder, kindLabel, useElementSelect } from "./use
 import type { Board, BoardItem, BoardResponse, LayoutGuide, Note, Shape, ShapeKind, Tool, View } from "./types";
 import { lang, LANGUAGES, setLang, strings } from "./strings";
 import { bumpHint } from "./hints";
+import { keyLabel, SECTIONS, SHORTCUTS } from "./keys";
 
 const DRAFT_SAVE_DELAY = 400;
 const mod = navigator.platform.includes("Mac") ? "⌘" : "Ctrl+";
@@ -237,6 +238,8 @@ export function App() {
   type InlineAt = { kind: "element" | "board" | "canvas"; file?: string; path?: string; about: string; target: ComposerTarget | null };
   const [inlineAt, setInlineAt] = useState<InlineAt | null>(null);
   const runAt = useRef<{ id: string; at: InlineAt } | null>(null);
+  /** The run sent from the inline composer while it works: a marker where its result will appear */
+  const [running, setRunning] = useState<{ id: string; at: InlineAt } | null>(null);
   const [result, setResult] = useState<(RunEnd & { at: InlineAt }) | null>(null);
   const chatHandle = useRef<ChatHandle | null>(null);
   /** The one-time Switch / Keep Easel chat card, holding the Ask AI that opened it */
@@ -533,7 +536,7 @@ export function App() {
     async (dir: "undo" | "redo") => {
       try {
         const r = await api.post<{ label: string | null }>(`/api/history/${dir}`, {});
-        if (r.label) toast({ text: strings.toast.undoRedoDone(dir, r.label) });
+        if (r.label) toast({ text: strings.toast.undoRedoDone(dir, strings.activity.stepName(r.label)) });
         else toast({ text: dir === "undo" ? strings.toast.nothingToUndo : strings.toast.nothingToRedo });
         await load();
       } catch (e) {
@@ -807,7 +810,7 @@ export function App() {
       if (first) {
         const v = fitView([first], canvasSize, 80, clearArea());
         setView({ ...v, zoom: Math.min(v.zoom, 1) });
-        setSelected([firstFile]);
+        // Nothing picked on arrival (2026-12-02): the board is in view; the first click is the person's
         setFirstRunHint(true);
       } else setView(fitView(Object.values(board.boards), canvasSize, 60, clearArea()));
     } else setView(fitView(Object.values(board.boards), canvasSize, 60, clearArea()));
@@ -823,7 +826,8 @@ export function App() {
   const lastHash = useRef<{ hash: string; step: string } | null>(null);
   useEffect(() => {
     if (!board || !restored.current) return;
-    const one = selected.length === 1 && !editFile ? selected[0] : null;
+    // Editing inside a board (an element picked) is still that board: its #artboard- link stays
+    const one = editFile ?? (selected.length === 1 ? selected[0] : null);
     const hash = focusFile ? `#play-${encodeURIComponent(focusFile)}` : one ? `#artboard-${encodeURIComponent(one)}` : currentPage && pages.length > 1 ? `#page-${encodeURIComponent(currentPage)}` : "";
     // A step is the page and the view: a pick on the same page rewrites the current step
     const step = `${focusFile ? "play" : "canvas"}:${currentPage ?? ""}:${focusFile ?? ""}`;
@@ -961,15 +965,17 @@ export function App() {
   };
   const pageField = () => (pages.length && currentPage ? { page: currentPage } : {});
 
-  const createBoard = async (r: Partial<Rect>, template = "blank") => {
+  const createBoard = async (r: Partial<Rect> & { near?: boolean; beside?: string }, template = "blank") => {
     try {
-      const { file } = await api.post<{ file: string }>("/api/boards/create", { ...r, template, ...pageField() });
+      const made = await api.post<{ file: string; x: number; y: number; w: number; h: number }>("/api/boards/create", { ...r, template, ...pageField() });
       await load();
-      setSelected([file]);
+      setSelected([made.file]);
       setTool("select");
-      toast({ tone: "ok", text: strings.toast.boardCreated(file), action: undoAction });
+      toast({ tone: "ok", text: strings.toast.boardCreated(made.file), action: undoAction });
+      return made;
     } catch (e) {
       toast({ tone: "error", text: strings.toast.boardCreateFailed((e as Error).message) });
+      return null;
     }
   };
   const deleteBoards = async (files: string[]) => {
@@ -1045,7 +1051,10 @@ export function App() {
     const view = viewStore.get();
     const cx = (a.x + a.w / 2 - view.x) / view.zoom;
     const cy = (a.y + a.h / 2 - view.y) / view.zoom;
-    void createBoard({ x: Math.round(cx - t.w / 2), y: Math.round(cy - t.h / 2), w: t.w, h: t.h }, t.id).then(() => setView(fitView([{ x: cx - t.w / 2, y: cy - t.h / 2, w: t.w, h: t.h }], size, 80, clearArea())));
+    // Beside the one board picked, else near the view's centre; the server finds free space either way, and the view goes to it
+    const one = selected.length === 1 && board?.boards[selected[0]] ? selected[0] : null;
+    const r = one ? { beside: one, w: t.w, h: t.h } : { x: Math.round(cx - t.w / 2), y: Math.round(cy - t.h / 2), w: t.w, h: t.h, near: true };
+    void createBoard(r, t.id).then((m) => m && setView(fitView([{ x: m.x, y: m.y, w: m.w, h: m.h }], size, 80, clearArea())));
   };
   const templateMenu = (at: { clientX: number; clientY: number }) =>
     setMenu({
@@ -1127,12 +1136,14 @@ export function App() {
     const r = await h.send(text);
     if ("error" in r) return r.error;
     runAt.current = { id: r.id, at };
+    setRunning({ id: r.id, at });
     setInlineAt(null);
     return null;
   };
   const onRunEnd = (r: RunEnd) => {
     if (runAt.current?.id !== r.id) return;
     setResult({ ...r, at: runAt.current.at });
+    setRunning(null);
     runAt.current = null;
   };
   const requestError = (e: unknown) => toast({ tone: "error", text: (e as Error).message });
@@ -1769,8 +1780,6 @@ export function App() {
         { label: strings.menu.flipH, shortcut: "⇧H", run: () => flip("x") },
         { label: strings.menu.flipV, shortcut: "⇧V", run: () => flip("y") },
         "sep",
-        { label: strings.menu.elementToAI, run: () => askAi(elementTarget(), () => openInline(elementTarget())) },
-        "sep",
         {
           label: strings.menu.delete,
           shortcut: "⌫",
@@ -2056,29 +2065,17 @@ export function App() {
   };
   const toggleMinimap = () => setMinimapOpen((v) => !v);
   /** Every shortcut in one list (from the project menu): reading it is the point, a row does nothing */
+  /** The keyboard shortcuts, section by section: keys.ts, which test/keys.test.mjs keeps equal to the key handler below */
   const shortcutsMenu = (at: { clientX: number; clientY: number }) =>
     setMenu({
       x: at.clientX,
       y: at.clientY,
       title: strings.toolbar.shortcuts,
       className: "keys-menu",
-      items: [
-        ...TOOLS.map((t) => ({ label: t.label, shortcut: t.key, run: () => setTool(t.id) })),
-        "sep" as const,
-        { label: strings.toolbar.undo, shortcut: `${mod}Z`, run: () => {} },
-        { label: strings.toolbar.redo, shortcut: `⇧${mod}Z`, run: () => {} },
-        { label: strings.toolbar.aiChat, shortcut: `${mod}J`, run: () => {} },
-        { label: strings.boardList.search, shortcut: `${mod}K`, run: () => {} },
-        { label: strings.toolbar.fitAll, shortcut: "⇧1", run: () => {} },
-        { label: strings.toolbar.zoomToSelection, shortcut: "⇧2", run: () => {} },
-        { label: strings.toolbar.zoom100, shortcut: `${mod}0`, run: () => {} },
-        { label: strings.toolbar.layoutGuides, shortcut: "⌃G", run: () => {} },
-        { label: strings.toolbar.minimap, shortcut: "M", run: () => {} },
-        { label: strings.toolbar.viewPrototype, shortcut: "F", run: () => {} },
-        { label: strings.menu.playInPlace, shortcut: "P", run: () => {} },
-        { label: strings.toolbar.panelToggle, shortcut: `${mod}\\`, run: () => {} },
-        { label: strings.toolbar.cleanView, shortcut: `⇧${mod}\\`, run: () => {} },
-      ],
+      items: SECTIONS.flatMap((sec): MenuItem[] => [
+        { label: strings.keys.sections[sec], heading: true, run: () => {} },
+        ...SHORTCUTS.filter((r) => r.section === sec).map((r) => ({ label: strings.keys.rows[r.id], shortcut: r.combos.map((c) => keyLabel(c, mod)).join(" "), run: () => {} })),
+      ]),
     });
   /** The project's title menu in the app bar: what the old View menu and the left card's project button held (find, share, snapshot,
    * appearance, theme, language, where AI requests go) and the shortcut list. The folder it serves is its title */
@@ -2307,7 +2304,7 @@ export function App() {
   /** Undo from a tag: a chat run goes through Undo this run (the chat row follows), anything else through undo-steps; same rule either way */
   const undoTag = async (file: string, t: Tag, mode?: "rest" | "all") => {
     setTagPop((p) => p && { ...p, busy: true });
-    const name = act.data?.steps.find((s) => s.id === t.steps[0])?.name ?? "";
+    const name = strings.activity.stepName(act.data?.steps.find((s) => s.id === t.steps[0])?.name ?? "");
     try {
       const steps = () => api.post("/api/history/undo-steps", { ids: t.steps, mode });
       if (t.run) await api.post("/api/chat/undo-run", { id: t.run, mode }).catch((e: Error & { status?: number }) => (e.status === 404 ? steps() : Promise.reject(e)));
@@ -2332,7 +2329,7 @@ export function App() {
     setHistBusy(true);
     try {
       await api.post("/api/history/goto", { id: s.id });
-      toast({ text: strings.activity.wentBack(s.name) });
+      toast({ text: strings.activity.wentBack(strings.activity.stepName(s.name)) });
       await load();
     } catch (e) {
       toast({ tone: "error", text: String((e as Error).message) });
@@ -2436,6 +2433,8 @@ export function App() {
     if (e.key === "Escape") {
       if (draft) return run(() => setDraft(null));
       if (popCmt) return run(closePop);
+      // Comment mode ends with Esc too (after the composer and an open thread)
+      if (cmtMode) return run(() => setCmtMode(false));
       if (clean) return run(() => toggleClean());
       if (inlinePlay) return run(() => stopInline());
       // At pane width the open left card lies over the canvas: Esc puts it away first
@@ -2709,7 +2708,6 @@ export function App() {
   const inset = edge;
   /** Pane width: the card goes back to its header (what is picked stays picked) */
   const restRight = () => {
-    setCmtMode(false);
     setRightOpen(false);
     setOpenCmt(null);
     setPanelForced(false);
@@ -2753,12 +2751,16 @@ export function App() {
         },
       ],
     });
-  /** The app bar's Comments and ⌥C: comment mode, with the page's comments in the column. Off, the column goes back */
+  /** The bubble and ⌥C: comment mode on or off (a press drops a pin and opens the composer there). The column stays as it is: the
+   *  list of all comments opens from the bubble's ⌄ (2026-12-02, the column opens only by hand) */
   const toggleComments = () => {
     setDraft(null);
     setPopCmt(null);
-    if (cmtMode && cmtAll && !rest) return restRight();
-    setCmtMode(true);
+    setCmtMode((m) => !m);
+  };
+  /** The bubble's ⌄: every comment on the page in the column; pressed again, the column goes back */
+  const showAllComments = () => {
+    if (cmtAll && !rest) return restRight();
     setOpenCmt(null);
     setRightTab("inspect");
     setCmtAll(true);
@@ -3016,7 +3018,7 @@ export function App() {
   const openComments = comments.filter((c) => !c.resolved && visibleBoards.includes(c.file)).length;
   return (
     <>
-    <div className={`app oc oc-cd rs-${rightStep} ${narrow ? "oc-n" : ""} ${pane ? "oc-pane" : ""} ${win.w <= 760 ? "narrow" : ""} ${phone ? "oc-phone" : ""} ${clean ? "oc-clean" : ""} ${focusFile ? "is-proto" : ""} ${inlinePlay ? "is-playing" : ""}`}>
+    <div className={`app oc oc-cd rs-${rightStep} ${cmtMode ? "is-cmt-mode" : ""} ${narrow ? "oc-n" : ""} ${pane ? "oc-pane" : ""} ${win.w <= 760 ? "narrow" : ""} ${phone ? "oc-phone" : ""} ${clean ? "oc-clean" : ""} ${focusFile ? "is-proto" : ""} ${inlinePlay ? "is-playing" : ""}`}>
       {leftShown && leftTab === "tokens" ? (
         <aside ref={setLeftEl} className={leftCls} style={{ maxHeight: leftMax, width: openLeftW }} aria-label={strings.app.tokensAside}>
           {leftHeader}
@@ -3095,7 +3097,7 @@ export function App() {
             // Comment mode: a press on a board or an element (not on a pin) drops a pin there and opens the composer
             const tgt = e.target instanceof Element ? e.target : null;
             const onBoard = tgt?.closest<HTMLElement>(".board");
-            if (cmtMode && cmtAll && !rest && tool === "select" && e.button === 0 && onBoard && !tgt!.closest(".pin, .board-btns, .board-resize")) {
+            if (cmtMode && tool === "select" && e.button === 0 && onBoard && !tgt!.closest(".pin, .board-btns, .board-resize")) {
               e.stopPropagation();
               e.preventDefault();
               const f = onBoard.dataset.file!;
@@ -3335,7 +3337,7 @@ export function App() {
         ) : (
           !sheet && hintOn && <CanvasHint win={win} first={firstHint} onSize={onHintSize} />
         )}
-        {!sheet && etbOn && etbSel && !dockMenu && !inlineAt && !result && (
+        {!sheet && etbOn && etbSel && !dockMenu && !inlineAt && !result && !(running && running.at.kind === "element" && running.at.file === editFile && running.at.path === etbSel.path) && (
           <ElementBar
             store={viewStore}
             target={elementBox}
@@ -3374,6 +3376,16 @@ export function App() {
             sendLabel={req.host ? strings.requests.addForAi : undefined}
           />
         )}
+        {running && !result && !inlineAt && (
+          <RunningMarker
+            key={running.id}
+            store={viewStore}
+            target={() => boxOf(running.at)}
+            bounds={anchorBounds}
+            gap={running.at.kind === "element" && running.at.file === editFile && edit.state.selection?.path === running.at.path ? ELEMENT_GAP : 8}
+            onOpen={() => openChat()}
+          />
+        )}
         {result && !inlineAt && (
           <ResultMarker
             key={result.id}
@@ -3404,10 +3416,15 @@ export function App() {
           <div className="oc-rhead" ref={rheadRef}>
             {/* What used to be the app bar's: Comments (with the open count), AI, Share. Labels give way to icons as the window narrows
                 (compact steps, see rightStep), before anything could reach the top-left card */}
-            <button className={`oc-abtn oc-cmts ${cmtMode && cmtAll && !rest ? "on" : ""}`} aria-label={strings.toolbar.commentsTitle(openComments)} aria-pressed={cmtMode && cmtAll && !rest} title={strings.comments.modeTitle} onClick={toggleComments}>
-              <Icon name="comment" />
-              {openComments > 0 && <span className="oc-acount">{openComments}</span>}
-            </button>
+            <span className="oc-cmts-pair">
+              <button className={`oc-abtn oc-cmts ${cmtMode ? "on" : ""}`} aria-label={strings.toolbar.commentsTitle(openComments)} aria-pressed={cmtMode} title={strings.comments.modeTitle} onClick={toggleComments}>
+                <Icon name="comment" />
+                {openComments > 0 && <span className="oc-acount">{openComments}</span>}
+              </button>
+              <button className={`oc-abtn oc-cmts-all ${cmtAll && !rest ? "on" : ""}`} aria-label={strings.comments.allTitle} aria-pressed={cmtAll && !rest} title={strings.comments.allTitle} onClick={showAllComments}>
+                <Icon name="chevronDown" size={14} />
+              </button>
+            </span>
             <button className={`ask-ai ${(rightTab === "chat" && !rest) || inlineAt?.kind === "canvas" ? "on" : ""}`} aria-label={strings.toolbar.aiChat} aria-pressed={(rightTab === "chat" && !rest) || inlineAt?.kind === "canvas"} title={strings.toolbar.aiChatTitle(mod)} onClick={() => (inlineAt?.kind === "canvas" ? setInlineAt(null) : rightTab === "chat" && !rest ? (pane ? restRight() : setRightTab("inspect")) : askAi(null, () => openInline(null)))}>
               <span className="ask-ai-label">{strings.toolbar.askAi}</span>
               <span className="ask-ai-short" aria-hidden="true">AI</span>
@@ -4137,13 +4154,13 @@ function Dock(p: {
       )}
       <span className="oc-sep" aria-hidden="true" />
       <div className="oc-group undo-split">
-        <button className="icon-btn" aria-label={strings.toolbar.undo} title={strings.toolbar.undoTitle(p.hist.undo.length ? p.hist.undo[p.hist.undo.length - 1] : undefined, mod)} disabled={!p.hist.canUndo} onClick={p.onUndo}>
+        <button className="icon-btn" aria-label={strings.toolbar.undo} title={strings.toolbar.undoTitle(p.hist.undo.length ? strings.activity.stepName(p.hist.undo[p.hist.undo.length - 1]) : undefined, mod)} disabled={!p.hist.canUndo} onClick={p.onUndo}>
           <Icon name="undo" />
         </button>
         <button ref={p.caretRef} className={`icon-btn caret-btn ${p.histOpen ? "on" : ""}`} aria-label={strings.activity.historyButton} aria-haspopup="menu" aria-expanded={p.histOpen} title={strings.activity.historyButton} onClick={p.onHistory}>
           <Icon name="chevronDown" size={16} />
         </button>
-        <button className="icon-btn" aria-label={strings.toolbar.redo} title={strings.toolbar.redoTitle(p.hist.redo.length ? p.hist.redo[p.hist.redo.length - 1] : undefined, mod)} disabled={!p.hist.canRedo} onClick={p.onRedo}>
+        <button className="icon-btn" aria-label={strings.toolbar.redo} title={strings.toolbar.redoTitle(p.hist.redo.length ? strings.activity.stepName(p.hist.redo[p.hist.redo.length - 1]) : undefined, mod)} disabled={!p.hist.canRedo} onClick={p.onRedo}>
           <Icon name="redo" />
         </button>
       </div>

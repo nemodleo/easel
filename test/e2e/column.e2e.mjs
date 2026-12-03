@@ -60,7 +60,7 @@ test("the toggle opens the column: flush right under the app bar, 335 wide; the 
 test("one thing at a time: Comments and AI are views of their own; Code and Tweaks show their empty states; Esc and ⌘\\ close", async () => {
   const { page, url } = env;
   await fresh(page, url, 1440, 900);
-  await page.locator(".oc-cmts").click();
+  await page.locator(".oc-cmts-all").click();
   await page.locator(".oc-col-title", { hasText: "Comments" }).waitFor();
   assert.equal(await page.locator(".oc-right").getByRole("tab").count(), 0, "no tabs in the comments view");
   await page.keyboard.press("Escape");

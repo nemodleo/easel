@@ -207,9 +207,14 @@ export function ElementBar(p: {
     const r = bar.getBoundingClientRect();
     const w = el.offsetWidth;
     const h = el.offsetHeight;
-    const x = Math.round(Math.max(8, Math.min(r.left + b.offsetLeft, window.innerWidth - w - 8)));
+    // The same room as the bar's (under the top cards, over the dock, inside the edges and left of an open column): on the bar's far
+    // side from the element when it fits there, else on the other side; never over the bar itself
+    const B = p.bounds;
+    const x = Math.round(Math.max(B.left, Math.min(r.left + b.offsetLeft, B.right - w)));
     const below = bar.dataset.below === "true";
-    const y = Math.round(below ? Math.min(r.bottom + 8, window.innerHeight - h - 8) : Math.max(8, r.top - h - 8));
+    const up = r.top - 8 - h, down = r.bottom + 8;
+    const fitsUp = up >= B.top, fitsDown = down + h <= B.bottom;
+    const y = Math.round(below ? (fitsDown ? down : fitsUp ? up : Math.max(B.top, Math.min(down, B.bottom - h))) : fitsUp ? up : fitsDown ? down : Math.max(B.top, Math.min(down, B.bottom - h)));
     if (!popAt || popAt.x !== x || popAt.y !== y) setPopAt({ x, y });
   });
   // A press anywhere else closes the popover
@@ -227,12 +232,25 @@ export function ElementBar(p: {
   const colors = tokenColors(p.tokens);
   const hasText = !!s.text.trim();
   const fill = fillCss(s, p.inline);
+  /** A text's fill is its colour: the swatch and its popover say so ("Text colour"); anything else fills its background */
+  const fillName = fill.prop === "color" ? S.textColor : S.fill;
   const fillNow = local[fill.css] ?? fill.value;
   const fillHex = hexOf(fillNow) ?? hexOf(matchToken(fillNow, colors)?.value) ?? null;
-  type Item = { id: string; label: string; /** Full spoken name when the visible label is short (Korean "AI"); ignored when it equals the label */ aria?: string; icon?: IconName; pop?: Pop; disabled?: boolean; title?: string; cls?: string; run?: () => void };
+  type Item = { id: string; label: string; /** Full spoken name when the visible label is short (Korean "AI"); ignored when it equals the label */ aria?: string; icon?: IconName; pop?: Pop; disabled?: boolean; title?: string; cls?: string; run?: () => void; /** an icon with its name for assistive tech only, pressed when on */ iconOnly?: boolean; on?: boolean };
+  const bold = Number(cur("font-weight")) >= 600;
+  const italic = cur("font-style") === "italic";
+  const underline = /underline/.test(cur("text-decoration-line") || cur("text-decoration"));
   const ITEMS: Item[] = [
     { id: "text", label: S.text, icon: "title", pop: "text", disabled: !hasText, title: hasText ? S.text : S.textOff },
-    { id: "fill", label: S.fill, pop: "fill", title: `${S.fill} (${fill.css})` },
+    // A text's style in one press (2026-12-02, as on the reference's toolbar); size, weight and alignment stay in Text ⌄
+    ...(hasText
+      ? ([
+          { id: "bold", label: S.bold, icon: "bold", iconOnly: true, on: bold, title: S.bold, run: () => set("font-weight", bold ? "400" : "700") },
+          { id: "italic", label: S.italic, icon: "italic", iconOnly: true, on: italic, title: S.italic, run: () => set("font-style", italic ? "normal" : "italic") },
+          { id: "underline", label: S.underline, icon: "underline", iconOnly: true, on: underline, title: S.underline, run: () => set("text-decoration-line", underline ? "none" : "underline") },
+        ] as Item[])
+      : []),
+    { id: "fill", label: fillName, pop: "fill", title: `${fillName} (${fill.css})` },
     { id: "radius", label: S.radius, icon: "radius", pop: "radius", title: `${D.cornerRadius} (border-radius)` },
     { id: "spacing", label: S.spacing, icon: "spacing", pop: "spacing", title: `${D.padding} · ${D.gap}` },
     { id: "ask", label: S.askAi, aria: S.askAiAria, icon: "ai", cls: "accent", title: S.askAiTitle, run: p.onAskAi },
@@ -297,18 +315,8 @@ export function ElementBar(p: {
             ))}
           </select>
         </label>
-        {/* Style and alignment: one row each, the common text controls (2026-12-02) */}
-        <div className="pop-row" role="group" aria-label={S.textStyle}>
-          {([
-            ["bold", S.bold, "bold", Number(cur("font-weight")) >= 600, () => set("font-weight", Number(cur("font-weight")) >= 600 ? "400" : "700")],
-            ["italic", S.italic, "italic", cur("font-style") === "italic", () => set("font-style", cur("font-style") === "italic" ? "normal" : "italic")],
-            ["underline", S.underline, "underline", /underline/.test(cur("text-decoration-line") || cur("text-decoration")), () => set("text-decoration-line", /underline/.test(cur("text-decoration-line") || cur("text-decoration")) ? "none" : "underline")],
-          ] as const).map(([id, label, glyph, on, run]) => (
-            <button key={id} className={`pop-tog ${on ? "on" : ""}`} aria-pressed={on} aria-label={label} title={label} onClick={run}>
-              <Icon name={glyph} size={14} />
-            </button>
-          ))}
-          <span className="pop-gap" />
+        {/* Alignment, one row (bold, italic and underline are on the toolbar itself) */}
+        <div className="pop-row" role="group" aria-label={S.textAlign}>
           {([
             ["left", "textLeft"],
             ["center", "textCenter"],
@@ -321,7 +329,7 @@ export function ElementBar(p: {
         </div>
       </>
     );
-  else if (pop === "fill") body = <FillPicker title={S.fill} value={fillNow} colors={colors} vars={p.vars} autoFocus onPick={(css) => set(fill.css, css)} />;
+  else if (pop === "fill") body = <FillPicker title={fillName} value={fillNow} colors={colors} vars={p.vars} autoFocus onPick={(css) => set(fill.css, css)} />;
   else if (pop === "radius") body = <Stepper label={D.cornerRadius} css="border-radius" value={designNumber(cur("border-radius"))} chips={radii} onStep={(d) => set("border-radius", `${stepNumber(cur("border-radius"), d)}px`)} onCommit={(t) => set("border-radius", px(t))} />;
   else if (pop === "spacing")
     body = (
@@ -339,18 +347,19 @@ export function ElementBar(p: {
             {it.id === "ask" && <span className="sep" aria-hidden="true" />}
             <button
               ref={(el) => void (btns.current[i] = el)}
-              className={`${it.cls ?? ""} ${pop && pop === it.pop ? "on" : ""}`}
+              className={`${it.cls ?? ""} ${(pop && pop === it.pop) || it.on ? "on" : ""} ${it.iconOnly ? "is-icon" : ""}`}
               tabIndex={i === tab ? 0 : -1}
               disabled={it.disabled}
               title={it.title}
-              aria-label={it.id === "fill" ? S.fill : it.id === "more" ? S.more : it.aria && it.aria !== it.label ? it.aria : at.icons ? it.label : undefined}
+              aria-pressed={it.iconOnly ? !!it.on : undefined}
+              aria-label={it.id === "fill" ? fillName : it.id === "more" || it.iconOnly ? it.label : it.aria && it.aria !== it.label ? it.aria : at.icons ? it.label : undefined}
               aria-haspopup={it.pop ? "dialog" : undefined}
               aria-expanded={it.pop ? pop === it.pop : undefined}
               onFocus={() => setFocus(i)}
               onClick={() => toggle(it)}
             >
               {it.id === "fill" ? <span className="sw" style={{ background: fillHex ?? "transparent" }} /> : <Icon name={it.icon!} size={14} />}
-              {it.id !== "fill" && it.id !== "more" && !at.icons && it.label}
+              {it.id !== "fill" && it.id !== "more" && !it.iconOnly && !at.icons && it.label}
               {(it.id === "text" || it.id === "fill") && <Icon name="chevronDown" size={14} />}
             </button>
           </span>

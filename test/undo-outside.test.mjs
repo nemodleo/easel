@@ -111,14 +111,14 @@ test("an outside edit while idle becomes its own step and keeps the earlier ones
   const h = (await api("GET", "/api/history")).body;
   assert.equal(h.undo.length, h0.undo.length + 1);
   assert.deepEqual(h.undo.slice(0, -1), h0.undo);
-  assert.equal(h.undo.at(-1), "Changed outside the app: b.html");
+  assert.equal(h.undo.at(-1), "Change B");
   assert.ok(events.some((e) => e.type === "history-changed"));
   // A second edit soon after merges into the same step
   await fs.writeFile(path.join(dir, "screens/a.html"), "<!doctype html><title>A by hand</title>");
   await wait(800);
   const h2 = (await api("GET", "/api/history")).body;
   assert.equal(h2.undo.length, h.undo.length);
-  assert.equal(h2.undo.at(-1), "Changed outside the app: b.html, a.html");
+  assert.equal(h2.undo.at(-1), "Change B, A");
   await api("POST", "/api/history/undo", {});
   assert.match(await read("screens/b.html"), /B1/);
   assert.match(await read("screens/a.html"), /A2/);

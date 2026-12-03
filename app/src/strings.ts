@@ -431,6 +431,18 @@ const en = {
   },
 
   /** The small toolbar over a selected element and its popovers */
+  keys: {
+    sections: { tools: "Tools", edit: "Edit", element: "Element", move: "Move around", view: "View", ai: "AI and comments" } as Record<string, string>,
+    rows: {
+      select: "Select", hand: "Hand", board: "Draw a board", title: "Title", note: "Note", rect: "Rectangle", oval: "Oval", line: "Line", arrow: "Arrow",
+      penOrPlay: "Pen · play the picked board in place",
+      undo: "Undo", redo: "Redo", copy: "Copy element", paste: "Paste after", duplicate: "Duplicate", delete: "Delete", selectAll: "Select all", lock: "Lock / unlock", rename: "Rename board", front: "Bring to front", back: "Send to back",
+      copyPng: "Copy as PNG", copyProps: "Copy properties", pasteProps: "Paste properties", flipH: "Flip horizontally", flipV: "Flip vertically", wrap: "Group in a flex box", reorder: "Move among siblings",
+      enter: "Into the board · first child", next: "Next element or board", arrows: "Nudge · walk the elements", escape: "Let go · close", regions: "Next area of the app",
+      zoomIn: "Zoom in", zoomOut: "Zoom out", zoom100: "Zoom to 100%", fitAll: "Fit all", zoomSel: "Zoom to selection", guides: "Layout guides", minimap: "Minimap", prototype: "Prototype view", panel: "Properties panel", clean: "Canvas only",
+      ai: "Ask AI", find: "Find a board", comments: "Comment mode",
+    } as Record<string, string>,
+  },
   inline: {
     title: "Ask AI",
     placeholder: "What should change?",
@@ -456,6 +468,7 @@ const en = {
     text: "Text",
     textOff: "No text in this element",
     fill: "Fill",
+    textColor: "Text colour",
     radius: "Radius",
     spacing: "Spacing",
     askAi: "Ask AI",
@@ -466,6 +479,7 @@ const en = {
     commentTitle: "Comment on this element",
     more: "More",
     textStyle: "Style and alignment",
+    textAlign: "Alignment",
     bold: "Bold",
     italic: "Italic",
     underline: "Underline",
@@ -823,7 +837,6 @@ const en = {
     element: "Element",
     editText: "Edit text",
     selectParent: "Select parent",
-    elementToAI: "Send this element to AI",
     copy: "Copy",
     pasteAfter: "Paste after",
     replaceImage: "Replace image…",
@@ -957,7 +970,8 @@ const en = {
     allOnBoard: (n: number) => `All ${n} on this board`,
     /** Comments as a mode (batch 7) */
     mode: "Comment mode",
-    modeTitle: "Comments (⌥C)",
+    modeTitle: "Comment mode (⌥C)",
+    allTitle: "All comments",
     thisPage: "This page",
     allPages: "All pages",
     showResolved: "Resolved",
@@ -1121,6 +1135,8 @@ const en = {
 
   // Who changed what: tags above boards changed by someone else, and the History menu under Undo
   activity: {
+    /** A history step's human name from the server, as said in this language (English: as it is) */
+    stepName: (name: string) => String(name),
     /** Author of a change found on disk with no agent or person attached (an editor, an agent's own file tools) */
     outside: "Outside Easel",
     /** Short relative time on tags and in History: "now", "2m", "1h", "3d" */
@@ -1741,6 +1757,18 @@ const ko: Strings = {
     hint: "항목을 다른 항목 위에 놓으면 그 앞으로 옮겨요. Shift+클릭으로 여러 개를 골라 감쌀 수 있어요. 목록을 클릭한 뒤 ↑↓로 옮기고 ←→로 접고 펼쳐요.",
   },
 
+  keys: {
+    sections: { tools: "도구", edit: "편집", element: "요소", move: "이동", view: "보기", ai: "AI와 댓글" } as Record<string, string>,
+    rows: {
+      select: "선택", hand: "손", board: "보드 그리기", title: "제목", note: "메모", rect: "사각형", oval: "타원", line: "선", arrow: "화살표",
+      penOrPlay: "펜 · 고른 보드는 제자리에서 재생",
+      undo: "실행 취소", redo: "다시 실행", copy: "요소 복사", paste: "뒤에 붙여넣기", duplicate: "복제", delete: "삭제", selectAll: "모두 선택", lock: "잠금 / 풀기", rename: "보드 이름 바꾸기", front: "맨 앞으로", back: "맨 뒤로",
+      copyPng: "PNG로 복사", copyProps: "속성 복사", pasteProps: "속성 붙여넣기", flipH: "좌우 반전", flipV: "상하 반전", wrap: "flex 상자로 묶기", reorder: "형제 사이에서 옮기기",
+      enter: "보드 안으로 · 첫 자식", next: "다음 요소나 보드", arrows: "조금씩 옮기기 · 요소 사이 이동", escape: "선택 풀기 · 닫기", regions: "앱의 다음 영역",
+      zoomIn: "확대", zoomOut: "축소", zoom100: "100%로 보기", fitAll: "전체 보기", zoomSel: "선택 항목에 맞추기", guides: "레이아웃 가이드", minimap: "미니맵", prototype: "프로토타입 보기", panel: "속성 패널", clean: "캔버스만 보기",
+      ai: "AI에게 요청", find: "보드 찾기", comments: "댓글 모드",
+    } as Record<string, string>,
+  },
   inline: {
     title: "AI에게 요청",
     placeholder: "무엇을 바꿀까요?",
@@ -1766,6 +1794,7 @@ const ko: Strings = {
     text: "텍스트",
     textOff: "이 요소에는 텍스트가 없어요",
     fill: "채우기",
+    textColor: "글자색",
     radius: "모서리",
     spacing: "간격",
     askAi: "AI",
@@ -1775,6 +1804,7 @@ const ko: Strings = {
     commentTitle: "이 요소에 댓글 달기",
     more: "더 보기",
     textStyle: "스타일과 정렬",
+    textAlign: "정렬",
     bold: "굵게",
     italic: "기울임",
     underline: "밑줄",
@@ -2124,7 +2154,6 @@ const ko: Strings = {
     element: "요소",
     editText: "텍스트 고치기",
     selectParent: "부모 선택",
-    elementToAI: "이 요소를 AI에게 보내기",
     copy: "복사",
     pasteAfter: "뒤에 붙여넣기",
     replaceImage: "이미지 바꾸기…",
@@ -2250,7 +2279,8 @@ const ko: Strings = {
     openThread: "이 댓글만 보기",
     allOnBoard: (n: number) => `이 보드 댓글 ${n}개 모두`,
     mode: "댓글 모드",
-    modeTitle: "댓글 (⌥C)",
+    modeTitle: "댓글 모드 (⌥C)",
+    allTitle: "모든 댓글",
     thisPage: "이 페이지",
     allPages: "모든 페이지",
     showResolved: "해결됨",
@@ -2410,6 +2440,24 @@ const ko: Strings = {
   },
 
   activity: {
+    /** A history step's human name from the server ("Change colour on Ticket"), said in Korean ("티켓 · 글자색 변경"); unknown ones as they are */
+    stepName: (raw: string): string => {
+      const name = String(raw);
+      const N: Record<string, string> = { text: "텍스트", heading: "제목", "button copy": "버튼 글", "link text": "링크 글", label: "라벨", style: "스타일", attribute: "속성", tweaks: "조정 값", colour: "글자색", fill: "채우기", "text size": "글자 크기", weight: "굵기", italic: "기울임", underline: "밑줄", alignment: "정렬", radius: "모서리", padding: "패딩", gap: "간격", opacity: "불투명도", "letter spacing": "자간", size: "크기", position: "위치", shadow: "그림자", border: "테두리" };
+      const EL: Record<string, string> = { Delete: "요소 삭제", Duplicate: "요소 복제", Move: "요소 이동", Add: "요소 추가" };
+      const BOARD: Record<string, string> = { "Add board": "보드 추가", "Duplicate board": "보드 복제", "Delete board": "보드 삭제", "Rename board": "보드 이름 변경", "Move board": "보드 이동", "Resize board": "보드 크기 변경", "Change board": "보드 변경", "Board options": "보드 옵션", "Bring to front": "맨 앞으로", "Send to back": "맨 뒤로", "Move to page": "페이지로 이동", "Set launch screen": "시작 화면 지정" };
+      let m: RegExpMatchArray | null;
+      if ((m = name.match(/^Undo (\d+) changes$/))) return `변경 ${m[1]}개 실행 취소`;
+      if ((m = name.match(/^Undo (.+)$/))) return `실행 취소: ${ko.activity.stepName(m[1])}`;
+      if ((m = name.match(/^Change (.+) on (.+)$/)) && N[m[1]]) return `${m[2]} · ${N[m[1]]} 변경`;
+      if ((m = name.match(/^(Delete|Duplicate|Move|Add) element on (.+)$/))) return `${m[2]} · ${EL[m[1]]}`;
+      if ((m = name.match(/^Group elements on (.+)$/))) return `${m[1]} · 요소 묶기`;
+      if ((m = name.match(/^(Add|Delete|Move|Resize|Change) (\d+) boards$/))) return `보드 ${m[2]}개 ${({ Add: "추가", Delete: "삭제", Move: "이동", Resize: "크기 변경", Change: "변경" } as Record<string, string>)[m[1]]}`;
+      for (const [en, k] of Object.entries(BOARD)) if (name.startsWith(en + " ")) return `${k} · ${name.slice(en.length + 1)}`;
+      if ((m = name.match(/^Edit (.+)$/))) return `${m[1]} · 편집`;
+      if ((m = name.match(/^Change (.+)$/))) return `${m[1]} · 변경`;
+      return name;
+    },
     outside: "Easel 밖",
     ago: (ms: number) => {
       const m = Math.floor(Math.max(0, ms) / 60000);

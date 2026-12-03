@@ -153,7 +153,7 @@ test("pane width: a comment's text opens its thread alone; a press on the canvas
   const page = await fresh(835, 829);
   await openBoard(page, env.url, F);
   assert.equal(await isRest(page), true, "the board's pick leaves the column closed");
-  await page.locator(".oc-cmts").click(); // the comments: their own view in the column
+  await page.locator(".oc-cmts-all").click(); // the comments: their own view in the column
   const text = page.locator(".c-open", { hasText: "Thread to read" });
   await text.scrollIntoViewIfNeeded();
   await text.click();
