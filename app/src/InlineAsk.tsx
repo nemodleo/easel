@@ -107,6 +107,23 @@ export function InlineAsk(p: {
   );
 }
 
+/** A run on its way, where its result will appear: a quiet line that the result replaces (the board's label says who is editing) */
+export function RunningMarker(p: { store: ViewStore; target: () => Box | null; bounds: Bounds; gap?: Gap; onOpen: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useAnchored(ref, p.store, p.target, p.bounds, p.gap ?? 8);
+  return (
+    <div ref={ref} className="oc-result oc-anchored is-running" role="status" aria-label={T.running} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="oc-result-head">
+        <span className="spinner" aria-hidden="true" />
+        <p className="oc-result-text">{T.running}</p>
+        <button className="link oc-result-open" onClick={p.onOpen}>
+          {T.open}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** A run's end, at what it was about: the reply (a few lines; the whole conversation is in the column), Undo, the conversation, × */
 export function ResultMarker(p: {
   store: ViewStore;

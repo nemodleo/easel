@@ -320,7 +320,7 @@ export function HistoryMenu(p: { steps: Step[]; me: string; now: number; anchor:
               ref={(el) => void (rows.current[i] = el)}
               role="menuitem"
               className={`menu-item oc-hrow ${s.now ? "now" : ""} ${s.undone ? "past" : ""} ${active === i ? "active" : ""}`}
-              aria-label={(s.now ? strings.activity.nowAria : s.undone ? strings.activity.undoneAria : strings.activity.goBackAria)(s.name, who, ago)}
+              aria-label={(s.now ? strings.activity.nowAria : s.undone ? strings.activity.undoneAria : strings.activity.goBackAria)(strings.activity.stepName(s.name), who, ago)}
               aria-current={s.now ? "step" : undefined}
               title={s.label}
               aria-disabled={p.busy || undefined}
@@ -333,7 +333,7 @@ export function HistoryMenu(p: { steps: Step[]; me: string; now: number; anchor:
                 <Icon name={whoIcon(s)} size={16} />
                 <span>{who}</span>
               </span>
-              <span className="oc-what">{s.name}</span>
+              <span className="oc-what">{strings.activity.stepName(s.name)}</span>
               {s.now ? <span className="oc-mark">{strings.activity.now}</span> : active === i ? <span className="oc-mark go">{strings.activity.goBack}</span> : <span />}
               <span className="oc-when">{ago}</span>
             </button>
