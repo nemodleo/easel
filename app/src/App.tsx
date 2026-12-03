@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { BoardTags, ChangeOutline, HistoryMenu, TagPopover, useActivity, type Step, type Tag } from "./activity";
-import { api, clientId, connectEvents, reportEditing, setAuthorName, type ServerEvent } from "./api";
+import { api, clientId, connectEvents, reportEditing, setAuthorName, type ServerEvent, type UpdateInfo } from "./api";
 import { Canvas, clamp, fitView, isTyping, MAX_ZOOM, MIN_ZOOM, type BoardAction, type ContextTarget, type Rect } from "./Canvas";
 import { AssetGrid, AssetPicker, uploadAssets, type Asset } from "./assets";
 import { ChatPanel, type Attach, type ChatEvent, type ChatHandle, type RunEnd } from "./chat";
@@ -42,6 +42,8 @@ import { bumpHint } from "./hints";
 import { keyLabel, SECTIONS, SHORTCUTS } from "./keys";
 
 const DRAFT_SAVE_DELAY = 400;
+/** sessionStorage: the version a one-click update is going to, so the reloaded page can say it once */
+const UPDATING = "design-canvas:updating";
 const mod = navigator.platform.includes("Mac") ? "⌘" : "Ctrl+";
 
 /** left: the left card at wide windows (localStorage and this tab); leftPane: at pane widths, this tab only (sessionStorage) */
@@ -309,34 +311,78 @@ export function App() {
   const searchRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const ask = useDialog();
-  // New-version notice: a toast at launch until Copy command or × is pressed, then not again until the next version
+  // New-version notice: a dot beside the project's name and a row on top of the project menu while a newer Easel exists (no toast at
+  // launch). Asked when the page loads, every three hours, and when the server says the update moved on. The row updates in one click
+  // where Easel can replace itself (npx's cache, a global install), else copies the command. Across the restart the page waits for the
+  // new server, reloads to the same link and says it once
+  const [upd, setUpd] = useState<UpdateInfo | null>(null);
+  const loadUpd = useCallback(() => api.update().then((u) => (setUpd(u), u), () => null), []);
   useEffect(() => {
-    let off = false;
-    const KEY = "design-canvas:update-seen";
-    api
-      .update()
-      .then(({ update: u }) => {
-        if (off || !u) return;
+    void loadUpd().then((u) => {
+      let was: { to: string } | null = null;
+      try {
+        was = JSON.parse(sessionStorage.getItem(UPDATING) ?? "null");
+        sessionStorage.removeItem(UPDATING);
+      } catch {}
+      if (was && u && u.current === was.to) toast({ tone: "ok", text: strings.update.done(was.to), ms: 6000 });
+    });
+    const t = window.setInterval(() => void loadUpd(), 3 * 60 * 60 * 1000);
+    return () => window.clearInterval(t);
+  }, [loadUpd, toast]);
+  const updWhy = (why?: string) => (why && strings.update.why[why]) || strings.update.why.failed;
+  const copyUpdate = (command: string) =>
+    void navigator.clipboard.writeText(command).then(
+      () => toast({ tone: "ok", text: strings.update.copied, code: command, ms: 8000 }),
+      () => toast({ text: strings.update.copied, code: command, ms: 12000 }),
+    );
+  /** The row's click: one-click where it can, else the command */
+  const runUpdate = async () => {
+    const u = upd?.update;
+    if (!u) return;
+    if (!u.self) return copyUpdate(u.command);
+    const { pid } = await api.health().catch(() => ({ pid: 0 }));
+    const r = await api.applyUpdate().catch(() => ({ status: 0, body: {} as { why?: string; command?: string } }));
+    if (r.status !== 202) {
+      void loadUpd();
+      return toast({ tone: "error", text: strings.update.failed(u.latest, updWhy(r.body.why)), action: { label: strings.update.copy, run: () => copyUpdate(r.body.command ?? u.command) }, ms: 12000, slot: "update" });
+    }
+    try {
+      sessionStorage.setItem(UPDATING, JSON.stringify({ to: u.latest }));
+    } catch {}
+    setUpd((x) => (x ? { ...x, state: { phase: "installing", to: u.latest } } : x));
+    toast({ dot: true, text: strings.update.updating(u.latest), ms: 600000, slot: "update" });
+    // Wait for the new server (another pid on the same port), then reload to the same link; a failure comes back as the state
+    for (let i = 0; i < 600; i++) {
+      await new Promise((res) => setTimeout(res, 1000));
+      const h = await api.health().catch(() => null);
+      if (h && pid && h.pid !== pid) return window.location.reload();
+      if (!h) continue;
+      const now = await loadUpd();
+      if (now?.state?.phase === "failed") {
         try {
-          if (localStorage.getItem(KEY) === u.latest) return;
+          sessionStorage.removeItem(UPDATING);
         } catch {}
-        const seen = () => {
-          try {
-            localStorage.setItem(KEY, u.latest);
-          } catch {}
-        };
-        toast({
-          dot: true,
-          text: strings.update.out(u.latest),
-          code: u.command,
-          ms: 12000,
-          action: { label: strings.update.copy, run: () => (seen(), void navigator.clipboard.writeText(u.command).then(() => toast({ tone: "ok", text: strings.update.copied }))) },
-          close: { label: strings.update.hide, run: seen },
-        });
-      })
-      .catch(() => {});
-    return () => void (off = true);
-  }, [toast]);
+        return toast({ tone: "error", text: strings.update.failed(u.latest, updWhy(now.state.why)), action: { label: strings.update.copy, run: () => copyUpdate(now.state?.command ?? u.command) }, ms: 15000, slot: "update" });
+      }
+    }
+  };
+  /** The project menu's top row (and the dot's), or nothing while up to date */
+  const updateRows = (info: UpdateInfo | null = upd): MenuItem[] => {
+    const u = info?.update;
+    if (!u) return [];
+    const st = info?.state;
+    const going = st && st.phase !== "failed";
+    const row: MenuItem = going
+      ? { label: strings.update.updating(u.latest), note: strings.update.versions(u.current, u.latest), dot: true, disabled: true, run: () => {} }
+      : st?.phase === "failed"
+        ? { label: strings.update.copyRow, note: updWhy(st.why), dot: true, run: () => copyUpdate(st.command ?? u.command) }
+        : !u.self
+          ? { label: strings.update.row(u.latest), note: `${strings.update.versions(u.current, u.latest)} · ${updWhy(u.why)}`, dot: true, tip: u.command, run: () => copyUpdate(u.command) }
+          : info?.busy
+            ? { label: strings.update.row(u.latest), note: strings.update.why.busy, dot: true, disabled: true, run: () => {} }
+            : { label: strings.update.row(u.latest), note: strings.update.versions(u.current, u.latest), dot: true, run: () => void runUpdate() };
+    return [row, "sep"];
+  };
   const getFrame = useCallback((f: string) => frames.current.get(f) ?? null, [frameTick]);
   const editRef = useRef<ReturnType<typeof useElementSelect> | null>(null);
   const boardRef = useRef<Board | null>(null);
@@ -741,6 +787,7 @@ export function App() {
           void load();
           act.reload();
         } else if (e.type === "comments-changed") void loadComments();
+        else if (e.type === "update-state") void loadUpd();
         else if (e.type === "history-changed") {
           void loadComments(); // a done request's Undo the change follows the history (undone, or gone)
           void loadHistory();
@@ -1557,7 +1604,7 @@ export function App() {
    *  the project menu in its place */
   const projectRow = (at: { clientX: number; clientY: number }): MenuItem[] =>
     rightStep === 6 && board
-      ? [{ label: board.title ?? "", shortcut: "›", aria: strings.toolbar.projectMenu(board.title ?? ""), tip: data?.dir ?? board.title, run: () => window.setTimeout(() => projectMenu(at), 0) }, "sep"]
+      ? [{ label: board.title ?? "", shortcut: "›", dot: !!upd?.update, aria: strings.toolbar.projectMenu(board.title ?? ""), tip: data?.dir ?? board.title, run: () => window.setTimeout(() => void projectMenu(at), 0) }, "sep"]
       : [];
   /** A menu's title, or, with the project's row on top, a heading after that row (the title would read as the project's) */
   const titled = (title: string, at: { clientX: number; clientY: number }) =>
@@ -2079,7 +2126,9 @@ export function App() {
     });
   /** The project's title menu in the app bar: what the old View menu and the left card's project button held (find, share, snapshot,
    * appearance, theme, language, where AI requests go) and the shortcut list. The folder it serves is its title */
-  const projectMenu = (at: { clientX: number; clientY: number }) => {
+  const projectMenu = async (at: { clientX: number; clientY: number }) => {
+    // The new-version row says whether an AI run is going now: asked first (a local GET, no registry unless the answer is an hour old)
+    const u = upd?.update ? await Promise.race([loadUpd(), new Promise((r) => setTimeout(r, 400))]).then((x) => (x as UpdateInfo | null) ?? upd) : upd;
     const themeNames = tokens ? Object.keys(tokens.themes) : [];
     void loadOthers(); // for the next opening: the list shown is the one fetched last (on load, on focus, on the last opening)
     // A name that is not unique (another project's, or this one's) gets its folder's name after it
@@ -2091,6 +2140,7 @@ export function App() {
       title: data?.dir ?? board?.title,
       className: "project-menu oc-menu",
       items: [
+        ...updateRows(u),
         { label: strings.boardList.search, shortcut: `${mod}K`, run: () => { setLeftTab("boards"); setLeftOpen(true); setTimeout(() => searchRef.current?.focus(), 0); } },
         { label: strings.toolbar.shareMenu, run: () => document.querySelector<HTMLButtonElement>(".oc-rhead .share-btn")?.click() },
         { label: strings.toolbar.snapshot, run: () => void snapshotMenu(at) },
@@ -2864,11 +2914,12 @@ export function App() {
           aria-expanded={!!menu?.className?.startsWith("project")}
           onClick={(e) => {
             const r = e.currentTarget.closest(".oc-head")!.getBoundingClientRect();
-            projectMenu({ clientX: r.left, clientY: r.bottom + 8 });
+            void projectMenu({ clientX: r.left, clientY: r.bottom + 8 });
           }}
         >
           <span className="app-title">{board.title}</span>
           <Icon name="chevronDown" size={16} />
+          {upd?.update && <span className="oc-news" role="img" aria-label={strings.update.dotTitle(upd.update.latest)} title={strings.update.dotTitle(upd.update.latest)} />}
         </button>
         )}
         {rightStep !== 6 && <span className="oc-crumb" aria-hidden="true"><Icon name="chevronRight" size={14} /></span>}
@@ -2885,6 +2936,7 @@ export function App() {
           >
             <span className="oc-page-name">{board.boards[focusFile].title ?? focusFile}</span>
             <Icon name="chevronDown" size={16} />
+          {rightStep === 6 && upd?.update && <span className="oc-news" role="img" aria-label={strings.update.dotTitle(upd.update.latest)} title={strings.update.dotTitle(upd.update.latest)} />}
           </button>
         ) : (
         <button
@@ -2900,6 +2952,7 @@ export function App() {
           {pages.length > 1 && <span className="oc-pcount" aria-label={strings.toolbar.pageCount(pages.length)}>{pages.length}</span>}
           <span className="oc-page-name">{pages.find((p) => p.id === currentPage)?.name ?? strings.boardList.mainPage}</span>
           <Icon name="chevronDown" size={16} />
+          {rightStep === 6 && upd?.update && <span className="oc-news" role="img" aria-label={strings.update.dotTitle(upd.update.latest)} title={strings.update.dotTitle(upd.update.latest)} />}
         </button>
         )}
       </div>
