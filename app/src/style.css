@@ -1573,8 +1573,8 @@ button.danger { color: var(--warn); }
 
 /* The bubble and its ⌄: comment mode, and the list of all comments in the column (2026-12-02) */
 .oc-cmts-pair { flex: none; display: inline-flex; align-items: center; }
-.oc.oc-cd .oc-rhead .oc-cmts-pair .oc-cmts { border-radius: 8px 0 0 8px; padding-right: 4px; }
-.oc.oc-cd .oc-rhead .oc-cmts-pair .oc-cmts-all { width: 20px; padding: 0; border-radius: 0 8px 8px 0; color: var(--muted); }
+.oc.oc-cd .oc-rhead .oc-cmts-pair .oc-cmts { border-radius: 8px 0 0 8px; padding-right: 2px; }
+.oc.oc-cd .oc-rhead .oc-cmts-pair .oc-cmts-all { width: 16px; padding: 0; border-radius: 0 8px 8px 0; color: var(--muted); }
 .oc.oc-cd .oc-rhead .oc-cmts-pair .oc-cmts-all.on { color: var(--text); }
 /* Bold, italic, underline on the toolbar: icons, 28 square, pressed when on */
 .oc .etb button.is-icon { width: 28px; padding: 0; justify-content: center; }
