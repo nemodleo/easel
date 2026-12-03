@@ -82,7 +82,10 @@ test("the controls that are pressed most stay put: the view toggle and the panel
     assert.deepEqual(await rect(page, ".oc-head .oc-project"), proj);
     assert.equal((await rect(page, ".oc-head .oc-page"))[0], pageAt[0], `${name}: the page starts where it did`);
   }
-  // The prototype view: the view toggle stays, the panel button leaves without a gap
+  // The prototype view (from the page with boards; an empty page has nothing to play): the view toggle stays, the panel button leaves without a gap
+  await page.locator(".oc-head .oc-page").click();
+  await page.locator(".pages-menu").getByRole("menuitemcheckbox").first().click();
+  await wait(300);
   await page.getByRole("radio", { name: "Prototype" }).click();
   await page.locator(".oc-full.is-proto").waitFor();
   assert.deepEqual(await rect(page, ".oc-views"), toggle);

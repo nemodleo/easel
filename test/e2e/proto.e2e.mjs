@@ -133,15 +133,15 @@ test("the prototype view's own controls: Share opens over it, the board refits b
   assert.equal(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".share-pop"), [r.x + 20, r.y + 20]), true, "on top");
   await page.keyboard.press("Escape");
   await pop.waitFor({ state: "detached" });
-  // comment mode: the column opens and the board refits in the width left of it
-  await page.keyboard.press("Alt+KeyC");
+  // all comments: the column opens and the board refits in the width left of it
+  await page.getByRole("button", { name: "All comments" }).click();
   await page.locator(".oc-right.is-col").waitFor();
   await wait(400);
   const area = await view.boundingBox();
   assert.ok(area.x + area.width <= 835 - 335 + 0.5, `the view ends at the column (${area.x + area.width})`);
   const board = await view.locator("iframe").boundingBox();
   assert.ok(board.x + board.width <= 835 - 335 + 0.5, `the board fits left of it (${board.x + board.width})`);
-  await page.keyboard.press("Alt+KeyC");
+  await page.getByRole("button", { name: "All comments" }).click();
   await page.locator(".oc-right.is-rest").waitFor();
   // → and Esc from inside the board's page
   const name = () => page.locator(".oc-proto-board .oc-page-name").textContent().then((s) => s.trim());

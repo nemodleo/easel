@@ -56,9 +56,12 @@ test("pane width: the dock, the app bar and the two cards stay put through AI, P
     await page.locator(".oc-ptoggle").click();
     await check("panel toggle off");
     await page.locator(".oc-cmts").click();
+    await check("comment mode on");
+    await page.locator(".oc-cmts").click();
+    await page.locator(".oc-cmts-all").click();
     await page.locator(".inspector.is-comments").waitFor();
     await check("comments list");
-    await page.locator(".oc-cmts").click();
+    await page.locator(".oc-cmts-all").click();
     await page.locator(".oc-right.is-rest").waitFor();
     await openBoard(page, url, F);
     const at = await pointOf(page, F, "h1");
@@ -69,7 +72,7 @@ test("pane width: the dock, the app bar and the two cards stay put through AI, P
     await page.locator(".pp-name").waitFor();
     await check("Properties by the toggle");
     // the comments are their own view in the column (the app bar's Comments)
-    await page.locator(".oc-cmts").click();
+    await page.locator(".oc-cmts-all").click();
     await check("the comments view");
     const text = page.locator(".c-open", { hasText: "A thread" });
     await text.scrollIntoViewIfNeeded();

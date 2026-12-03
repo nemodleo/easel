@@ -103,15 +103,17 @@ test("a click on a pin opens its thread: beside the pin with the column closed, 
   await page.locator(".cmt-thread", { hasText: "On the board" }).waitFor();
   await page.keyboard.press("Escape");
   await page.locator(".cmt-thread").waitFor({ state: "detached" });
-  // with the column open (comment mode) the thread shows in the column, highlighted
-  await page.keyboard.press("Alt+KeyC");
+  // with the column open (all comments) the thread shows in the column, highlighted
+  await page.getByRole("button", { name: "All comments" }).click();
+  await page.locator(".oc-right.is-col").waitFor();
   await board.locator(".pin-layer .pin.req-pin").click();
   const on = page.locator(".oc-right .oc-cmt-item.on");
   await on.waitFor();
   assert.match(await on.innerText(), /Top right/);
   assert.equal(await on.getAttribute("aria-current"), "true");
   assert.equal(await page.locator(".cmt-thread").count(), 0, "never both");
-  await page.keyboard.press("Alt+KeyC");
+  await page.getByRole("button", { name: "All comments" }).click();
+  await page.locator(".oc-right.is-rest").waitFor();
 });
 
 test("pins answer the keyboard: named for what they are, Enter opens", async () => {

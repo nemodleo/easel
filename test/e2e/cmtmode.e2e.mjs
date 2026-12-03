@@ -26,8 +26,11 @@ test("⌥C: the page's comments with their filters; a press on an element drops 
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await page.keyboard.press("Alt+KeyC");
-  await page.locator(".oc-col-title", { hasText: "Comments" }).waitFor();
   assert.equal(await page.locator(".oc-cmts").getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator(".oc-right.is-rest").count(), 1, "comment mode leaves the column closed");
+  // the list opens from the bubble's own ⌄
+  await page.getByRole("button", { name: "All comments" }).click();
+  await page.locator(".oc-col-title", { hasText: "Comments" }).waitFor();
   const filters = page.locator(".cmt-filters");
   assert.deepEqual(await filters.getByRole("button").allTextContents(), ["This page", "All pages", "Resolved"]);
   assert.equal(await page.locator(".oc-cmt-item", { hasText: "Old and done" }).count(), 0, "resolved ones hidden");
@@ -44,8 +47,10 @@ test("⌥C: the page's comments with their filters; a press on an element drops 
   await comp.getByRole("button", { name: "Comment" }).click();
   await comp.waitFor({ state: "detached" });
   assert.ok(await until(async () => (await comments()).some((c) => c.text === "Bigger heading" && c.path === "0/1/0")), `saved on the h1: ${JSON.stringify((await comments()).map((c) => [c.text, c.path]))}`);
-  // ⌥C again: the mode and the column go
+  // ⌥C again ends the mode; ⌄ again closes the list
   await page.keyboard.press("Alt+KeyC");
+  assert.equal(await page.locator(".oc-cmts").getAttribute("aria-pressed"), "false");
+  await page.getByRole("button", { name: "All comments" }).click();
   await page.locator(".oc-right.is-rest").waitFor();
   assert.deepEqual(env.errors, []);
 });
@@ -67,8 +72,8 @@ test("a pin with the column closed opens its thread beside it; with the column o
   assert.ok(await until(async () => (await comments()).some((c) => c.text === "Bigger heading, 40px")));
   await page.keyboard.press("Escape");
   await pop.waitFor({ state: "detached" });
-  // the column open (comment mode): the thread shows there, not beside the pin
-  await page.keyboard.press("Alt+KeyC");
+  // the column open (all comments): the thread shows there, not beside the pin
+  await page.getByRole("button", { name: "All comments" }).click();
   await page.locator(".oc-col-title", { hasText: "Comments" }).waitFor();
   await pin.click();
   await page.locator(".oc-right .oc-cmt-item", { hasText: "Bigger heading, 40px" }).waitFor();

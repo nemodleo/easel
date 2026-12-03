@@ -76,7 +76,7 @@ test("your own edits do not tag; selecting a changed board marks its tag seen (f
   const { page } = env;
   await page.locator('.board[data-file="scr-15.html"] .board-title').click();
   await page.keyboard.press("Shift+ArrowRight"); // a move made in this browser
-  assert.ok(await until(async () => (await env.api("GET", "/api/history")).body.undo.at(-1) === "Move board"));
+  assert.ok(await until(async () => (await env.api("GET", "/api/history")).body.undo.at(-1) === "Move board SCR-15 채팅 목록"));
   await wait(400);
   assert.deepEqual(await tags(page, "scr-15.html").allTextContents(), ["Outside Easel · now · 1 change"], "no tag for your own move");
   assert.match(await tags(page, "scr-15.html").getAttribute("class"), /\bseen\b/);
@@ -86,7 +86,7 @@ test("your own edits do not tag; selecting a changed board marks its tag seen (f
   await wait(300);
   assert.match(await tags(page, "scr-15.html").getAttribute("class"), /\bseen\b/);
   await page.keyboard.press("Meta+z"); // take the move back so the next test starts from the agents' steps
-  assert.ok(await until(async () => (await env.api("GET", "/api/history")).body.undo.at(-1) !== "Move board"));
+  assert.ok(await until(async () => (await env.api("GET", "/api/history")).body.undo.at(-1) !== "Move board SCR-15 채팅 목록"));
   assert.deepEqual(env.errors, []);
 });
 

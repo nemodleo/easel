@@ -72,9 +72,9 @@ async function typeText(page, file, selector, text) {
 async function fill(page, hex) {
   const bar = page.getByRole("toolbar", { name: "Element" });
   await bar.waitFor();
-  const pop = page.getByRole("dialog", { name: "Fill" });
+  const pop = page.getByRole("dialog", { name: /^(Fill|Text colour)$/ });
   if (!(await pop.count())) {
-    await bar.getByRole("button", { name: "Fill" }).click();
+    await bar.getByRole("button", { name: /^(Fill|Text colour)$/ }).click();
     await pop.getByText("Custom…").waitFor();
   }
   await pop.getByRole("textbox", { name: "Hex colour" }).fill(hex);
