@@ -129,6 +129,8 @@ export function boardEntries(beforeText, afterText) {
 
 /* ---------- Step names ---------- */
 const EDIT_OPS = { setText: "Change text on", setStyle: "Change style on", setStyleText: "Change style on", setAttr: "Change attribute on", delete: "Delete element on", duplicate: "Duplicate element on", move: "Move element on", insert: "Add element on", setTweaks: "Change tweaks on", batch: "Edit", wrap: "Group elements on" };
+/** What a style property is called in a step name (the app's own words; the client says them in the person's language) */
+const STYLE_NOUNS = { color: "colour", "background-color": "fill", background: "fill", "font-size": "text size", "font-weight": "weight", "font-style": "italic", "text-decoration-line": "underline", "text-align": "alignment", "border-radius": "radius", padding: "padding", gap: "gap", opacity: "opacity", "letter-spacing": "letter spacing", width: "size", height: "size", left: "position", top: "position", "box-shadow": "shadow", border: "border" };
 /** App labels for board.json steps that are about some boards: named after them */
 const BOARD_LABELS = new Set(["Move board", "Resize board", "Board options", "Bring to front", "Send to back", "Move to page", "Set launch screen"]);
 /** What the text of an element is called in a step name */
@@ -159,7 +161,10 @@ export function stepName(step, env, describe = describeChange) {
   let m = /^(.+\.html) (\w+)$/.exec(label);
   if (m && EDIT_OPS[m[2]]) {
     const t = html.length === 1 ? textOf1(html[0]) : null;
-    return t ? `Change ${copyNoun(t.tag)} on ${title(m[1])}` : `${EDIT_OPS[m[2]]} ${title(m[1])}`;
+    if (t) return `Change ${copyNoun(t.tag)} on ${title(m[1])}`;
+    // A style step that changed one known property is named after it ("Change colour on Ticket")
+    if (/^(setStyle|batch)$/.test(m[2]) && step.prop && STYLE_NOUNS[step.prop]) return `Change ${STYLE_NOUNS[step.prop]} on ${title(m[1])}`;
+    return `${EDIT_OPS[m[2]]} ${title(m[1])}`;
   }
   if ((m = /^Create board (.+)$/.exec(label))) return `Add board ${title(m[1])}`;
   // One writer per board, and picking a version (server/forks.mjs)
@@ -283,6 +288,16 @@ function stepInfo(ctx, step, env) {
     at: step.lastAt ?? step.at,
     boards: c.boards.map(({ path: p, after, ...b }) => ({ ...b, fresh: !!p && ctx.history.current(p) === after })),
   };
+}
+
+/** The history's state with each step's human name in place of its internal label (undo / redo tooltips, the toast after ⌘Z) */
+export async function namedState(ctx) {
+  const env = await envOf(ctx);
+  const { undo, redo } = ctx.history.entries();
+  return { ...ctx.history.state(), undo: undo.slice(-20).map((s) => stepName(s, env)), redo: redo.slice(-20).map((s) => stepName(s, env)) };
+}
+export async function stepNameOf(ctx, step) {
+  return step ? stepName(step, await envOf(ctx)) : null;
 }
 
 /** What step names need: where the screens and board.json are, and the board titles now */

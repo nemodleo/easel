@@ -3,10 +3,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { namedState, stepNameOf } from "./activity.mjs";
 import { formatBoard } from "./boardFormat.mjs";
 import { writeAtomic } from "./fsutil.mjs";
 import { readBody, safeJoin, sendJson } from "./index.mjs";
-import { freeSpot, GAP_X, placeNew } from "./place.mjs";
+import { besideOf, besideSpot, nearSpot, placeNew } from "./place.mjs";
 import { SYSTEM_FONT } from "./tokens.mjs";
 
 const read = (p) => fs.readFile(p, "utf8").catch(() => null);
@@ -276,10 +277,14 @@ export function boardRoutes() {
         const title = b.title || (tpl === "blank" ? wanted.replace(/\.html$/, "") : TEMPLATES[tpl].label);
         const board0 = await ctx.store.readBoard();
         const html = b.html ?? newBoardHtml({ title, w, h, template: tpl, brand: board0.title });
-        // No position given (an agent's create_board): the first free spot, never on top of a board or a note
-        const at = Number.isFinite(b.x) && Number.isFinite(b.y) ? { x: b.x, y: b.y } : placeNew(board0, { w, h }, b.page);
+        // Where it goes, never on top of a board or a note unless it was drawn there: beside a board (New board with one picked), near
+        // a point (New board: the view's centre), exactly where drawn (the board tool), or, with no position (an agent's create_board),
+        // the first free spot after the last auto-placed screen
+        const xy = Number.isFinite(b.x) && Number.isFinite(b.y);
+        const src = b.beside ? board0.boards[b.beside] : null;
+        const at = src ? besideOf(board0, src, { w, h }) : xy && b.near ? nearSpot(board0, { x: Math.round(b.x), y: Math.round(b.y), w, h }, b.page) : xy ? { x: b.x, y: b.y } : placeNew(board0, { w, h }, b.page);
         const [file] = await createBoards(ctx, [{ file: wanted, html, x: at.x, y: at.y, w, h, title, page: b.page }], `Create board ${wanted}`);
-        sendJson(res, 200, { file });
+        sendJson(res, 200, { file, x: at.x, y: at.y, w, h });
       },
     ],
     ["GET", "/api/boards/templates", async (req, res) => sendJson(res, 200, { templates: Object.entries(TEMPLATES).map(([id, t]) => ({ id, ...t })) })],
@@ -320,7 +325,8 @@ export function boardRoutes() {
         const board0 = await ctx.store.readBoard();
         // The copy is an ordinary board: it is not a variant or fork of anything
         const { origin, autoPlaced, ...it } = board0.boards[b.file] ?? { x: 0, y: 0, w: 390, h: 844 };
-        const at = freeSpot(board0, { x: it.x + it.w + GAP_X, y: it.y, w: it.w, h: it.h }, { page: it.page });
+        // Beside its original: right of it when that is free, else the nearer of further right and below
+        const at = besideSpot(board0, it);
         await commitBoard(
           ctx,
           `Duplicate board ${b.file}`,
@@ -399,7 +405,8 @@ export function boardRoutes() {
       async (req, res, url, ctx) => {
         const step = await ctx.history.undo();
         ctx.broadcast({ type: "history-changed" });
-        sendJson(res, 200, { ok: true, label: step?.label ?? null, ...ctx.history.state() });
+        // label: the step's human name ("Change colour on Ticket"), never its file and internal operation
+        sendJson(res, 200, { ok: true, label: await stepNameOf(ctx, step), ...(await namedState(ctx)) });
       },
     ],
     [
@@ -408,10 +415,10 @@ export function boardRoutes() {
       async (req, res, url, ctx) => {
         const step = await ctx.history.redo();
         ctx.broadcast({ type: "history-changed" });
-        sendJson(res, 200, { ok: true, label: step?.label ?? null, ...ctx.history.state() });
+        sendJson(res, 200, { ok: true, label: await stepNameOf(ctx, step), ...(await namedState(ctx)) });
       },
     ],
-    ["GET", "/api/history", async (req, res, url, ctx) => sendJson(res, 200, ctx.history.state())],
+    ["GET", "/api/history", async (req, res, url, ctx) => sendJson(res, 200, await namedState(ctx))],
     // Notes (titles, sticky notes): shared by MCP and the app. All recorded in the undo history
     [
       "POST",
