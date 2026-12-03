@@ -18,6 +18,7 @@ import { createOccupancy } from "./occupancy.mjs";
 import { createStamps } from "./stamps.mjs";
 import { isAlive, readEntries, real, writeEntry } from "./registry.mjs";
 import { install } from "./selfupdate.mjs";
+import { readFileSync } from "node:fs";
 import { createUpdater } from "./update.mjs";
 
 export const MIME = {
@@ -202,6 +203,9 @@ function noteWriters(occupancy, screensDir, step, changes) {
  * autoPort: when the port is busy, try the next ones instead of failing (for a port the user did not choose).
  * updateCheck: ask the npm registry once a day whether a newer Easel exists (the CLI only; see update.mjs).
  */
+/** The version of the code this process runs, read when it loaded: after a failed hand-over the files on disk may be newer */
+const RUNNING_VERSION = JSON.parse(readFileSync(path.join(TOOL_ROOT, "package.json"), "utf8")).version;
+
 export async function createServer({ dir, port, dev = true, extraRoutes = [], autoPort = false, register = false, updateCheck = false }) {
   if (!existsSync(dir)) throw new Error(`Design folder not found: ${dir}`);
   let history;
@@ -231,7 +235,7 @@ export async function createServer({ dir, port, dev = true, extraRoutes = [], au
   // New-version notice (update.mjs): asked now, when a page loads (an answer older than an hour is asked again) and every few hours;
   // the terminal says it once per new version. ctx.updateState: the one-click update's phase (installing, restarting, failed), kept
   // across a failed hand-over by bin/server.mjs; ctx.busy and ctx.handover are set by routes.mjs and bin/server.mjs
-  const current = JSON.parse(await fs.readFile(path.join(TOOL_ROOT, "package.json"), "utf8")).version;
+  const current = RUNNING_VERSION;
   const updater = updateCheck
     ? createUpdater({ current, onNews: (u) => console.log(`Easel ${u.latest} is out (you have ${u.current}). ${u.self ? "Update from the project menu, or run" : "Update:"} ${u.command}${u.self ? "" : ", then restart"}.`) })
     : null;
