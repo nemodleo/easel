@@ -52,7 +52,7 @@ test("findCanvas: the canvas serving this folder, or one whose project contains 
     const elsewhere = await fs.mkdtemp(path.join(os.tmpdir(), "dc-c-"));
     assert.equal(await findCanvas({ dir: path.join(elsewhere, "docs/design"), cwd: elsewhere, home }), null, "the only canvas running is not this project's");
     await fs.rm(elsewhere, { recursive: true, force: true });
-    assert.match(describe(null, "/x/docs/design"), /No Easel canvas is running for \/x\/docs\/design\. Start one with: npx easel-canvas up/);
+    assert.match(describe(null, "/x/docs/design"), /No Easel canvas is running for \/x\/docs\/design\. Start one with: npx easel-canvas@latest up/);
   } finally {
     sA.close();
     sB.close();

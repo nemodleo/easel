@@ -19,6 +19,8 @@ export type Toast = {
   close?: { label: string; run?: () => void };
   /** How long it stays, in ms (default 3.2s, errors 6s) */
   ms?: number;
+  /** A toast with the same slot replaces the one before (the update's progress, then its outcome) */
+  slot?: string;
 };
 type ToastApi = (t: Omit<Toast, "id">) => void;
 const ToastCtx = createContext<ToastApi>(() => {});
@@ -28,7 +30,7 @@ export function ToastHost({ children }: { children: ReactNode }) {
   const [list, setList] = useState<Toast[]>([]);
   const push = useCallback<ToastApi>((t) => {
     const id = Date.now() + Math.random();
-    setList((l) => [...l.slice(-3), { ...t, id }]);
+    setList((l) => [...l.filter((x) => !t.slot || x.slot !== t.slot).slice(-3), { ...t, id }]);
     setTimeout(() => setList((l) => l.filter((x) => x.id !== id)), t.ms ?? (t.tone === "error" ? 6000 : 3200));
   }, []);
   return (
@@ -102,6 +104,10 @@ export type MenuItem =
       check?: boolean;
       /** Full text when the label may be cut short (a page name) */
       tip?: string;
+      /** An ink dot before the label: news (a new version) */
+      dot?: boolean;
+      /** A quiet second line under the label (the versions, or why the row cannot be used now) */
+      note?: string;
       run: () => void;
       /** A heading between groups of rows (the play menu's Prototypes / Static boards): not a row, never focused */
       heading?: boolean;
@@ -236,7 +242,14 @@ export function ContextMenu({ menu, onClose, head }: { menu: MenuState; onClose:
             }}
           >
             {menu.icons && <span className="menu-icon">{it.icon && <Icon name={it.icon} />}</span>}
-            <span className="menu-label">{it.label}</span>
+            {it.note ? (
+              <span className="menu-label menu-two">
+                <span>{it.dot && <span className="menu-dot" aria-hidden="true" />}{it.label}</span>
+                <span className="menu-note">{it.note}</span>
+              </span>
+            ) : (
+              <span className="menu-label">{it.dot && <span className="menu-dot" aria-hidden="true" />}{it.label}</span>
+            )}
             {it.check !== undefined && <span className={`menu-check ${it.check ? "on" : ""}`} aria-hidden="true"><Icon name="check" size={14} /></span>}
             {it.shortcut && <kbd>{it.shortcut}</kbd>}
           </button>
@@ -263,7 +276,7 @@ function MenuButton({ it, icons, active, onHover, onClose }: { it: Exclude<MenuI
       }}
     >
       {icons && <span className="menu-icon">{it.icon && <Icon name={it.icon} />}</span>}
-      <span className="menu-label">{it.label}</span>
+      <span className="menu-label">{it.dot && <span className="menu-dot" aria-hidden="true" />}{it.label}</span>
       {it.check !== undefined && <span className={`menu-check ${it.check ? "on" : ""}`} aria-hidden="true"><Icon name="check" size={14} /></span>}
     </button>
   );

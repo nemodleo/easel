@@ -152,7 +152,7 @@ test("no canvas: the error says how to start one in the project", { skip }, asyn
   try {
     const r = await c.callTool({ name: "list_boards", arguments: {} });
     assert.equal(r.isError, true);
-    assert.match(r.content[0].text, /Start it in the project with `npx easel-canvas` \(add --dir <design folder>/);
+    assert.match(r.content[0].text, /Start it in the project with `npx easel-canvas@latest` \(add --dir <design folder>/);
     assert.doesNotMatch(r.content[0].text, /npm run design/);
   } finally {
     await c.close();

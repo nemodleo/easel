@@ -1313,7 +1313,28 @@ const en = {
     out: (version: string) => `Easel ${version} is out`,
     copy: "Copy command",
     copied: "Copied. Run it, then restart Easel",
-    hide: "Hide until the next version",
+    /** The project menu's top row while a newer version exists */
+    row: (version: string) => `Update to ${version}`,
+    versions: (current: string, latest: string) => `${current} → ${latest}`,
+    /** The row when Easel cannot replace itself here: it copies the command */
+    copyRow: "Copy the update command",
+    retry: "Try updating again",
+    updating: (version: string) => `Updating to ${version}…`,
+    done: (version: string) => `Updated to ${version}`,
+    failed: (version: string, why: string) => `Could not update to ${version}. ${why}`,
+    /** The project's name with a new version out (the dot beside it) */
+    dotTitle: (version: string) => `Easel ${version} is out`,
+    why: {
+      busy: "Waits for the AI run to finish",
+      permission: "No permission to install there without admin rights",
+      network: "Could not reach the npm registry",
+      nonpm: "npm was not found",
+      failed: "The install did not finish",
+      restart: "The new version did not start; this one keeps running",
+      project: "Installed in this project: update it with npm",
+      source: "Running from source: update it with git",
+      other: "Run the command, then restart Easel",
+    } as Record<string, string>,
   },
 } as const;
 
@@ -2620,7 +2641,25 @@ const ko: Strings = {
     out: (version: string) => `Easel ${j(version, "이/가")} 나왔어요`,
     copy: "명령 복사",
     copied: "복사했어요. 실행한 뒤 Easel을 다시 시작해요",
-    hide: "다음 버전까지 숨기기",
+    row: (version: string) => `${j(version, "으로/로")} 업데이트`,
+    versions: (current: string, latest: string) => `${current} → ${latest}`,
+    copyRow: "업데이트 명령 복사",
+    retry: "다시 업데이트해 보기",
+    updating: (version: string) => `${j(version, "으로/로")} 업데이트 중…`,
+    done: (version: string) => `${j(version, "으로/로")} 업데이트했어요`,
+    failed: (version: string, why: string) => `${j(version, "으로/로")} 업데이트하지 못했어요. ${why}`,
+    dotTitle: (version: string) => `Easel ${j(version, "이/가")} 나왔어요`,
+    why: {
+      busy: "AI 작업이 끝나면 할 수 있어요",
+      permission: "관리자 권한 없이는 그곳에 설치할 수 없어요",
+      network: "npm 레지스트리에 닿지 않았어요",
+      nonpm: "npm을 찾지 못했어요",
+      failed: "설치가 끝나지 않았어요",
+      restart: "새 버전이 시작되지 않아 지금 버전을 그대로 써요",
+      project: "이 프로젝트에 설치돼 있어요. npm으로 올려 주세요",
+      source: "소스에서 실행 중이에요. git으로 올려 주세요",
+      other: "명령을 실행한 뒤 Easel을 다시 시작해요",
+    },
   },
 };
 

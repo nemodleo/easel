@@ -68,7 +68,7 @@ async function call(method, path, body) {
       res = await send();
     } catch (e2) {
       if (e2.message?.startsWith("Several Easel canvases")) throw e2;
-      throw new Error(`Easel is not running for this project (tried http://localhost:${port}). Start it in the project with \`npx easel-canvas\` (add --dir <design folder> when the screens are not in ./docs/design or the current folder), then try again.`);
+      throw new Error(`Easel is not running for this project (tried http://localhost:${port}). Start it in the project with \`npx easel-canvas@latest\` (add --dir <design folder> when the screens are not in ./docs/design or the current folder), then try again.`);
     }
   }
   const text = await res.text();
