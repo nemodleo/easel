@@ -23,7 +23,8 @@ const freePort = () =>
     });
   });
 
-export async function startEnv() {
+/** root: start the server from another copy of Easel (the update tests run one laid out like npx's cache); env: added to the server's */
+export async function startEnv({ root = TOOL, env: extra = {} } = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "dc-e2e-"));
   await fs.cp(REPO_DESIGN, dir, { recursive: true, filter: (src) => !src.endsWith("feedback.md") });
   const port = await freePort();
@@ -32,7 +33,7 @@ export async function startEnv() {
   let proc;
   const url = `http://localhost:${port}`;
   const boot = async () => {
-    proc = spawn(process.execPath, [path.join(TOOL, "bin/server.mjs"), "--dir", dir, "--port", String(port)], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, EASEL_HOME: path.join(dir, ".easel-home") } });
+    proc = spawn(process.execPath, [path.join(root, "bin/server.mjs"), "--dir", dir, "--port", String(port)], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, EASEL_HOME: path.join(dir, ".easel-home"), ...extra } });
     proc.stdout.on("data", (d) => (log += d));
     proc.stderr.on("data", (d) => (log += d));
     for (let i = 0; i < 600; i++) {
@@ -56,6 +57,8 @@ export async function startEnv() {
   return {
     dir,
     url,
+    port,
+    pid: () => proc.pid,
     page,
     errors,
     log: () => log,
