@@ -140,17 +140,49 @@ Try one of:
 
 const { createServer } = await import("../server/index.mjs");
 const { attach, closeBrowser, extraRoutes } = await import("../server/routes.mjs");
+const { waitForNew } = await import("../server/selfupdate.mjs");
 let app;
+let child = null; // after a hand-over: the new server, which this process only waits on
+const start = async (port, autoPort) => {
+  const a = await createServer({ dir, port, dev: !args.prod, extraRoutes, autoPort, register: true, updateCheck: true });
+  await attach(a);
+  a.ctx.handover = handover;
+  return a;
+};
+/**
+ * One-click update (server/selfupdate.mjs installed the new files at root): this server lets go of its port, the new one starts on the
+ * same port and folder, and this process stays as its parent (Ctrl+C and the terminal still reach it). If the new one has not answered
+ * in 30 s it is stopped and this one listens again, so there is always a canvas. Resolves to whether the new one took over.
+ */
+async function handover(root) {
+  const port = app.port;
+  await app.close();
+  const next = spawn(process.execPath, [path.join(root, "bin", "server.mjs"), "--dir", dir, "--port", String(port), "--no-open", ...(args.prod ? ["--prod"] : [])], { stdio: "inherit", env: process.env, windowsHide: true });
+  let dead = false;
+  next.on("exit", () => (dead = true));
+  next.on("error", () => (dead = true));
+  if (await waitForNew({ port, pid: process.pid, alive: () => !dead })) {
+    child = next;
+    next.on("exit", (code, sig) => process.exit(code ?? (sig ? 1 : 0)));
+    return true;
+  }
+  try {
+    next.kill("SIGTERM");
+  } catch {}
+  await new Promise((r) => (dead ? r() : next.once("exit", r), setTimeout(r, 3000)));
+  app = await start(port, false);
+  app.ctx.updateState = { phase: "failed", why: "restart" };
+  console.error(`The new Easel did not start on port ${port}; this one keeps running.`);
+  return false;
+}
 try {
-  app = await createServer({ dir, port: args.port, dev: !args.prod, extraRoutes, autoPort: !args.portGiven, register: true, updateCheck: true });
+  app = await start(args.port, !args.portGiven);
 } catch (e) {
   if (e.code !== "EADDRINUSE") throw e;
   console.error(e.message);
   process.exit(1);
 }
-await attach(app);
 console.log(`Easel: ${app.url}  (design folder ${dir})${app.port !== args.port ? `  port ${args.port} was busy` : ""}`);
-app.update.then((u) => u && console.log(`Easel ${u.latest} is out (you have ${u.current}). Update: ${u.command}, then restart.`));
 
 if (open && !args.noOpen) {
   const [cmd, cmdArgs] = process.platform === "darwin" ? ["open", [app.url]] : process.platform === "win32" ? ["cmd", ["/c", "start", "", app.url]] : ["xdg-open", [app.url]];
@@ -160,6 +192,7 @@ if (open && !args.noOpen) {
 process.on("exit", () => app.unregister());
 for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"])
   process.on(sig, async () => {
+    if (child) return void child.kill(sig); // the new server ends, then this process with it
     app.unregister();
     await closeBrowser();
     process.exit(0);

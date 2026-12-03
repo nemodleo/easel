@@ -17,7 +17,8 @@ import { contentHash } from "./livePatch.mjs";
 import { createOccupancy } from "./occupancy.mjs";
 import { createStamps } from "./stamps.mjs";
 import { isAlive, readEntries, real, writeEntry } from "./registry.mjs";
-import { checkUpdate } from "./update.mjs";
+import { install } from "./selfupdate.mjs";
+import { createUpdater } from "./update.mjs";
 
 export const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -227,10 +228,44 @@ export async function createServer({ dir, port, dev = true, extraRoutes = [], au
   const LOCKED = /^\/api\/(board|boards\/|history\/|edit|undo|redo|place|notes|pages|comments|chat\/(revert|undo-run|redo-run))/;
   // Screens folder as the agent sees it: relative to the project root
   const screensRel = toPosix(path.relative(rootOf(dir), store.screensDir)) || "screens";
-  // Started now, answered by /api/update: never in the way of start-up, resolves to null when there is nothing to say
-  const update = updateCheck ? checkUpdate({ current: JSON.parse(await fs.readFile(path.join(TOOL_ROOT, "package.json"), "utf8")).version }) : Promise.resolve(null);
+  // New-version notice (update.mjs): asked now, when a page loads (an answer older than an hour is asked again) and every few hours;
+  // the terminal says it once per new version. ctx.updateState: the one-click update's phase (installing, restarting, failed), kept
+  // across a failed hand-over by bin/server.mjs; ctx.busy and ctx.handover are set by routes.mjs and bin/server.mjs
+  const current = JSON.parse(await fs.readFile(path.join(TOOL_ROOT, "package.json"), "utf8")).version;
+  const updater = updateCheck
+    ? createUpdater({ current, onNews: (u) => console.log(`Easel ${u.latest} is out (you have ${u.current}). ${u.self ? "Update from the project menu, or run" : "Update:"} ${u.command}${u.self ? "" : ", then restart"}.`) })
+    : null;
+  const update = updater ? updater.get() : Promise.resolve(null);
+  ctx.updateState ??= null;
+  const setUpdateState = (s) => {
+    ctx.updateState = s;
+    ctx.broadcast({ type: "update-state" });
+  };
   const routes = [
-    ["GET", "/api/update", async (req, res) => sendJson(res, 200, { update: await update })],
+    ["GET", "/api/update", async (req, res) => sendJson(res, 200, { update: updater ? await updater.get() : null, current, state: ctx.updateState, busy: !!ctx.busy?.() })],
+    // One click: only the app page itself may ask (an Origin header of this canvas, JSON body); one at a time; never during an Easel AI
+    // run; install, check the version on disk, then hand over under the store's lock so no write is cut in half
+    [
+      "POST",
+      "/api/update",
+      async (req, res) => {
+        if (!req.headers.origin || !originAllowed(req.headers) || !/^application\/json\b/.test(req.headers["content-type"] ?? "")) return sendJson(res, 403, { error: "Only the canvas page can update it" });
+        await readBody(req);
+        const u = updater ? await updater.get() : null;
+        if (!u) return sendJson(res, 409, { error: "Up to date", why: "uptodate" });
+        if (!u.self) return sendJson(res, 409, { error: "Easel cannot update itself here", why: u.why, command: u.command });
+        if (!ctx.handover) return sendJson(res, 409, { error: "Easel cannot restart itself here", why: "other", command: u.command });
+        if (ctx.busy?.()) return sendJson(res, 409, { error: "An AI run is going", why: "busy" });
+        if (ctx.updateState && ctx.updateState.phase !== "failed") return sendJson(res, 409, { error: "Already updating", why: "updating" });
+        setUpdateState({ phase: "installing", to: u.latest });
+        sendJson(res, 202, { ok: true, to: u.latest });
+        const r = await install({ version: u.latest });
+        if (!r.ok) return setUpdateState({ phase: "failed", to: u.latest, why: r.why, detail: r.detail, command: u.command });
+        setUpdateState({ phase: "restarting", to: u.latest });
+        const handed = await store.exclusive(() => ctx.handover(r.root)).catch(() => false);
+        if (!handed) setUpdateState({ phase: "failed", to: u.latest, why: "restart", command: u.command });
+      },
+    ],
     ["GET", "/api/health", async (req, res) => sendJson(res, 200, { ok: true, dir, root: rootOf(dir), screens: screensRel, pid: process.pid })],
     // Other Easel canvases running on this machine (the registry easel-canvas status reads), for the project menu: only those that
     // answer for their own folder, never this one. Title from each one's board.json; nothing else of theirs is read
@@ -377,6 +412,7 @@ export async function createServer({ dir, port, dev = true, extraRoutes = [], au
     unregister,
     async close() {
       unregister();
+      updater?.close();
       occupancy.close();
       await appWatcher?.close();
       for (const c of wss.clients) c.terminate();

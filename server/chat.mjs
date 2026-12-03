@@ -329,6 +329,8 @@ export function chatRoutes({ getSelection } = {}) {
   return {
     state,
     close: () => denyOpen(),
+    /** An Easel chat run is going (the one-click update waits for it) */
+    busy: () => [...runs.values()].some((r) => r.status === "running"),
     routes: [
       [
         "POST",

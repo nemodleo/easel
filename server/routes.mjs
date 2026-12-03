@@ -459,6 +459,7 @@ export const extraRoutes = [
 
 /** Things to attach after the server starts (file watching etc.) */
 export async function attach(app) {
+  app.ctx.busy = chat.busy; // the one-click update waits while an Easel AI run is going
   const stop = watchDesign(app.ctx);
   const close = app.close;
   app.close = async () => {
