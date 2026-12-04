@@ -82,7 +82,7 @@ test("pins on the board itself stay inside its edge and apart when zoomed out", 
   assert.deepEqual(await clipped(page, "scr-02.html"), []);
 });
 
-test("a click on a pin opens its thread: beside the pin with the column closed, highlighted in the column with it open", async () => {
+test("a click on a pin opens its thread (a request's pin its card at the element first, then the comment from it): beside the pin with the column closed, highlighted in the column with it open", async () => {
   const { page, url } = env;
   await page.setViewportSize({ width: 1440, height: 900 });
   await openBoard(page, url, "scr-02.html");
@@ -92,6 +92,10 @@ test("a click on a pin opens its thread: beside the pin with the column closed, 
   await page.keyboard.press("Escape");
   await page.locator(".oc-right.is-rest").waitFor();
   await board.locator(".pin-layer .pin.req-pin").click();
+  // A request's pin: its card at the element (2026-12-04), with Open comment
+  const card = page.locator(".req-mk.is-open");
+  await card.waitFor();
+  await card.getByRole("button", { name: "Open comment" }).click();
   const pop = page.locator(".cmt-thread");
   await pop.waitFor();
   assert.match(await pop.innerText(), /Top right/);
@@ -107,6 +111,7 @@ test("a click on a pin opens its thread: beside the pin with the column closed, 
   await page.getByRole("button", { name: "All comments" }).click();
   await page.locator(".oc-right.is-col").waitFor();
   await board.locator(".pin-layer .pin.req-pin").click();
+  await page.locator(".req-mk.is-open").getByRole("button", { name: "Open comment" }).click();
   const on = page.locator(".oc-right .oc-cmt-item.on");
   await on.waitFor();
   assert.match(await on.innerText(), /Top right/);
@@ -116,7 +121,7 @@ test("a click on a pin opens its thread: beside the pin with the column closed, 
   await page.locator(".oc-right.is-rest").waitFor();
 });
 
-test("pins answer the keyboard: named for what they are, Enter opens", async () => {
+test("pins answer the keyboard: named for what they are, Enter opens (a request's its card)", async () => {
   const { page } = env;
   const board = page.locator('.board[data-file="scr-02.html"]');
   const req = board.locator(".pin-layer .pin.req-pin");
@@ -125,7 +130,9 @@ test("pins answer the keyboard: named for what they are, Enter opens", async () 
   await page.keyboard.press("Escape");
   await req.focus();
   await page.keyboard.press("Enter");
-  await page.locator(".cmt-thread", { hasText: "Top right" }).waitFor();
+  await page.locator(".req-mk.is-open", { hasText: "Top right" }).waitFor();
+  await page.mouse.click(5, 450);
+  await page.locator(".req-mk").waitFor({ state: "detached" });
   await page.keyboard.press("Escape");
 });
 

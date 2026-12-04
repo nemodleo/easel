@@ -8,7 +8,7 @@ The `easel` MCP server (`npx -y -p easel-canvas easel-mcp`) finds the canvas run
 | --- | --- | --- |
 | `list_boards` | `page?` | `dir` (screens folder, relative to the project), `pages`, `boards` (file, title, x, y, w, h, page, `editing` = who is writing it now, `origin` for a variant or fork), `missingFiles` |
 | `read_board` | `file` | The board's HTML exactly as stored |
-| `get_selection` | none | What the person is looking at: `selection` (clicked element: file, `path` like `0/2/1`, tag, text, outerHTML up to 4 KB, computed styles), `mode` (canvas, edit, focus, play), `page`, `visibleArtboards`, `selectedArtboards`, `dirty`, recent `edits`, `erroredArtboards`, `firstError` |
+| `get_selection` | none | What the person is looking at: `selection` (clicked element: file, `path` like `0/2/1`, tag, text, outerHTML up to 4 KB, computed styles), `mode` (canvas, edit, focus, play), `page`, `visibleArtboards`, `selectedArtboards`, `dirty`, recent `edits`, `erroredArtboards`, `firstError`. Call it first for "fix this" / "이거 고쳐" style messages |
 | `screenshot` | `file`, `path?` | PNG of the board or one element, returned inline, saved under `<design folder>/.easel/screenshots/`. Needs Playwright's Chromium (`npx playwright install chromium`); if it is missing, say so and rely on `check_tokens` / `list_errors` |
 | `list_errors` | none | Boards with script errors, failed images, missing files, and the first error |
 | `get_tokens` | none | `tokens.json`: colours per theme, font sizes, weights, radii, spacing, fonts, minimum tap target. `registered: false` when the project has none: keep to the file's existing styles |

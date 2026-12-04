@@ -130,3 +130,71 @@
 .btn.req-primary:hover:not(:disabled) { filter: brightness(0.94); }
 .req-intro { gap: 6px; }
 .req-intro-title { font-size: 13px; line-height: 20px; font-weight: 600; color: var(--text); }
+
+/* The marker at the element (2026-12-04): the running marker's look (one quiet line in the same card), with the request's state; it
+   opens into the card with each request. Above the element the details grow upward, below it downward, so the line stays put */
+.oc .oc-result.req-mk { width: auto; max-width: 320px; padding: 4px 4px 4px 12px; display: flex; flex-direction: column; gap: 8px; }
+.oc .oc-result.req-mk.is-open { width: 320px; padding: 6px 6px 10px 12px; }
+.oc .oc-result.req-mk.is-open[data-below="false"] { flex-direction: column-reverse; padding: 10px 6px 6px 12px; }
+.req-mk-line { align-items: center; min-height: 28px; }
+.req-mk-line .dot { margin-top: 0; flex: none; }
+.req-mk-line .spinner { flex: none; width: 14px; height: 14px; color: var(--muted); }
+.req-mk-ai { flex: none; color: var(--muted); }
+.oc .req-mk-text { flex: 1; min-width: 0; height: 28px; min-height: 0; display: flex; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.req-mk-text .oc-result-text { -webkit-line-clamp: 1; }
+.oc .req-mk .req-mk-text:is(:hover, :active, :focus) { background: transparent; }
+.oc .req-mk .req-mk-text:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; border-radius: 4px; }
+.req-mk:is(.is-waiting, .is-taken) .req-mk-text .oc-result-text { color: var(--muted); }
+.req-mk.is-open.is-done .req-mk-text .oc-result-text { -webkit-line-clamp: 4; }
+.req-mk-n { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--panel-2); color: var(--text); font-size: 13px; line-height: 20px; text-align: center; }
+.req-mk-more { display: flex; flex-direction: column; gap: 10px; padding-right: 6px; }
+.req-mk-row { display: flex; flex-direction: column; gap: 4px; }
+/* Several at one place: one row each (its mark, what was asked, its one action), the line to say once under them */
+.req-mk-rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.req-mk-item { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; }
+.req-mk-item + .req-mk-item { border-top: 1px solid var(--line); }
+.req-mk-item > .spinner, .req-mk-item > svg, .req-mk-item > .dot { flex: none; margin-top: 7px; }
+.req-mk-item > .spinner { width: 14px; height: 14px; margin-top: 3px; color: var(--muted); }
+.req-mk-item > svg { margin-top: 3px; color: var(--muted); }
+.req-mk-item-text { flex: 1; min-width: 0; }
+.req-mk-ask.is-own { color: var(--text); line-height: 20px; }
+.req-mk-sub { margin: 0; font-size: 13px; line-height: 20px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.req-mk-item-act { flex: none; display: inline-flex; align-items: center; gap: 2px; }
+.req-mk-item-act .btn { height: 24px; padding: 0 8px; font-size: 13px; }
+.req-mk-item-act .btn.oc-plain { border: 0; background: transparent; color: var(--muted); }
+.req-mk-item-act .btn.oc-plain:hover { background: var(--hover); color: var(--text); }
+.req-mk-ask { margin: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.req-mk-state { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); }
+.req-mk-state .spinner { flex: none; width: 14px; height: 14px; color: var(--muted); }
+.req-mk-state .dot { flex: none; }
+.req-mk-how { margin: 0; display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--text); }
+.req-mk-how span { flex: 1; min-width: 0; word-break: keep-all; }
+.req-mk .oc-result-acts { margin-top: 4px; align-items: center; }
+.req-mk .req-undone { font-size: 13px; color: var(--muted); }
+/* The element a request is about keeps an outline while its marker is out */
+.box.req-out { outline: var(--px, 1px) dashed var(--accent); outline-offset: calc(var(--px, 1px) * 2); }
+.oc .req-mk .icon-btn.sm { width: 28px; height: 28px; border: 0; border-radius: 8px; color: var(--muted); }
+.oc .req-mk .icon-btn.sm:hover { background: var(--hover); color: var(--text); }
+/* Icons on the text line: the head's and each row's sit on the middle of their 20 px line */
+.oc .req-mk-line { align-items: center; }
+.oc .req-mk-line > :is(svg, .spinner, .dot) { flex: none; align-self: center; }
+.req-mk-item { align-items: flex-start; }
+.req-mk-item > :is(svg, .spinner) { margin-top: 3px !important; }
+.req-mk-item > .dot { margin-top: 6px !important; }
+/* Copy, with its word (the line to say is right before it) */
+.oc .req-mk .btn.req-mk-copy { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; font-size: 13px; }
+.req-mk-how { gap: 8px; }
+/* What was asked, in a row of several: it opens the request's comment */
+.oc button.req-mk-ask { display: block; width: 100%; height: auto; min-height: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; line-height: 20px; text-align: left; cursor: pointer; }
+.oc button.req-mk-ask:hover { text-decoration: underline; background: none; }
+.req-mk .req-mk-cmt { margin-left: auto; }
+.req-mk .oc-result-acts .btn.oc-plain { border: 0; background: transparent; color: var(--muted); }
+.req-mk .oc-result-acts .btn.oc-plain:hover { background: var(--hover); color: var(--text); }
+/* A request's pin by state: waiting (a clock on the orange flag), taken (it turns), done (resolved: quiet, a check), failed (a warning) */
+.pin-layer .pin.req-pin.is-done { background: var(--panel); color: var(--muted); box-shadow: 0 0 0 1.5px var(--line-strong), 0 1px 4px rgba(0, 0, 0, 0.2); }
+.pin-layer .pin.req-pin.is-done .req-flag { background: var(--panel-2); color: var(--ok); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.pin-layer .pin.req-pin.is-failed .req-flag { background: var(--panel-2); color: var(--warn-text, var(--text)); box-shadow: inset 0 0 0 1px var(--line-strong); }
+/* A board request's tag is its marker: a button */
+.occ-tag.req-tag.is-button { cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
+.occ-tag.req-tag.is-button:hover { background: var(--hover); }
+.occ-tag.req-tag .spinner { width: 14px; height: 14px; color: var(--muted); }

@@ -10,7 +10,7 @@ import { Canvas, clamp, fitView, isTyping, MAX_ZOOM, MIN_ZOOM, type BoardAction,
 import { AssetGrid, AssetPicker, uploadAssets, type Asset } from "./assets";
 import { ChatPanel, type Attach, type ChatEvent, type ChatHandle, type RunEnd } from "./chat";
 import { InlineAsk, ResultMarker, RunningMarker } from "./InlineAsk";
-import { ELEMENT_GAP, type Bounds, type Box } from "./anchor";
+import { ELEMENT_GAP, placeBeside, type Bounds, type Box } from "./anchor";
 import { Compare, stepBefore } from "./compare";
 import { CheckList, checkA11y, readTweaks, TokenCheckOff, TokenPanel, TweaksPanel, useTokens, type A11yItem, type LintItem, type Tokens } from "./ds";
 import { GuidesEditor, GuidesOverlay, MAX_NOTES, NoteOptions, ShapeDrawer, ShapeOptions, ShapesLayer } from "./drawing";
@@ -28,7 +28,7 @@ import { Play } from "./Play";
 import { pKey } from "./playKey";
 import { pngFailure, pngName, shortReason } from "./exportPng";
 import { Properties } from "./Properties";
-import { inClaudeDesktop, IntroCard, isReq, ReqCount, RequestComposer, RequestsPanel, useRequests, waitingOn, WaitingTag, type ComposerTarget, type StatusActions } from "./requests";
+import { hasMarker, inClaudeDesktop, IntroCard, isReq, ReqCount, RequestComposer, RequestMarker, RequestsPanel, useDismissed, useRequests, waitingOn, WaitingTag, type ComposerTarget, type StatusActions } from "./requests";
 import { ShareButton } from "./share";
 import { FullView, type FullMode } from "./FullView";
 import { CommentComposer, PinCard } from "./CommentPop";
@@ -243,6 +243,10 @@ export function App() {
   /** The run sent from the inline composer while it works: a marker where its result will appear */
   const [running, setRunning] = useState<{ id: string; at: InlineAt } | null>(null);
   const [result, setResult] = useState<(RunEnd & { at: InlineAt }) | null>(null);
+  /** Requests left for your agent, at their elements (2026-12-04): which markers are open, and the finished ones put away */
+  const [mkOpen, setMkOpen] = useState<ReadonlySet<string>>(new Set());
+  const [mkDismissed, dismissMarkers] = useDismissed();
+  const reqStates = useRef<Map<string, string> | null>(null);
   const chatHandle = useRef<ChatHandle | null>(null);
   /** The one-time Switch / Keep Easel chat card, holding the Ask AI that opened it */
   const [intro, setIntro] = useState<{ target: AskTarget; chat: () => void } | null>(null);
@@ -280,6 +284,22 @@ export function App() {
   }, []);
   useEffect(() => setAuthorName(author), [author]);
   const me = author || strings.app.defaultAuthor;
+  // A marker opens by itself when you leave a request (one by you that was not there before) and when one finishes; the first read of
+  // the comments (a reload) opens nothing
+  useEffect(() => {
+    if (!commentsRead.current) return;
+    const now = new Map(comments.filter(isReq).map((c) => [c.id, c.request!.state]));
+    const prev = reqStates.current;
+    reqStates.current = now;
+    if (!prev) return;
+    const opened = comments.filter((c) => {
+      if (!isReq(c)) return false;
+      const was = prev.get(c.id);
+      const st = c.request!.state;
+      return was ? was !== st && (st === "done" || st === "failed") : st === "waiting" && c.author === me;
+    });
+    if (opened.length) setMkOpen((s) => new Set([...s, ...opened.map((c) => c.id)]));
+  }, [comments]);
   const [lint, setLint] = useState<LintItem[] | null>(null);
   const [a11y, setA11y] = useState<A11yItem[] | null>(null);
   const pendingPick = useRef<{ file: string; paths: string[] } | null>(null);
@@ -402,7 +422,18 @@ export function App() {
       setError(String((e as Error).message));
     }
   }, []);
-  const loadComments = useCallback(() => api.get<{ comments: Comment[] }>("/api/comments").then((r) => setComments(r.comments)).catch(() => {}), []);
+  const commentsRead = useRef(false);
+  const loadComments = useCallback(
+    () =>
+      api
+        .get<{ comments: Comment[] }>("/api/comments")
+        .then((r) => {
+          commentsRead.current = true;
+          setComments(r.comments);
+        })
+        .catch(() => {}),
+    [],
+  );
   const loadHistory = useCallback(() => api.get<typeof hist>("/api/history").then(setHist).catch(() => {}), []);
   // Every board that loads reports its errors, so this runs once per new iframe: the same list keeps the same object (no render)
   const loadErrors = useCallback(() => api.get<{ errors: Record<string, BoardError[]> }>("/api/errors").then((r) => setErrors((cur) => (JSON.stringify(cur) === JSON.stringify(r.errors) ? cur : r.errors))).catch(() => {}), []);
@@ -1173,8 +1204,8 @@ export function App() {
       if (!t) return strings.app.emptyPage;
       try {
         await api.post("/api/requests", { action: "create", file: t.file, path: t.path, text, author: me, attach: { kind: t.kind, label: t.label, ...(t.boards ? { boards: t.boards } : {}) } });
+        // The marker at the element says it was sent (and what to do next); no toast
         setInlineAt(null);
-        toast({ tone: "ok", text: strings.requests.added });
         return null;
       } catch (e) {
         return (e as Error).message;
@@ -2637,7 +2668,8 @@ export function App() {
   /** Comment pins, above the board so the frame's clip never cuts a pin, its ring or the For AI flag. A pin keeps its size on screen.
    * A pin is a button with the select tool; with a drawing tool or the hand, during Play and in clean view it lets the gesture through */
   const renderPins = (f: string, zoom: number) => {
-    const pins = comments.filter((c) => c.file === f && !c.resolved);
+    // A finished request keeps its pin (done or failed look) while its marker is not put away
+    const pins = comments.filter((c) => c.file === f && (!c.resolved || hasMarker(c, mkDismissed)));
     if (!pins.length) return null;
     const doc = frames.current.get(f)?.contentDocument;
     const live = tool === "select" && !clean && inlinePlay !== f && !playFile;
@@ -2659,14 +2691,19 @@ export function App() {
               data-comment={c.id}
               onPointerDown={(e) => e.stopPropagation()}
               onDoubleClick={(e) => e.stopPropagation()}
-              onClick={() => openPin(c)}
+              // A request's pin opens its card at the element (the comment is one press further, in the card)
+              onClick={() => (hasMarker(c, mkDismissed) ? openReqOf(c) : openPin(c))}
               // A pin grows from its tail (bottom left) to keep its size on screen; its top never rises above the board, so the
               // label row and its play button stay clear (a pin on an element at the board's top edge sits just inside it)
               style={r ? { left: r.x + r.w - 12, top: Math.max(r.y - 12, 24 / Math.max(zoom, 0.25) - 24), transform: `scale(${1 / Math.max(zoom, 0.25)})` } : { right: 32 * k - 24, top: (8 + i * 30) * k + 24 * k - 24, transform: `scale(${k})` }}
             >
               {i + 1}
               {/* A request: the AI flag, turning while an agent works on it */}
-              {isReq(c) && <span className="req-flag" aria-hidden="true" title={strings.requests.forAi}>{c.request!.state === "taken" ? <span className="spinner" aria-hidden="true" /> : <Icon name="ai" size={14} />}</span>}
+              {isReq(c) && (
+                <span className="req-flag" aria-hidden="true" title={strings.requests.forAi}>
+                  {c.request!.state === "taken" ? <span className="spinner" aria-hidden="true" /> : <Icon name={c.request!.state === "waiting" ? "clock" : c.request!.state === "done" ? "check" : "warn"} size={14} />}
+                </span>
+              )}
             </button>
           );
         })}
@@ -2684,7 +2721,9 @@ export function App() {
     const hov = hover?.file === f && inlinePlay !== f && !(editing && edit.state.paths.includes(hover.path)) ? hover : null;
     const mq = elMarquee?.file === f ? elMarquee.rect : null;
     const png = exportingPng.includes(f);
-    if (!editing && !lg.length && !changed && !hov && !mq && !png) return null;
+    // The elements requests point at, outlined while their marker is out (a finished one has the change's own outline)
+    const reqEls = doc && !clean && inlinePlay !== f ? [...new Set(comments.filter((c) => c.file === f && c.path && c.request?.state !== "done" && hasMarker(c, mkDismissed)).map((c) => c.path))].map((p) => elementAt(doc, p)).filter((e): e is Element => !!e) : [];
+    if (!editing && !lg.length && !changed && !hov && !mq && !png && !reqEls.length) return null;
     // Outlines stay the same width on screen whatever the zoom
     const px = 1 / Math.max(zoom, 0.05);
     return (
@@ -2692,6 +2731,7 @@ export function App() {
         {png && <div className="export-badge" role="status" style={{ transform: `scale(${1 / Math.max(zoom, 0.25)})` }}>{strings.canvas.exportingPng}</div>}
         {changed && <ChangeOutline frame={frames.current.get(f) ?? null} paths={changed.paths} zoom={zoom} />}
         {lg.length > 0 && board && <GuidesOverlay guides={lg} w={board.boards[f].w} h={board.boards[f].h} />}
+        {reqEls.map((e, i) => <Box key={`req${i}`} r={rectOf(e)} cls="req-out" px={px} />)}
         {hov && <Box r={hov.rect} cls="hover" px={px} />}
         {editing && edit.state.rects.map((r, i) => <Box key={i} r={r} cls="sel" px={px} />)}
         {mq && <Box r={mq} cls="marquee-el" px={px} />}
@@ -2995,6 +3035,55 @@ export function App() {
     const r = document.querySelector<HTMLElement>(".oc-rhead .ask-ai")?.getBoundingClientRect();
     return r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
   };
+  /** Requests with a marker, by where they point: the element when its board is live and it is there, else the board's name. One
+   * marker per place, with a count (never two on top of each other) */
+  const reqMarkers = (() => {
+    if (sheet || playFile) return [];
+    const on = new Set(visibleBoards);
+    const groups = new Map<string, Comment[]>();
+    for (const c of comments) {
+      if (!on.has(c.file) || !hasMarker(c, mkDismissed)) continue;
+      const doc = c.path ? frames.current.get(c.file)?.contentDocument : null;
+      const key = `${c.file}|${doc && elementAt(doc, c.path) ? c.path : ""}`;
+      groups.set(key, [...(groups.get(key) ?? []), c]);
+    }
+    // Elements first: a board's marker that would cover one moves on past it
+    return [...groups].map(([key, items]) => ({ key, file: items[0].file, path: key.slice(items[0].file.length + 1), items })).sort((x, y) => Number(!x.path) - Number(!y.path));
+  })();
+  /** Opens the card of the marker a request belongs to (its pin, its board's tag) */
+  const openReqOf = (c: Comment) => {
+    const g = reqMarkers.find((x) => x.items.some((y) => y.id === c.id));
+    setMkOpen(new Set((g?.items ?? [c]).map((x) => x.id)));
+  };
+  /** A request marker's place: the element's box from its board's page, or the board with its name; none while it is out of sight */
+  const reqBox = (file: string, path: string): Box | null => {
+    const b = board.boards[file];
+    if (!b) return null;
+    const doc = path ? frames.current.get(file)?.contentDocument : null;
+    const el = doc ? elementAt(doc, path) : null;
+    let box: Box | null;
+    if (el) {
+      const r = rectOf(el);
+      const v = viewStore.get();
+      box = { x: v.x + (b.x + r.x) * v.zoom, y: v.y + (b.y + r.y) * v.zoom, w: r.w * v.zoom, h: r.h * v.zoom };
+    } else {
+      // The board's label: after its first row of tags ("1 waiting", who changed it), or after its title when there are none. Beside
+      // it, so it covers neither the name nor the board
+      const label = document.querySelector(`.board[data-file="${CSS.escape(file)}"] .board-label`);
+      const tags = [...(label?.querySelectorAll<HTMLElement>(".act-tags > *") ?? [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+      const row = tags.length ? tags.filter((r) => Math.abs(r.top - tags[0].top) < 4) : [label?.querySelector(".board-title")?.getBoundingClientRect()].filter((r): r is DOMRect => !!r && r.width > 0);
+      if (!row.length) return null;
+      const x0 = Math.min(...row.map((r) => r.left)), x1 = Math.max(...row.map((r) => r.right));
+      box = { x: x0, y: row[0].top, w: x1 - x0, h: row[0].height };
+      // Out of sight only with the board itself (its tags may sit behind the top cards: then it stays just under them)
+      const v = viewStore.get();
+      const bx = v.x + b.x * v.zoom, by = v.y + b.y * v.zoom;
+      if (bx + b.w * v.zoom < anchorBounds.left || bx > anchorBounds.right || by + b.h * v.zoom < anchorBounds.top || by - 56 > anchorBounds.bottom) return null;
+      return box;
+    }
+    if (!box || box.x + box.w < anchorBounds.left || box.x > anchorBounds.right || box.y + box.h < anchorBounds.top || box.y > anchorBounds.bottom) return null;
+    return box;
+  };
   const boxOf = (at: { kind: string; file?: string; path?: string }): Box | null => {
     if (at.kind === "element" && at.file === editFile && edit.state.selection?.path === at.path) return elementBox();
     if (at.file) return boardBox(at.file);
@@ -3286,13 +3375,17 @@ export function App() {
               const tags = act.tagsOf(f);
               // Host mode: "N waiting for your agent" leads the row
               const waiting = req.host ? waitingOn(comments, f) : 0;
-              if (!tags.length && !occ[f]?.length && !waiting) return null;
+              // A request on the board itself: the tag is its marker (opens its card, turns while an agent works on it)
+              const onBoard = comments.filter((c) => c.file === f && !c.path && hasMarker(c, mkDismissed));
+              const taken = onBoard.find((c) => c.request!.state === "taken");
+              const working = taken ? (taken.request!.by ?? "AI") : null;
+              if (!tags.length && !occ[f]?.length && !waiting && !working) return null;
               // The same tags as last time give the same element, so the board does not render again
               const open = tagPop?.file === f ? tagPop.key : null;
-              const sig = JSON.stringify([occ[f], me, open, waiting, tags.map((t) => [t.key, t.by, t.person, t.outside, t.count, t.newBoard, strings.activity.ago(act.now - t.at), act.stateOf(t)])]);
-              const lead = waiting || occ[f]?.length ? (
+              const sig = JSON.stringify([occ[f], me, open, waiting, working, onBoard.map((c) => c.id), tags.map((t) => [t.key, t.by, t.person, t.outside, t.count, t.newBoard, strings.activity.ago(act.now - t.at), act.stateOf(t)])]);
+              const lead = waiting || working || occ[f]?.length ? (
                 <>
-                  <WaitingTag n={waiting} />
+                  <WaitingTag n={waiting} working={working} short={!!occ[f]?.length} onOpen={onBoard.length ? () => setMkOpen(new Set(onBoard.map((c) => c.id))) : undefined} />
                   {occ[f]?.length ? <OccTags list={occ[f]} /> : null}
                 </>
               ) : null;
@@ -3455,6 +3548,50 @@ export function App() {
             onClose={() => setResult(null)}
           />
         )}
+        {reqMarkers.map((g) => {
+          // The inline composer on the same place takes it while open; the element toolbar keeps its place above, the marker goes below
+          if (inlineAt && inlineAt.file === g.file && (inlineAt.kind === "element" ? inlineAt.path === g.path : !g.path)) return null;
+          const barHere = !!g.path && etbOn && editFile === g.file && etbSel?.path === g.path;
+          const selHere = !!g.path && editFile === g.file && edit.state.selection?.path === g.path;
+          const open = g.items.some((c) => mkOpen.has(c.id));
+          // At rest the pin and the outline (or the board's tag) say it all; only a request being worked on keeps a small pill, beside the
+          // board so it covers nothing that follows the element
+          const working = !!g.path && g.items.some((c) => c.request!.state === "taken");
+          if (!open && !working) return null;
+          return (
+            <RequestMarker
+              key={g.key}
+              store={viewStore}
+              target={() => reqBox(g.file, g.path)}
+              bounds={anchorBounds}
+              // Under its element (the toolbar keeps the place above, and the board's name stays clear), above when there is no room
+              gap={g.path ? { ...(barHere || selHere ? (ELEMENT_GAP as { above: number; below: number }) : { above: 8, below: 8 }), first: "below" } : { above: 8, below: 8, side: "right" }}
+              placer={(t, size, bounds) => {
+                const b = board.boards[g.file];
+                const v = viewStore.get();
+                const scr = (o: { x: number; y: number; w: number; h: number }) => ({ x: v.x + o.x * v.zoom, y: v.y + o.y * v.zoom, w: o.w * v.zoom, h: o.h * v.zoom });
+                // Other boards with their names and tags over them (56 on screen)
+                const others = visibleBoards.filter((f) => f !== g.file && board.boards[f]).map((f) => scr(board.boards[f])).map((o) => ({ ...o, y: o.y - 56, h: o.h + 56 }));
+                return placeBeside(t, scr(b), size, bounds, barHere, others);
+              }}
+              items={g.items}
+              open={open}
+              onOpen={(o) =>
+                setMkOpen((s) => {
+                  const n = new Set(s);
+                  for (const c of g.items) o ? n.add(c.id) : n.delete(c.id);
+                  return n;
+                })
+              }
+              a={reqActions}
+              onDismiss={dismissMarkers}
+              onComment={(c) => {
+                setMkOpen(new Set());
+                window.setTimeout(() => openPin(c), 0);
+              }}
+            />
+          );
+        })}
         {paneMap && (
           <nav className="oc-card oc-nav oc-nav-c" style={{ left: inset, bottom: mapBottom, width: MAP_W }} aria-label={strings.app.navigation}>
             <MinimapOf store={viewStore} className="oc-map" w={MAP_W} h={MAP_H} inset={6} reserve={32} rects={rects} selected={selected} size={size} onJump={centreOn} />

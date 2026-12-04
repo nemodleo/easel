@@ -27,7 +27,7 @@ It prints the canvas URL and exits. It never starts a second canvas for the same
 
 ## 2. The working loop
 
-1. **Look.** `list_boards` (files, titles, sizes, positions, who is editing). For "this", "the selected …" or "what I'm looking at", call `get_selection` first. `list_comments` with `unresolved: true` when asked to address feedback.
+1. **Look.** `list_boards` (files, titles, sizes, positions, who is editing). When a message points at something without naming it ("fix this", "make it bigger", "this screen", "the selected …", "이거 고쳐", "이것 좀 바꿔 줘"), call `get_selection` first and work on what it returns; ask only if nothing is selected and no board is in view. `list_comments` with `unresolved: true` when asked to address feedback.
 2. **Read** the board with `read_board` (or your file tools) before changing it. Call `get_tokens` before writing styles.
 3. **Claim, then write.** Before editing an existing board with your own file tools, call `claim_board` and edit **the file it returns**. Or send the whole HTML with `write_board`. If the reply says you are on a fork, keep writing to the fork, not the original.
 4. **Check.** `check_tokens` for the files you touched (fix off-token colours, sizes, radii, spacing), `list_errors` for script errors and broken images.
