@@ -43,7 +43,7 @@ One line gives your agent the Easel tools and a skill that knows the canvas: whe
 
 | Agent | Install | What you get |
 | --- | --- | --- |
-| **Claude Code** | `claude plugin marketplace add nemodleo/easel --sparse .claude-plugin plugin && claude plugin install easel@easel` | MCP tools, the `easel` skill, `/easel:open` and `/easel:variants` |
+| **Claude Code** | `claude plugin marketplace add nemodleo/easel --sparse .claude-plugin plugin && claude plugin install easel@easel` | MCP tools, the `easel` skill, `/easel:open`, `/easel:variants`, and a hook that [wakes the session](#claude-code-wakes-up-for-a-request) for canvas requests |
 | **Codex** | `codex plugin marketplace add nemodleo/easel --sparse .agents/plugins --sparse plugin && codex plugin add easel@easel` | MCP tools and the `easel` skill |
 | **Cursor** | `npx skills add nemodleo/easel --skill easel -a cursor` | The `easel` skill; add the tools with `npx easel-canvas connect` |
 
@@ -154,11 +154,23 @@ New files with `<meta name="board-size" content="390x844">` are placed on the ca
 
 When you already work with an agent next to the canvas (Claude desktop's Browser pane beside a Claude Code session, say), Easel does not need to start a second agent of its own. In the AI tab (or the **⋯** menu) set **AI requests go to** to **The agent you're talking to**; it is remembered for the project (`.easel/requests.json`, not committed).
 
-From then on **Ask AI** on an element, **Send to AI** on a comment and **Ask AI to fix** (token check, accessibility, errors) leave a request on the canvas instead: a comment marked **For AI**, written in a small composer where the element toolbar sits. The pin gets an AI flag, the board says "1 waiting", and the AI button shows the count. Easel cannot type into your agent's chat, so then say there (the list shows this line once, with Copy, while a request waits):
+From then on **Ask AI** on an element, **Send to AI** on a comment and **Ask AI to fix** (token check, accessibility, errors) leave a request on the canvas instead: a comment marked **For AI**, written in a small composer where the element toolbar sits. The pin gets an AI flag, the board says "1 waiting", and the AI button shows the count. Easel cannot type into your agent's chat. With the Claude Code plugin the session [wakes up by itself](#claude-code-wakes-up-for-a-request); otherwise say there (the list shows this line once, with Copy, while a request waits):
 
 > handle the Easel requests
 
 (or `Easel 요청 처리해 줘`, or run `/easel:requests` with the plugin). The agent calls `list_requests`, `take_request` (one agent per request; the request says "Claude Code working" and the board "is editing…") and `finish_request`: its one-line reply lands under the comment, the comment is resolved, the changed board is one click away, and the board's activity tag has **Undo**. A request row is a comment with one mark and one line. A waiting request can be cancelled (it stays as a normal comment) or, behind its **⋯**, sent to **Easel chat** instead; a taken one cannot be cancelled, only undone afterwards. In a pane 1200 px wide or less the AI tab lists the requests first and shows the setting as one line ("Requests go to: your agent"). With two or more agents connected you can address one of them. View-only exports show For AI comments as ordinary comments.
+
+#### Claude Code wakes up for a request
+
+The Claude Code plugin (not the MCP server alone, and not Codex, Cursor or Gemini) adds a hook that ends the "now go tell your agent" step: while the session sits idle, a request you leave on the canvas wakes it within a few seconds, and it handles the request as `/easel:requests` does. You see the session start working on its own.
+
+- **How.** `plugin/hooks/hooks.json` runs `plugin/hooks/wake.mjs` (Node, no dependencies) on `SessionStart` and again after every turn (`Stop`), as an `asyncRewake` hook: it waits in the background and exits with code 2 to wake the session. It finds the running canvas for the session's folder in the registry (`~/.easel/servers`), the same way the MCP server does, but only a canvas whose folder contains the session's folder or is the one canvas inside it; it never starts a canvas, and when none is running it checks again every 5 seconds. Every 2 seconds it reads the waiting requests (`GET /api/requests`, read only; it does not count as an agent looking).
+- **What wakes it.** Only waiting requests meant for Claude Code (for any agent, or addressed to Claude Code), and only while **AI requests go to** is **The agent you're talking to**. Easel's own chat runs and requests for another agent never wake it.
+- **Once per request.** Each request is announced once per canvas (`~/.easel/wake/announced/`). If the session's turn ends without taking it, it is not announced again; it is again only when it goes back to waiting (sent again after a failure, or the agent that took it left).
+- **Several sessions on one project.** Each session has its own watcher (one per session; a second one exits at once), but they share the announcements, so only the first watcher to see a new request wakes its session. If two sessions do act on the same request, `take_request` lets only one take it.
+- **What Claude reads.** One line with the number of new requests and what to do. The request text is never in it; Claude reads it with `list_requests`.
+- **Opt out.** Set `EASEL_NO_WAKE=1` in the environment Claude Code starts with, or keep **AI requests go to** on **Easel chat**.
+- **Limits.** The hook runs for at most a day (`timeout: 86400`); a session idle for longer than that is not woken until its next turn ends, which starts a new watcher. A request made while the session is busy wakes it right after (or during) that turn. macOS and Linux; on Windows the hook does nothing. It needs a Claude Code version with `asyncRewake` hooks. Set `EASEL_WAKE_LOG=<file>` to log what the watcher does.
 
 Each board frame also carries `data-easel-file` (and `data-easel-path` while you have something selected on it), so when your host's own element picker grabs part of the canvas, the agent can turn it into a file and element with `resolve_pick`.
 
@@ -290,7 +302,7 @@ npm run verify:agents  # before a release: install Easel into each agent CLI on 
 | `app/` | Canvas UI (Vite + React + TypeScript); all UI text lives in `app/src/strings.ts`, in English and Korean (the Korean object is typed against the English one, so a missing string is a type error) |
 | `test/` | `node --test` unit tests and Playwright e2e tests |
 | `tools/` | Repo maintenance scripts, not shipped: `mkcss.mjs` builds the design boards' stylesheet from the app's, `plugin-sync.mjs` keeps the plugin manifests at the package version, `verify-agents.mjs` checks real agent installs |
-| `plugin/` | The agent plugin: MCP server entry, the `easel` skill, `/easel:open` and `/easel:variants` |
+| `plugin/` | The agent plugin: MCP server entry, the `easel` skill, `/easel:open`, `/easel:variants` and `/easel:requests`, and the Claude Code wake hook (`hooks/`) |
 
 Background reading: the original plan is in [PLAN.md](PLAN.md) and the work log is in [tasks.md](tasks.md).
 
