@@ -7,7 +7,7 @@
 // requests.css so the shared chrome stays as it is.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
-import { useAnchored, type Bounds, type Box, type Gap } from "./anchor";
+import { useAnchored, type Bounds, type Box, type Gap, type Placer } from "./anchor";
 import { api } from "./api";
 import { placeContext } from "./directSelect";
 import { Icon } from "./icons";
@@ -285,16 +285,32 @@ export function CommentFilter({ all, forAi, value, onChange }: { all: number; fo
 /** "2 waiting for your agent" above a board (drawn first in its tag row) */
 /** On a narrow board label (a small board, zoomed out) it keeps its icon and count and leaves out the words, which come back on hover
  * and selection; the words stay readable to assistive tech (requests.css) */
-export const WaitingTag = ({ n }: { n: number }) =>
-  n > 0 ? (
-    <span className="occ-tag req-tag" title={S.waitingTag(n)}>
-      <Icon name="clock" size={16} />
-      <span className="act-tag-text">{S.waitingTag(n)}</span>
-      <span className="req-tag-n" aria-hidden="true">
-        {n}
-      </span>
+/** With a request on the board itself it is that request's marker: a button that opens its card, turning while an agent works on it */
+/** `short`: the agent already has its own tag beside this one ("Claude Code is editing…"), so the tag is the turning mark alone; the words stay in the title and for assistive tech */
+export const WaitingTag = ({ n, working, short, onOpen }: { n: number; working?: string | null; short?: boolean; onOpen?: () => void }) => {
+  if (!(n > 0) && !working) return null;
+  const text = working ? S.markerWorking(working) : S.waitingTag(n);
+  const inner = (
+    <>
+      {working ? <span className="spinner" aria-hidden="true" /> : <Icon name="clock" size={16} />}
+      <span className={working && short ? "sr-only" : "act-tag-text"}>{text}</span>
+      {!working && (
+        <span className="req-tag-n" aria-hidden="true">
+          {n}
+        </span>
+      )}
+    </>
+  );
+  return onOpen ? (
+    <button className={`occ-tag req-tag is-button ${working ? "is-taken" : ""}`} title={text} aria-label={`${text}. ${S.markerAria}`} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} onClick={onOpen}>
+      {inner}
+    </button>
+  ) : (
+    <span className="occ-tag req-tag" title={text}>
+      {inner}
     </span>
-  ) : null;
+  );
+};
 
 /** The count on the AI button */
 export const ReqCount = ({ n }: { n: number }) =>
@@ -501,8 +517,7 @@ function SayCopy() {
   const [done, setDone] = useState(false);
   return (
     <button
-      className="icon-btn sm req-mk-copy"
-      aria-label={done ? S.copied : S.copy}
+      className="btn req-mk-copy"
       title={S.copyTitle}
       onClick={() =>
         void navigator.clipboard
@@ -515,6 +530,7 @@ function SayCopy() {
       }
     >
       <Icon name={done ? "check" : "copy"} size={14} />
+      <span>{done ? S.copied : S.copy}</span>
     </button>
   );
 }
@@ -527,9 +543,23 @@ function SayCopy() {
  * finished one away. It opens by itself when you leave one and when one finishes; a press elsewhere folds it back. Placed by
  * useAnchored, so it follows the element through pan and zoom; the details grow away from the element so the line stays put
  */
-export function RequestMarker(p: { store: ViewStore; target: () => Box | null; bounds: Bounds; gap?: Gap; items: Comment[]; open: boolean; onOpen: (open: boolean) => void; a: StatusActions; onDismiss: (ids: string[]) => void }) {
+export function RequestMarker(p: {
+  store: ViewStore;
+  target: () => Box | null;
+  bounds: Bounds;
+  gap?: Gap;
+  /** The closed pill's own place (a request being worked on: beside the board, clear of what follows the element) */
+  placer?: Placer;
+  items: Comment[];
+  open: boolean;
+  onOpen: (open: boolean) => void;
+  a: StatusActions;
+  onDismiss: (ids: string[]) => void;
+  /** The request's comment thread */
+  onComment: (c: Comment) => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
-  const place = useAnchored(ref, p.store, p.target, p.bounds, p.gap ?? 8, ".req-mk");
+  const place = useAnchored(ref, p.store, p.target, p.bounds, p.gap ?? 8, ".req-mk", p.open ? undefined : p.placer);
   const items = [...p.items].sort((x, y) => RANK[x.request!.state] - RANK[y.request!.state] || Date.parse(y.createdAt) - Date.parse(x.createdAt));
   const top = items[0];
   const expanded = p.open;
@@ -562,7 +592,6 @@ export function RequestMarker(p: { store: ViewStore; target: () => Box | null; b
             {items.length}
           </span>
         )}
-        {top.request!.state === "waiting" && !expanded && <SayCopy />}
         {finished.length === items.length && (
           <button className="icon-btn sm" aria-label={S.dismiss} title={S.dismiss} onClick={() => p.onDismiss(finished.map((c) => c.id))}>
             <Icon name="close" size={14} />
@@ -572,12 +601,12 @@ export function RequestMarker(p: { store: ViewStore; target: () => Box | null; b
       {expanded && (
         <div className="req-mk-more">
           {items.length === 1 ? (
-            <MarkerOne c={top} a={p.a} />
+            <MarkerOne c={top} a={p.a} onComment={p.onComment} />
           ) : (
             <>
               <ul className="req-mk-rows">
                 {items.map((c) => (
-                  <MarkerRow key={c.id} c={c} a={p.a} onDismiss={p.onDismiss} />
+                  <MarkerRow key={c.id} c={c} a={p.a} onDismiss={p.onDismiss} onComment={p.onComment} />
                 ))}
               </ul>
               {items.some((c) => c.request!.state === "waiting") && <SayLine />}
@@ -613,7 +642,7 @@ function UndoOf({ c, a }: { c: Comment; a: StatusActions }) {
 }
 
 /** One request, opened: what was asked; who works on it; the line to say and Cancel while it waits; Undo once done; Again once failed */
-function MarkerOne({ c, a }: { c: Comment; a: StatusActions }) {
+function MarkerOne({ c, a, onComment }: { c: Comment; a: StatusActions; onComment: (c: Comment) => void }) {
   const r = c.request!;
   return (
     <div className={`req-mk-row is-${r.state}`} data-req={c.id}>
@@ -622,36 +651,37 @@ function MarkerOne({ c, a }: { c: Comment; a: StatusActions }) {
       </p>
       {r.state === "taken" && <p className="req-mk-state">{S.took(r.by ?? "AI", clock(r.takenAt))}</p>}
       {r.state === "waiting" && <SayLine />}
-      {r.state !== "taken" && (
-        <div className="oc-result-acts">
-          {r.state === "waiting" && (
-            <button className="btn" onClick={() => a.onCancel(c)}>
-              {S.cancelRequest}
-            </button>
-          )}
-          {r.state === "failed" && (
-            <button className="btn" onClick={() => a.onRetry(c)}>
-              {S.retry}
-            </button>
-          )}
-          <UndoOf c={c} a={a} />
-        </div>
-      )}
+      <div className="oc-result-acts">
+        {r.state === "waiting" && (
+          <button className="btn" onClick={() => a.onCancel(c)}>
+            {S.cancelRequest}
+          </button>
+        )}
+        {r.state === "failed" && (
+          <button className="btn" onClick={() => a.onRetry(c)}>
+            {S.retry}
+          </button>
+        )}
+        <UndoOf c={c} a={a} />
+        <button className="btn oc-plain req-mk-cmt" onClick={() => onComment(c)}>
+          {S.openComment}
+        </button>
+      </div>
     </div>
   );
 }
 
 /** One of several at the same place: its mark, what was asked (the reply under it once done), and its one action */
-function MarkerRow({ c, a, onDismiss }: { c: Comment; a: StatusActions; onDismiss: (ids: string[]) => void }) {
+function MarkerRow({ c, a, onDismiss, onComment }: { c: Comment; a: StatusActions; onDismiss: (ids: string[]) => void; onComment: (c: Comment) => void }) {
   const r = c.request!;
   const reply = r.state === "done" ? doneReply(c)?.text : r.state === "failed" ? markerLine(c) : r.state === "taken" ? S.took(r.by ?? "AI", clock(r.takenAt)) : null;
   return (
     <li className={`req-mk-item is-${r.state}`} data-req={c.id}>
       <StateMark state={r.state} />
       <div className="req-mk-item-text">
-        <p className="req-mk-ask is-own" title={c.text}>
+        <button className="req-mk-ask is-own" title={`${c.text}\n${S.openComment}`} onClick={() => onComment(c)}>
           {c.text}
-        </p>
+        </button>
         {reply && <p className="req-mk-sub">{reply}</p>}
       </div>
       <span className="req-mk-item-act">

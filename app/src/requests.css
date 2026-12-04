@@ -175,3 +175,26 @@
 .box.req-out { outline: var(--px, 1px) dashed var(--accent); outline-offset: calc(var(--px, 1px) * 2); }
 .oc .req-mk .icon-btn.sm { width: 28px; height: 28px; border: 0; border-radius: 8px; color: var(--muted); }
 .oc .req-mk .icon-btn.sm:hover { background: var(--hover); color: var(--text); }
+/* Icons on the text line: the head's and each row's sit on the middle of their 20 px line */
+.oc .req-mk-line { align-items: center; }
+.oc .req-mk-line > :is(svg, .spinner, .dot) { flex: none; align-self: center; }
+.req-mk-item { align-items: flex-start; }
+.req-mk-item > :is(svg, .spinner) { margin-top: 3px !important; }
+.req-mk-item > .dot { margin-top: 6px !important; }
+/* Copy, with its word (the line to say is right before it) */
+.oc .req-mk .btn.req-mk-copy { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; font-size: 13px; }
+.req-mk-how { gap: 8px; }
+/* What was asked, in a row of several: it opens the request's comment */
+.oc button.req-mk-ask { display: block; width: 100%; height: auto; min-height: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; line-height: 20px; text-align: left; cursor: pointer; }
+.oc button.req-mk-ask:hover { text-decoration: underline; background: none; }
+.req-mk .req-mk-cmt { margin-left: auto; }
+.req-mk .oc-result-acts .btn.oc-plain { border: 0; background: transparent; color: var(--muted); }
+.req-mk .oc-result-acts .btn.oc-plain:hover { background: var(--hover); color: var(--text); }
+/* A request's pin by state: waiting (a clock on the orange flag), taken (it turns), done (resolved: quiet, a check), failed (a warning) */
+.pin-layer .pin.req-pin.is-done { background: var(--panel); color: var(--muted); box-shadow: 0 0 0 1.5px var(--line-strong), 0 1px 4px rgba(0, 0, 0, 0.2); }
+.pin-layer .pin.req-pin.is-done .req-flag { background: var(--panel-2); color: var(--ok); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.pin-layer .pin.req-pin.is-failed .req-flag { background: var(--panel-2); color: var(--warn-text, var(--text)); box-shadow: inset 0 0 0 1px var(--line-strong); }
+/* A board request's tag is its marker: a button */
+.occ-tag.req-tag.is-button { cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
+.occ-tag.req-tag.is-button:hover { background: var(--hover); }
+.occ-tag.req-tag .spinner { width: 14px; height: 14px; color: var(--muted); }
