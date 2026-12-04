@@ -3,7 +3,7 @@
 // Leave the element keeps an outline and a marker where a run's marker sits, "Sent to your agent · waiting" with the line to say and
 // Copy, the column closed and the toolbar above; it follows the element through pan and zoom; a press elsewhere folds it to one line;
 // a reload brings it back from the server's list. take_request turns it into "Working… · Claude Code", finish_request into the reply
-// with Undo (the request's own undo steps) and ×, which keeps it away across a reload. A board request sits above the board's name;
+// with Undo (the request's own undo steps) and ×, which keeps it away across a reload. A board request sits beside the board's tags;
 // two requests on one element are one marker with a count; Cancel on the marker takes the request back (the comment stays).
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
@@ -146,17 +146,20 @@ test("taken: Working… · the agent's name; done: the reply with Undo at the sa
   assert.equal(await mk.count(), 0);
 });
 
-test("a board request sits above the board's name; two on one element are one marker with a count; Cancel takes one back", async () => {
+test("a board request sits beside the board's tags; two on one element are one marker with a count; Cancel takes one back", async () => {
   const { page } = env;
   const mk = (p) => marker(page, "scr-02.html", p);
   await env.api("POST", "/api/requests", { action: "create", file: "scr-02.html", path: "", text: "Tighten the spacing", author: "Mara", attach: { kind: "board" } });
   await env.api("POST", "/api/requests", { action: "create", file: "scr-02.html", path: H1, text: "Bigger heading", author: "Mara", attach: { kind: "element" } });
   await env.api("POST", "/api/requests", { action: "create", file: "scr-02.html", path: H1, text: "Darker heading", author: "Mara", attach: { kind: "element" } });
   await mk("").waitFor();
-  const label = await page.locator('.board[data-file="scr-02.html"] .board-label').boundingBox();
+  // Beside the board's tags ("2 waiting"), on their line: it covers neither the name nor the board
+  const tag = await page.locator('.board[data-file="scr-02.html"] .req-tag').boundingBox();
   const b = await mk("").boundingBox();
-  assert.ok(b.y + b.height <= label.y + 1 || b.y >= label.y + label.height - 1, `at the board's name (${JSON.stringify(b)} vs ${JSON.stringify(label)})`);
-  assert.ok(b.y < label.y + label.height + 48, "not far from it");
+  const board = await page.locator('.board[data-file="scr-02.html"] .board-frame').boundingBox();
+  assert.ok(b.x >= tag.x + tag.width, `after the tags (${JSON.stringify([b, tag])})`);
+  assert.ok(Math.abs(b.y + 18 - (tag.y + tag.height / 2)) <= 6, `on their line (kept under the top cards) (${JSON.stringify([b, tag])})`);
+  assert.ok(b.y + b.height <= board.y, "above the board");
   // Someone else's requests do not open by themselves
   assert.doesNotMatch(await mk("").getAttribute("class"), /is-open/);
   await mk(H1).waitFor();

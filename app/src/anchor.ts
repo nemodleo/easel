@@ -12,12 +12,19 @@ export type Box = { x: number; y: number; w: number; h: number };
 export type Bounds = { left: number; top: number; right: number; bottom: number };
 
 /** Space kept from the target: one gap, or one above and one below (the element's move tab stands 20 over its top-left corner) */
-export type Gap = number | { above: number; below: number; first?: "below" };
+export type Gap = number | { above: number; below: number; first?: "below"; side?: "right" };
 /** Where a box of `size` goes for `target`: above with the gap, else below, else pinned to the top of the bounds; centred, then clamped */
 export function place(target: Box, size: { w: number; h: number }, b: Bounds, gap: Gap = 8): { x: number; y: number; below: boolean } {
   const g = typeof gap === "number" ? { above: gap, below: gap } : gap;
   let below = false;
   let y = target.y - g.above - size.h;
+  // Beside it on the right, centred on its line (a board request's marker after the board's tags): growing downward
+  if (typeof gap !== "number" && gap.side === "right") {
+    const line = Math.min(size.h, 36);
+    const x = Math.max(b.left, Math.min(target.x + target.w + g.above, b.right - size.w));
+    const y = Math.max(b.top, Math.min(target.y + target.h / 2 - line / 2, b.bottom - size.h));
+    return { x: Math.round(x), y: Math.round(y), below: true };
+  }
   // Below first (a request's marker on the element the toolbar sits above), above when there is no room below
   if (typeof gap !== "number" && gap.first === "below" && target.y + target.h + g.below + size.h <= b.bottom) return { ...placeX(target, size, b), y: Math.round(Math.max(b.top, target.y + target.h + g.below)), below: true };
   if (y < b.top) {

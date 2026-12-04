@@ -3056,10 +3056,19 @@ export function App() {
       const v = viewStore.get();
       box = { x: v.x + (b.x + r.x) * v.zoom, y: v.y + (b.y + r.y) * v.zoom, w: r.w * v.zoom, h: r.h * v.zoom };
     } else {
-      // The board's name with its tag row over it ("2 waiting", who changed it): above both, or just under the name (over the board's
-      // top) when the top cards leave no room
+      // The board's label: after its first row of tags ("1 waiting", who changed it), or after its title when there are none. Beside
+      // it, so it covers neither the name nor the board
+      const label = document.querySelector(`.board[data-file="${CSS.escape(file)}"] .board-label`);
+      const tags = [...(label?.querySelectorAll<HTMLElement>(".act-tags > *") ?? [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+      const row = tags.length ? tags.filter((r) => Math.abs(r.top - tags[0].top) < 4) : [label?.querySelector(".board-title")?.getBoundingClientRect()].filter((r): r is DOMRect => !!r && r.width > 0);
+      if (!row.length) return null;
+      const x0 = Math.min(...row.map((r) => r.left)), x1 = Math.max(...row.map((r) => r.right));
+      box = { x: x0, y: row[0].top, w: x1 - x0, h: row[0].height };
+      // Out of sight only with the board itself (its tags may sit behind the top cards: then it stays just under them)
       const v = viewStore.get();
-      box = { x: v.x + b.x * v.zoom, y: v.y + b.y * v.zoom - 56, w: b.w * v.zoom, h: 56 };
+      const bx = v.x + b.x * v.zoom, by = v.y + b.y * v.zoom;
+      if (bx + b.w * v.zoom < anchorBounds.left || bx > anchorBounds.right || by + b.h * v.zoom < anchorBounds.top || by - 56 > anchorBounds.bottom) return null;
+      return box;
     }
     if (!box || box.x + box.w < anchorBounds.left || box.x > anchorBounds.right || box.y + box.h < anchorBounds.top || box.y > anchorBounds.bottom) return null;
     return box;
@@ -3536,7 +3545,7 @@ export function App() {
               target={() => reqBox(g.file, g.path)}
               bounds={anchorBounds}
               // Under its element (the toolbar keeps the place above, and the board's name stays clear), above when there is no room
-              gap={g.path ? { ...(barHere || selHere ? (ELEMENT_GAP as { above: number; below: number }) : { above: 8, below: 8 }), first: "below" } : 8}
+              gap={g.path ? { ...(barHere || selHere ? (ELEMENT_GAP as { above: number; below: number }) : { above: 8, below: 8 }), first: "below" } : { above: 8, below: 8, side: "right" }}
               items={g.items}
               open={g.items.some((c) => mkOpen.has(c.id))}
               onOpen={(o) =>
