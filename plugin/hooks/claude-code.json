@@ -1,0 +1,15 @@
+{
+  "description": "Easel: wake this session when the person sends a request from the Easel canvas to the agent they are talking to (opt out with EASEL_NO_WAKE=1)",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/wake.mjs\" --for 86400", "asyncRewake": true, "timeout": 86400 }]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/wake.mjs\" --for 86400", "asyncRewake": true, "timeout": 86400 }]
+      }
+    ]
+  }
+}

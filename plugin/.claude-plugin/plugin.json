@@ -2,7 +2,7 @@
   "name": "easel",
   "displayName": "Easel",
   "version": "0.4.0",
-  "description": "Design screens as plain HTML on a live canvas: the Easel MCP tools, a skill that knows the loop (claim, write, check tokens, screenshot, comment), /easel:open and /easel:variants",
+  "description": "Design screens as plain HTML on a live canvas: the Easel MCP tools, a skill that knows the loop (claim, write, check tokens, screenshot, comment), /easel:open, /easel:variants, and a hook that wakes the session for requests left on the canvas",
   "author": {
     "name": "Hyun Park",
     "url": "https://github.com/nemodleo"
@@ -18,5 +18,6 @@
     "ui",
     "prototyping"
   ],
-  "mcpServers": "./mcp.json"
+  "mcpServers": "./mcp.json",
+  "hooks": "./hooks/claude-code.json"
 }

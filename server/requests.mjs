@@ -310,6 +310,8 @@ const brief = (c, by) => ({
   ...(c.request.attach?.kind ? { kind: c.request.attach.kind } : {}),
   ...(c.request.by ? { by: c.request.by } : {}),
   ...(c.request.left ? { left: c.request.left } : {}),
+  // When an agent first listed it while waiting (the Claude Code wake hook announces a request again only while this is unset)
+  ...(c.request.seenAt ? { seenAt: c.request.seenAt } : {}),
 });
 
 /** In-memory: each taken request's board contents when it was taken, so finishing can tell which boards changed */
