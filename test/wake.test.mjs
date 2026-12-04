@@ -96,8 +96,12 @@ test("one watcher per session: a live, fresh lock holds; a dead pid or a stale l
   assert.notEqual(lockFile(home, "a"), lockFile(home, "b"));
 });
 
-test("hooks.json: SessionStart and Stop run wake.mjs with asyncRewake, a timeout equal to --for, from the plugin root", async () => {
-  const h = JSON.parse(await fs.readFile(path.join(TOOL_ROOT, "plugin/hooks/hooks.json"), "utf8"));
+test("the hook file: declared by the Claude Code manifest only, SessionStart and Stop run wake.mjs with asyncRewake and a timeout equal to --for", async () => {
+  const manifest = JSON.parse(await fs.readFile(path.join(TOOL_ROOT, "plugin/.claude-plugin/plugin.json"), "utf8"));
+  assert.equal(manifest.hooks, "./hooks/claude-code.json");
+  assert.equal(JSON.parse(await fs.readFile(path.join(TOOL_ROOT, "plugin/plugin.json"), "utf8")).hooks, undefined, "not in the Codex manifest");
+  assert.ok(!existsSync(path.join(TOOL_ROOT, "plugin/hooks/hooks.json")), "not at the default path, which Codex also reads");
+  const h = JSON.parse(await fs.readFile(path.join(TOOL_ROOT, "plugin/hooks/claude-code.json"), "utf8"));
   assert.deepEqual(Object.keys(h.hooks).sort(), ["SessionStart", "Stop"]);
   for (const ev of ["SessionStart", "Stop"]) {
     const [hook] = h.hooks[ev][0].hooks;

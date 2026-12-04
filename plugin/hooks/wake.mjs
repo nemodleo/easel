@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // AI-generated with Claude Code, 2026-12-04, reviewed by Hyun Park
-// Claude Code hook (plugin/hooks/hooks.json, SessionStart + Stop, asyncRewake): waits in the background while the session is idle
+// Claude Code hook (plugin/hooks/claude-code.json, declared in plugin/.claude-plugin/plugin.json only, SessionStart + Stop, asyncRewake): waits in the background while the session is idle
 // and wakes it when the person sends a request from the Easel canvas to "the agent you're already talking to". Exit 2 wakes the
 // session and shows our one stderr line to Claude; exit 0 ends quietly. Self-contained on purpose: the plugin folder is installed
 // on its own (sparse), without the rest of the package, so nothing here imports from server/.
