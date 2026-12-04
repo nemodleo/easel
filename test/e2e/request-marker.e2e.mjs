@@ -158,7 +158,7 @@ test("a board request sits beside the board's tags; two on one element are one m
   const b = await mk("").boundingBox();
   const board = await page.locator('.board[data-file="scr-02.html"] .board-frame').boundingBox();
   assert.ok(b.x >= tag.x + tag.width, `after the tags (${JSON.stringify([b, tag])})`);
-  assert.ok(Math.abs(b.y + 18 - (tag.y + tag.height / 2)) <= 6, `on their line (kept under the top cards) (${JSON.stringify([b, tag])})`);
+  assert.ok(Math.abs(b.y - Math.max(56, tag.y + tag.height / 2 - 18)) <= 2, `on their line, kept under the top cards (${JSON.stringify([b, tag])})`);
   assert.ok(b.y + b.height <= board.y, "above the board");
   // Someone else's requests do not open by themselves
   assert.doesNotMatch(await mk("").getAttribute("class"), /is-open/);
