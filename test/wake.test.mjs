@@ -5,7 +5,7 @@
 // request, a second session, a folder outside the project, and EASEL_NO_WAKE=1
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import fs from "node:fs/promises";
 import net from "node:net";
 import os from "node:os";
@@ -15,7 +15,7 @@ import { after, before, test } from "node:test";
 import { TOOL_ROOT } from "../server/args.mjs";
 import { createServer } from "../server/index.mjs";
 import { extraRoutes } from "../server/routes.mjs";
-import { acquireLock, announcedDir, claim, idFile, lockFile, parseFor, parseInput, pickCanvas, prune, releaseLock, touchLock, waitingForMe, wakeLine } from "../plugin/hooks/wake.mjs";
+import { acquireLock, announcedDir, claim, idFile, lockFile, nextRound, parseFor, parseInput, pickCanvas, prune, releaseLock, REANNOUNCE_MAX, rounds, touchLock, waitingForMe, wakeLine } from "../plugin/hooks/wake.mjs";
 
 const WAKE = path.join(TOOL_ROOT, "plugin/hooks/wake.mjs");
 const tmp = () => fs.mkdtemp(path.join(os.tmpdir(), "easel-wake-")).then((d) => fs.realpath(d));
@@ -63,13 +63,35 @@ test("the wake line has a count and the instruction, nothing else", () => {
   assert.ok(!wakeLine(2).includes("\n"));
 });
 
-test("announce once: the first claim of an id wins, a claim is dropped when the request is no longer waiting", async () => {
+test("announcement rounds: first time at once; again only unseen, after the grace, for a later watcher, at most REANNOUNCE_MAX more", () => {
+  const T = 1_000_000;
+  const o = { startedAt: T, now: T + 60000, grace: 20000, max: 3 };
+  assert.equal(nextRound({ id: "c1" }, undefined, o), 1, "never announced");
+  assert.equal(nextRound({ id: "c1" }, [{ round: 1, at: T - 30000 }], o), 2, "lost first wake: announced again by a watcher started after it");
+  assert.equal(nextRound({ id: "c1", seenAt: "x" }, [{ round: 1, at: T - 30000 }], o), 0, "an agent listed it: not again");
+  assert.equal(nextRound({ id: "c1" }, [{ round: 1, at: T + 1000 }], o), 0, "claimed while this watcher ran: never repeated in the same run");
+  assert.equal(nextRound({ id: "c1" }, [{ round: 1, at: T - 5000 }], { ...o, now: T + 10000 }), 0, "within the grace");
+  assert.equal(nextRound({ id: "c1" }, [1, 2, 3].map((round) => ({ round, at: T - 30000 })), o), 4);
+  assert.equal(nextRound({ id: "c1" }, [1, 2, 3, 4].map((round) => ({ round, at: T - 30000 })), o), 0, "cap reached");
+  assert.equal(REANNOUNCE_MAX, 3);
+});
+
+test("round files: one watcher wins each round, rounds are kept per id, dropped when the request is no longer waiting", async () => {
   const d = path.join(await tmp(), "announced");
-  assert.deepEqual(claim(d, ["c1", "c2"]), ["c1", "c2"]);
-  assert.deepEqual(claim(d, ["c1", "c2", "c3"]), ["c3"], "another watcher (or this one re-armed) does not announce c1, c2 again");
+  const req = (id, extra = {}) => ({ id, state: "waiting", for: "any agent", ...extra });
+  const T = Date.now();
+  assert.deepEqual(claim(d, [req("c1"), req("c2")], { startedAt: T }), ["c1", "c2"]);
+  assert.deepEqual(claim(d, [req("c1"), req("c2"), req("c3")], { startedAt: T }), ["c3"], "another watcher started earlier does not announce c1, c2 again");
+  // A watcher started later (the re-armed one after the turn that lost the wake), past the grace
+  for (const n of readdirSync(d)) writeFileSync(path.join(d, n), new Date(T - 60000).toISOString() + "\n");
+  const later = { startedAt: T, grace: 20000 };
+  assert.deepEqual(claim(d, [req("c1"), req("c2", { seenAt: "x" })], later), ["c1"], "c1 unseen: round 2; c2 seen: not again");
+  assert.deepEqual(claim(d, [req("c1")], later), [], "round 2 was just claimed: within the grace, and newer than this watcher");
+  assert.deepEqual(rounds(d).get("c1").map((r) => r.round), [1, 2]);
   prune(d, ["c2", "c3"]);
-  assert.deepEqual(readdirSync(d).sort(), ["c2", "c3"]);
-  assert.deepEqual(claim(d, ["c1"]), ["c1"], "c1 was taken and is waiting again: announced again");
+  assert.deepEqual(readdirSync(d).sort(), ["c2.1", "c3.1"]);
+  assert.deepEqual(claim(d, [req("c1")], { startedAt: T }), ["c1"], "c1 was taken and is waiting again: starts over at round 1");
+  assert.deepEqual(rounds(d).get("c1").map((r) => r.round), [1]);
   assert.equal(idFile("../x y"), "___x_y");
   prune(path.join(d, "missing"), []); // no folder: nothing to do
   const home = await tmp();
@@ -174,7 +196,7 @@ const clearRequests = async () => {
   for (const r of (await call("GET", "/api/requests?context=0")).body.requests) if (r.state === "waiting") await call("POST", "/api/requests", { action: "cancel", id: r.id });
 };
 
-test("a new request for the session agent: the watcher exits 2 with one clean line; re-armed, it stays quiet about the same request", { skip }, async () => {
+test("a new request for the session agent: the watcher exits 2 with one clean line; once an agent has listed it, a re-armed watcher stays quiet", { skip }, async () => {
   await setMode("host");
   const w = watcher();
   assert.equal(await within(w.exited, 900), "still running", "nothing waiting yet");
@@ -184,12 +206,32 @@ test("a new request for the session agent: the watcher exits 2 with one clean li
   assert.equal(r.stderr, wakeLine(1) + "\n");
   assert.ok(!r.stderr.includes("IGNORE") && r.stdout === "", "no request text anywhere");
   assert.ok(!existsSync(lockFile(home, "s1")), "lock released");
-  // The turn ended without taking it; Stop re-arms the watcher: no second wake for the same request
-  const again = watcher();
-  assert.equal(await within(again.exited, 1500), "still running");
+  // The session listed it (list_requests sends the agent header: seenAt) but its turn ended without taking it; Stop re-arms
+  await call("GET", "/api/requests", undefined, { "X-Easel-Agent": "Claude Code", "X-Easel-Client": "mcp-s1" });
+  assert.ok((await call("GET", "/api/requests?context=0")).body.requests[0].seenAt, "seenAt is in the list");
+  const again = watcher({ env: { EASEL_WAKE_GRACE_MS: "100" } });
+  assert.equal(await within(again.exited, 1500), "still running", "seen but not taken: not announced again");
   const s = await again.stop();
   assert.equal(s.code, 0, "SIGTERM: quiet exit");
   assert.ok(!existsSync(lockFile(home, "s1")));
+  await clearRequests();
+});
+
+test("a wake lost mid-turn: the re-armed watcher announces the unseen request again, at most REANNOUNCE_MAX times", { skip }, async () => {
+  await setMode("host");
+  const first = watcher({ session: "lost" });
+  await new Promise((r) => setTimeout(r, 300));
+  await request();
+  assert.equal((await within(first.exited, 5000)).code, 2, "round 1 (the session was busy and dropped it)");
+  for (let i = 0; i < REANNOUNCE_MAX; i++) {
+    const w = watcher({ session: "lost", env: { EASEL_WAKE_GRACE_MS: "200" } });
+    const r = await within(w.exited, 5000);
+    assert.equal(r.code, 2, `re-announcement ${i + 1}`);
+    assert.equal(r.stderr, wakeLine(1) + "\n");
+  }
+  const capped = watcher({ session: "lost", env: { EASEL_WAKE_GRACE_MS: "200" } });
+  assert.equal(await within(capped.exited, 1500), "still running", "cap reached: a session that ignores the line does not loop");
+  assert.equal((await capped.stop()).code, 0);
   await clearRequests();
 });
 
@@ -238,19 +280,20 @@ test("quiet: the setting is Easel chat, the request is for Codex, the session is
 
 test("one watcher per session, and one wake per request across sessions on the same project", { skip }, async () => {
   await setMode("host");
-  const a = watcher({ session: "multi-a" });
+  const fast = { EASEL_WAKE_GRACE_MS: "100" };
+  const a = watcher({ session: "multi-a", env: fast });
   await new Promise((r) => setTimeout(r, 300));
   const a2 = watcher({ session: "multi-a" });
   const second = await within(a2.exited, 3000);
   assert.equal(second.code, 0, "the same session already has a watcher");
   assert.equal(second.stderr, "");
-  const b = watcher({ session: "multi-b" });
+  const b = watcher({ session: "multi-b", env: fast });
   await new Promise((r) => setTimeout(r, 500));
   await request();
   const first = await Promise.race([a.exited.then((x) => ["a", x]), b.exited.then((x) => ["b", x])]);
   assert.equal(first[1].code, 2);
   const other = first[0] === "a" ? b : a;
-  assert.equal(await within(other.exited, 1500), "still running", "the other session is not woken for the same request");
+  assert.equal(await within(other.exited, 1500), "still running", "the other session is not woken for the same request, even past the grace (its watcher started before the round)");
   assert.equal((await other.stop()).code, 0);
   await clearRequests();
 });

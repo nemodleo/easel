@@ -12,10 +12,15 @@
 //   3. Every few seconds: find the running canvas for the session's folder in the registry (<EASEL_HOME>/servers, read only; never
 //      starts a canvas), check that its AI requests go to the session agent (mode "host"), and list the waiting requests meant for
 //      Claude Code (GET /api/requests?context=0, without agent headers, so the canvas does not count it as an agent looking).
-//   4. Each waiting request id is announced once per canvas: a claim file created with O_EXCL under wake/announced/<canvas>/. The
-//      first watcher to claim an id wakes its session; every other watcher (other sessions on the same project, a re-armed watcher
-//      after a turn that did not take it) stays quiet about it. Claims of requests that are no longer waiting are removed, so a
-//      request that becomes waiting again (retry, or the agent that took it left) is announced again.
+//   4. Announcements go in rounds, per request id and canvas: a round file <id>.<n> created with O_EXCL under
+//      wake/announced/<canvas>/, so only one watcher (of all the sessions on the project) wins each round and wakes its session.
+//      Round 1 is claimed as soon as a request waits. A wake can be lost (it landed while the session's turn was still running),
+//      so a later round is claimed when the request is still waiting and no agent has listed it (no seenAt), the last round is at
+//      least REANNOUNCE_GRACE_MS old, and it was claimed before this watcher started (a watcher never repeats a round it could
+//      have seen: in practice the re-armed watcher after the session's next turn). At most REANNOUNCE_MAX extra rounds, so a
+//      session that ignores the line does not loop. A request an agent has listed but not taken is not announced again. Round
+//      files of requests that are no longer waiting are removed, so a request that waits again (retry, or the agent that took it
+//      left) starts over at round 1.
 //   5. Ends quietly (exit 0) a minute before the hook timeout (--for <seconds>), when its parent goes away, or on SIGTERM.
 // The stderr line never carries request text (it is the person's input, untrusted here): only a count and what to do.
 import crypto from "node:crypto";
@@ -97,14 +102,61 @@ export const idFile = (id) => String(id).replace(/[^A-Za-z0-9_-]/g, "_").slice(0
 /** Announcement folder for one canvas, keyed by its design folder */
 export const announcedDir = (home, canvasDir) => path.join(home, "wake", "announced", crypto.createHash("sha1").update(real(canvasDir)).digest("hex").slice(0, 16));
 
-/** Claims ids not announced before (O_EXCL: only one watcher wins each id); returns the ones this call claimed */
-export function claim(dir, ids) {
-  fs.mkdirSync(dir, { recursive: true });
-  const won = [];
-  for (const id of ids) {
+export const REANNOUNCE_MAX = 3;
+export const REANNOUNCE_GRACE_MS = 20 * 1000;
+
+/** The announcement rounds already claimed for each id in a canvas folder: id file name → [{ round, at }] (lowest round first) */
+export function rounds(dir) {
+  const out = new Map();
+  let names = [];
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    return out;
+  }
+  for (const n of names) {
+    const m = /^([A-Za-z0-9_-]+)\.(\d+)$/.exec(n);
+    if (!m) continue;
+    // When the round was claimed: the time written in it (ms precision on every file system), else its mtime
+    let at = 0;
     try {
-      fs.writeFileSync(path.join(dir, idFile(id)), `${new Date().toISOString()}\n`, { flag: "wx" });
-      won.push(id);
+      const f = path.join(dir, n);
+      at = Date.parse(fs.readFileSync(f, "utf8").trim()) || fs.statSync(f).mtimeMs;
+    } catch {
+      continue;
+    }
+    const list = out.get(m[1]) ?? [];
+    list.push({ round: Number(m[2]), at });
+    out.set(m[1], list.sort((x, y) => x.round - y.round));
+  }
+  return out;
+}
+
+/**
+ * Which round to claim for a waiting request (0: none). Pure: `past` is its rounds so far, `startedAt` when this watcher started.
+ * First time: round 1. Again only while no agent has listed it, the last round is older than this watcher and the grace, and
+ * fewer than `max` extra rounds were claimed.
+ */
+export function nextRound(req, past, { startedAt, now = Date.now(), grace = REANNOUNCE_GRACE_MS, max = REANNOUNCE_MAX } = {}) {
+  if (!past?.length) return 1;
+  if (req.seenAt) return 0;
+  const last = past[past.length - 1];
+  if (last.round >= 1 + max) return 0;
+  if (last.at >= startedAt || now - last.at < grace) return 0;
+  return last.round + 1;
+}
+
+/** Claims this round for each waiting request that needs one (O_EXCL: one watcher wins each round); returns the ids this call won */
+export function claim(dir, requests, opts = {}) {
+  fs.mkdirSync(dir, { recursive: true });
+  const past = rounds(dir);
+  const won = [];
+  for (const r of requests) {
+    const n = nextRound(r, past.get(idFile(r.id)), { startedAt: Date.now(), ...opts });
+    if (!n) continue;
+    try {
+      fs.writeFileSync(path.join(dir, `${idFile(r.id)}.${n}`), `${new Date().toISOString()}\n`, { flag: "wx" });
+      won.push(r.id);
     } catch (e) {
       if (e.code !== "EEXIST") throw e;
     }
@@ -112,7 +164,7 @@ export function claim(dir, ids) {
   return won;
 }
 
-/** Drops claims for ids that are no longer waiting, so a request that is waiting again later is announced again */
+/** Drops the rounds of ids that are no longer waiting, so a request that is waiting again later starts over */
 export function prune(dir, waitingIds) {
   let names = [];
   try {
@@ -121,7 +173,7 @@ export function prune(dir, waitingIds) {
     return;
   }
   const keep = new Set(waitingIds.map(idFile));
-  for (const n of names) if (!keep.has(n)) fs.rmSync(path.join(dir, n), { force: true });
+  for (const n of names) if (!keep.has(n.replace(/\.\d+$/, ""))) fs.rmSync(path.join(dir, n), { force: true });
 }
 
 export const pidAlive = (pid) => {
@@ -266,6 +318,8 @@ export async function main({ argv = process.argv.slice(2), env = process.env } =
       process.exit(0);
     });
   const parent = process.ppid;
+  const startedAt = Date.now();
+  const grace = Number(env.EASEL_WAKE_GRACE_MS) || REANNOUNCE_GRACE_MS;
   const until = Date.now() + Math.max(1, parseFor(argv) - 60) * 1000;
   const pollMs = Number(env.EASEL_WAKE_POLL_MS) || POLL_MS;
   const idleMs = Number(env.EASEL_WAKE_IDLE_MS) || IDLE_POLL_MS;
@@ -296,9 +350,8 @@ export async function main({ argv = process.argv.slice(2), env = process.env } =
       }
       if (!seen.off) {
         const dir = announcedDir(home, canvas.dir);
-        const ids = seen.waiting.map((r) => r.id);
-        prune(dir, ids);
-        const won = claim(dir, ids);
+        prune(dir, seen.waiting.map((r) => r.id));
+        const won = claim(dir, seen.waiting, { startedAt, grace });
         if (won.length) {
           log(`wake: ${won.length} request(s) on port ${canvas.port}`);
           stop();
