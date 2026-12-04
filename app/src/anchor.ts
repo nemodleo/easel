@@ -12,12 +12,14 @@ export type Box = { x: number; y: number; w: number; h: number };
 export type Bounds = { left: number; top: number; right: number; bottom: number };
 
 /** Space kept from the target: one gap, or one above and one below (the element's move tab stands 20 over its top-left corner) */
-export type Gap = number | { above: number; below: number };
+export type Gap = number | { above: number; below: number; first?: "below" };
 /** Where a box of `size` goes for `target`: above with the gap, else below, else pinned to the top of the bounds; centred, then clamped */
 export function place(target: Box, size: { w: number; h: number }, b: Bounds, gap: Gap = 8): { x: number; y: number; below: boolean } {
   const g = typeof gap === "number" ? { above: gap, below: gap } : gap;
   let below = false;
   let y = target.y - g.above - size.h;
+  // Below first (a request's marker on the element the toolbar sits above), above when there is no room below
+  if (typeof gap !== "number" && gap.first === "below" && target.y + target.h + g.below + size.h <= b.bottom) return { ...placeX(target, size, b), y: Math.round(Math.max(b.top, target.y + target.h + g.below)), below: true };
   if (y < b.top) {
     const under = target.y + target.h + g.below;
     if (under + size.h <= b.bottom) {
@@ -26,15 +28,15 @@ export function place(target: Box, size: { w: number; h: number }, b: Bounds, ga
     } else y = b.top;
   }
   y = Math.max(b.top, Math.min(y, b.bottom - size.h));
-  let x = target.x + target.w / 2 - size.w / 2;
-  x = Math.max(b.left, Math.min(x, b.right - size.w));
-  return { x: Math.round(x), y: Math.round(y), below };
+  return { ...placeX(target, size, b), y: Math.round(y), below };
 }
+const placeX = (target: Box, size: { w: number }, b: Bounds) => ({ x: Math.round(Math.max(b.left, Math.min(target.x + target.w / 2 - size.w / 2, b.right - size.w))) });
 
-/** Keeps `ref` placed at `target()` (window px) inside `bounds`, through every view change; hidden while there is no target */
-export function useAnchored(ref: RefObject<HTMLElement | null>, store: ViewStore, target: () => Box | null, bounds: Bounds, gap: Gap = 8) {
-  const live = useRef({ target, bounds, gap });
-  live.current = { target, bounds, gap };
+/** Keeps `ref` placed at `target()` (window px) inside `bounds`, through every view change; hidden while there is no target. `avoid`:
+ * boxes of this selector earlier in the page that it would overlap push it on, past them (request markers at elements close together) */
+export function useAnchored(ref: RefObject<HTMLElement | null>, store: ViewStore, target: () => Box | null, bounds: Bounds, gap: Gap = 8, avoid?: string) {
+  const live = useRef({ target, bounds, gap, avoid });
+  live.current = { target, bounds, gap, avoid };
   const apply = () => {
     const el = ref.current;
     if (!el) return;
@@ -44,6 +46,14 @@ export function useAnchored(ref: RefObject<HTMLElement | null>, store: ViewStore
       return;
     }
     const p = place(t, { w: el.offsetWidth, h: el.offsetHeight }, live.current.bounds, live.current.gap);
+    if (live.current.avoid)
+      for (const o of document.querySelectorAll<HTMLElement>(live.current.avoid)) {
+        if (o === el) break;
+        if (o.style.visibility === "hidden") continue;
+        const ox = parseFloat(o.style.left), oy = parseFloat(o.style.top);
+        const hit = p.x < ox + o.offsetWidth && ox < p.x + el.offsetWidth && p.y < oy + o.offsetHeight && oy < p.y + el.offsetHeight;
+        if (hit) p.y = p.below ? oy + o.offsetHeight + 6 : oy - 6 - el.offsetHeight;
+      }
     el.style.left = `${p.x}px`;
     el.style.top = `${p.y}px`;
     el.style.visibility = "";

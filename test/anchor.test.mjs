@@ -42,3 +42,9 @@ test("kept inside the bounds sideways and at the foot", () => {
   assert.equal(an.place({ x: 1400, y: 300, w: 100, h: 40 }, SIZE, B).x, 1428 - 400, "near the right (an open column's edge)");
   assert.equal(an.place({ x: 500, y: 1200, w: 100, h: 40 }, SIZE, B).y, 840 - 36, "an element below the window: just over the dock");
 });
+
+test("below first (a request's marker under its element, the toolbar keeping the place above); above when there is no room below", () => {
+  assert.deepEqual(an.place({ x: 500, y: 300, w: 100, h: 40 }, SIZE, B, { above: 28, below: 12, first: "below" }), { x: 350, y: 352, below: true });
+  assert.deepEqual(an.place({ x: 500, y: 300, w: 100, h: 40 }, SIZE, B, { above: 8, below: 8, first: "below" }), { x: 350, y: 348, below: true });
+  assert.deepEqual(an.place({ x: 500, y: 780, w: 100, h: 40 }, SIZE, B, { above: 8, below: 8, first: "below" }), { x: 350, y: 736, below: false });
+});
