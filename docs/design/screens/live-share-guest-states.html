@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="board-size" content="1440x900">
+<title>Proposal · Live share · Guest states</title>
+<link rel="stylesheet" href="../assets/easel.css">
+<style>
+/* Live share proposal, 2026-12-04. Drawn with the app's tokens (easel.css); the guest page is the app's own canvas, so only what differs is drawn. */
+html,body{width:1440px;height:900px;margin:0;background:var(--canvas,#ebe9e4);color:var(--text);font-size:13px;line-height:18px;word-break:keep-all}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:24px;padding:24px;height:900px;box-sizing:border-box}
+.cell{position:relative;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:var(--canvas,#ebe9e4);box-shadow:inset 0 0 0 1px var(--line)}
+.cap{position:absolute;left:16px;top:14px;z-index:3;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--text)}
+.cap em{font-style:normal;font-weight:400;color:var(--muted)}
+.num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:11px;background:var(--accent);color:var(--accent-text);font-weight:600}
+.ghost{position:absolute;inset:0;background:
+  linear-gradient(var(--canvas,#ebe9e4),var(--canvas,#ebe9e4)) }
+.ghost i{position:absolute;border-radius:16px;background:#111}
+.ghost i.o{background:#ff3d17}
+.dim{position:absolute;inset:0;background:rgba(20,20,20,.32)}
+.card{position:relative;z-index:2;margin:auto;width:320px;padding:20px;border-radius:12px;background:var(--panel);box-shadow:var(--float);display:flex;flex-direction:column;gap:12px}
+.card h3{margin:0;font-size:15px;line-height:20px;font-weight:600}
+.card p{margin:0;color:var(--muted)}
+.card .sub{font-size:13px;color:var(--muted);margin-top:-8px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;color:var(--muted)}
+.input{height:36px;display:flex;align-items:center;padding:0 10px;border-radius:8px;background:var(--panel-2);box-shadow:inset 0 0 0 1.5px var(--select);font-size:13px}
+.input .caret{width:1px;height:16px;background:var(--text);margin-left:1px}
+.btn{height:36px;display:flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:var(--text);color:var(--panel);font-size:13px;font-weight:600}
+.btn.quiet{background:var(--panel-2);color:var(--text);font-weight:400}
+.role{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.role .dot{width:8px;height:8px;border-radius:4px;background:var(--ok)}
+.docks{margin:auto;display:flex;flex-direction:column;gap:14px;z-index:2}
+.drow{display:grid;grid-template-columns:44px auto;align-items:center;gap:12px}
+.drow b{font-weight:600}
+.dock{display:flex;align-items:center;gap:4px;height:48px;padding:0 8px;border-radius:12px;background:var(--panel);box-shadow:var(--float)}
+.dock .t{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--text)}
+.dock .t.on{background:var(--text);color:var(--panel)}
+.dock .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.dock span.m{padding:0 6px;color:var(--muted)}
+.foot{position:absolute;left:16px;right:16px;bottom:14px;z-index:3;color:var(--muted)}
+.cell:has(.dim) :is(.cap,.cap em,.foot){color:#fff}
+.plain{margin:auto;display:flex;flex-direction:column;gap:10px;width:360px;z-index:2}
+.plain .mark{font-weight:600;font-size:15px;color:var(--text);margin-bottom:8px}
+.plain h3{margin:0;font-size:15px;line-height:20px}
+.plain p{margin:0;color:var(--muted)}
+.toast{position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:18px;background:var(--panel);box-shadow:var(--float);white-space:nowrap}
+.spin{width:12px;height:12px;border-radius:6px;border:2px solid var(--line);border-top-color:var(--muted)}
+
+</style>
+</head>
+<body>
+<div class="grid">
+  <section class="cell">
+    <div class="cap"><span>이름 묻기</span><em>링크를 처음 열 때 한 번</em></div>
+    <div class="ghost"><i style="left:150px;top:70px;width:150px;height:300px"></i><i class="o" style="left:330px;top:70px;width:150px;height:300px"></i><i style="left:510px;top:70px;width:150px;height:300px;opacity:.85"></i></div><div class="dim"></div>
+    <div class="card">
+      <h3>한결의 캔버스에 들어가요</h3>
+      <div class="sub">Intercut No.14 — city film festival</div>
+      <div class="field"><label>다른 사람에게 보일 이름</label><div class="input">김지우<span class="caret"></span></div></div>
+      <div class="role"><span class="dot"></span>이 링크로는 보고 댓글을 남길 수 있어요</div>
+      <button class="btn">들어가기</button>
+    </div>
+    <div class="foot">이름은 이 브라우저에만 남아요. 다음에 같은 링크를 열면 바로 들어가요.</div>
+  </section>
+  <section class="cell">
+    <div class="cap"><span class="num">3</span><span>링크마다 달라지는 것은 아래 도구 막대뿐</span></div>
+    <div class="docks">
+      <div class="drow"><b>보기</b><div class="dock"><span class="t on"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M4.5 3V14L7.6 11.2L9.8 15L11.4 14.1L9.3 10.4H13Z"/></svg></span><span class="t"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M6.5 10V4.5a1 1 0 0 1 2 0V9V3a1 1 0 0 1 2 0V9V4a1 1 0 0 1 2 0V9.5V6a1 1 0 0 1 2 0V11a4.5 4.5 0 0 1-4.5 4.5H9.5a4 4 0 0 1-3-1.4L3.5 10.5L5 9.5L6.5 11"/></svg></span><span class="sep"></span><span class="m">보기만 할 수 있어요</span></div></div>
+      <div class="drow"><b>댓글</b><div class="dock"><span class="t on"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M4.5 3V14L7.6 11.2L9.8 15L11.4 14.1L9.3 10.4H13Z"/></svg></span><span class="t"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M6.5 10V4.5a1 1 0 0 1 2 0V9V3a1 1 0 0 1 2 0V9V4a1 1 0 0 1 2 0V9.5V6a1 1 0 0 1 2 0V11a4.5 4.5 0 0 1-4.5 4.5H9.5a4 4 0 0 1-3-1.4L3.5 10.5L5 9.5L6.5 11"/></svg></span><span class="t"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M2.5 3.5H15.5V12.5H7.5L4.5 15.5V12.5H2.5Z"/></svg></span><span class="sep"></span><span class="m">댓글을 남길 수 있어요</span></div></div>
+      <div class="drow"><b>편집</b><div class="dock"><span class="t on"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M4.5 3V14L7.6 11.2L9.8 15L11.4 14.1L9.3 10.4H13Z"/></svg></span><span class="t"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M6.5 10V4.5a1 1 0 0 1 2 0V9V3a1 1 0 0 1 2 0V9V4a1 1 0 0 1 2 0V9.5V6a1 1 0 0 1 2 0V11a4.5 4.5 0 0 1-4.5 4.5H9.5a4 4 0 0 1-3-1.4L3.5 10.5L5 9.5L6.5 11"/></svg></span><span class="t"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M2.5 3.5H15.5V12.5H7.5L4.5 15.5V12.5H2.5Z"/></svg></span><span class="t"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M3 3.5H14M8.5 3.5V15"/></svg></span><span class="sep"></span><span class="m">글자와 스타일을 고칠 수 있어요</span></div></div>
+    </div>
+    <div class="foot">새 보드, 도형, 되돌리기 목록, AI, 공유, 내보내기, 프로젝트 메뉴는 어느 링크에도 없어요. 흐리게 두지 않고 아예 빼요.</div>
+  </section>
+  <section class="cell">
+    <div class="cap"><span>소유자가 공유를 끝냄</span><em>Easel을 닫아도 같아요</em></div>
+    <div class="ghost"><i style="left:150px;top:70px;width:150px;height:300px"></i><i class="o" style="left:330px;top:70px;width:150px;height:300px"></i><i style="left:510px;top:70px;width:150px;height:300px;opacity:.85"></i></div><div class="dim"></div>
+    <div class="toast" style="top:56px;opacity:.0"></div>
+    <div class="card">
+      <h3>한결 님이 공유를 끝냈어요</h3>
+      <p>지금 보이는 화면은 마지막 모습이에요. 이 브라우저에 저장되지 않아요.</p>
+      <button class="btn quiet">창 닫기</button>
+    </div>
+    <div class="foot">잠깐 끊긴 것과 구분해요. 끊기면 위에 "다시 잇는 중…"만 뜨고, 30초 안에 돌아오면 그대로 이어져요.</div>
+  </section>
+  <section class="cell">
+    <div class="cap"><span>틀렸거나 끝난 링크</span></div>
+    <div class="plain">
+      <div class="mark">Easel</div>
+      <h3>이 링크로는 들어갈 수 없어요</h3>
+      <p>공유가 끝났거나, 링크가 바뀌었거나, 주소 끝(# 뒤)이 잘렸어요. 보낸 사람에게 새 링크를 받아요.</p>
+    </div>
+    <div class="foot">이유를 하나로 좁혀 말하지 않아요. 중계 서버는 열쇠를 모르니 셋을 구분할 수 없어요.</div>
+  </section>
+</div>
+</body>
+</html>

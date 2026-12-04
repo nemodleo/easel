@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="board-size" content="1440x900">
+<title>Proposal · Live share · Decisions</title>
+<link rel="stylesheet" href="../assets/easel.css">
+<style>
+/* Live share proposal, 2026-12-04. Drawn with the app's tokens (easel.css); the guest page is the app's own canvas, so only what differs is drawn. */
+html,body{width:1440px;height:900px;margin:0;background:var(--canvas,#ebe9e4);color:var(--text);font-size:13px;line-height:18px;word-break:keep-all}
+
+body{padding:56px 64px;box-sizing:border-box}
+h1{margin:0 0 6px;font-size:28px;line-height:36px;font-weight:700}
+.lead{margin:0 0 28px;font-size:15px;line-height:22px;color:var(--muted);max-width:980px}
+ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:20px 40px}
+li{display:grid;grid-template-columns:32px 1fr;gap:4px 14px;padding:18px 20px;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.n{grid-row:1/3;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:14px;background:var(--accent);color:var(--accent-text);font-size:15px;font-weight:600}
+h2{margin:0;font-size:17px;line-height:24px;font-weight:600}
+p{margin:0;font-size:14px;line-height:21px;color:var(--text)}
+p .why{color:var(--muted)}
+.foot{margin-top:24px;font-size:14px;line-height:21px;color:var(--muted)}
+
+</style>
+</head>
+<body>
+<h1>실시간 공유 · 설계 결정</h1>
+<p class="lead">소유자의 Easel이 원본이고 easel.d-t-it.com은 암호문만 옮긴다. 1단계는 같이 보기(커서, 이름, 댓글), 2단계는 같이 고치기, 3단계는 링크별 역할. 보드의 주황 번호가 아래 결정과 짝이다.</p>
+<ol><li><span class="n">1</span><h2>쉴 때는 공유 버튼 하나가 상태를 말한다</h2><p>공유 중이면 공유 아이콘이 초록 점으로, ‘공유’ 글자가 들어온 사람 얼굴로 바뀐다. 오른쪽 위 카드는 폭 288px 그대로, 새 칸도 없다. 손님 화면에서도 같은 자리에 같은 얼굴이 보인다. <span class="why">이유: 쉬는 막대는 넓히지 않는다. 공유 중인지와 누가 있는지는 한눈에 같은 곳에서 보면 된다.</span></p></li><li><span class="n">2</span><h2>실시간 공유가 내보내기 위에, 꺼짐은 제목·버튼·한 줄</h2><p>공유 창 맨 위에 둔다. 꺼져 있을 때는 ‘시작’ 버튼과 설명 한 줄뿐이고, 켜면 그 자리가 넓어진다. 아래 ‘보기 전용 사본 공유’는 지금 모습 그대로다. <span class="why">이유: 같이 보는 일이 사본을 만드는 일보다 자주, 먼저 온다. 쉴 때 작게, 열면 넉넉하게.</span></p></li><li><span class="n">3</span><h2>역할은 사람이 아니라 링크에 붙는다</h2><p>보기·댓글·편집을 고르면 그 역할의 링크가 보인다. 링크마다 열쇠가 따로라서 어떤 링크로 왔는지는 소유자의 컴퓨터가 알고, 손님은 역할을 바꿀 수 없다. 손님 화면에서 달라지는 것은 아래 도구 막대뿐이다. <span class="why">이유: 사람마다 권한을 고르는 화면이 필요 없다. 역할을 지키는 곳이 소유자 컴퓨터 한 곳이다.</span></p></li><li><span class="n">4</span><h2>누가 있는지와 막는 법이 한곳에</h2><p>들어온 사람과 그 사람의 역할을 목록으로 보여 준다. 바로 아래 ‘링크 바꾸기’(이전 링크는 즉시 막힘)와 위의 ‘끝내기’, ‘Easel을 닫으면 끝나요’ 한 줄. <span class="why">이유: 링크가 새었을 때 할 일을 찾지 않게 한다. 모르는 이름이 보이면 같은 자리에서 막는다.</span></p></li><li><span class="n">5</span><h2>손님은 누구의 무엇인지, 살아 있는지부터 안다</h2><p>손님 화면 왼쪽 위는 프로젝트 메뉴 대신 ‘한결의 캔버스 · 실시간’. AI, 공유, 새 보드, 도형, 되돌리기, 보드 PNG 내보내기는 흐리게가 아니라 아예 없다. 끝나면 마지막 화면 위에 한 장의 안내. <span class="why">이유: 소유자만 쓰는 기능은 눈에 보이면 눌러 보고 싶어진다. 서버에서도 막지만 화면에서부터 없앤다.</span></p></li><li><span class="n">6</span><h2>다른 사람이 잡은 요소는 그 사람 색 테두리와 이름</h2><p>누가 요소를 고르고 있으면 그 사람 색으로 테두리를 두르고 ‘김지우 편집 중’을 붙인다. 커서에도 이름이 붙는다. 잡혀 있어도 막지는 않는다(마지막 저장이 이긴다). <span class="why">이유: 충돌을 막는 잠금 대신 미리 보여서 피하게 한다. 지금 서버의 ‘누가 어느 보드에’ 표시를 요소 단위로 한 단계 내린 것이다.</span></p></li></ol>
+<p class="foot">하지 않은 것: 사람별 권한 화면, 대기실·승인, 채팅, 음성, 손님 계정. 모두 1단계를 작게 두려고 뺐다.</p>
+</body>
+</html>
