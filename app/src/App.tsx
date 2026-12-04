@@ -28,7 +28,7 @@ import { Play } from "./Play";
 import { pKey } from "./playKey";
 import { pngFailure, pngName, shortReason } from "./exportPng";
 import { Properties } from "./Properties";
-import { inClaudeDesktop, IntroCard, isReq, ReqCount, RequestComposer, RequestsPanel, useRequests, waitingOn, WaitingTag, type ComposerTarget, type StatusActions } from "./requests";
+import { hasMarker, inClaudeDesktop, IntroCard, isReq, ReqCount, RequestComposer, RequestMarker, RequestsPanel, useDismissed, useRequests, waitingOn, WaitingTag, type ComposerTarget, type StatusActions } from "./requests";
 import { ShareButton } from "./share";
 import { FullView, type FullMode } from "./FullView";
 import { CommentComposer, PinCard } from "./CommentPop";
@@ -243,6 +243,10 @@ export function App() {
   /** The run sent from the inline composer while it works: a marker where its result will appear */
   const [running, setRunning] = useState<{ id: string; at: InlineAt } | null>(null);
   const [result, setResult] = useState<(RunEnd & { at: InlineAt }) | null>(null);
+  /** Requests left for your agent, at their elements (2026-12-04): which markers are open, and the finished ones put away */
+  const [mkOpen, setMkOpen] = useState<ReadonlySet<string>>(new Set());
+  const [mkDismissed, dismissMarkers] = useDismissed();
+  const reqStates = useRef<Map<string, string> | null>(null);
   const chatHandle = useRef<ChatHandle | null>(null);
   /** The one-time Switch / Keep Easel chat card, holding the Ask AI that opened it */
   const [intro, setIntro] = useState<{ target: AskTarget; chat: () => void } | null>(null);
@@ -280,6 +284,22 @@ export function App() {
   }, []);
   useEffect(() => setAuthorName(author), [author]);
   const me = author || strings.app.defaultAuthor;
+  // A marker opens by itself when you leave a request (one by you that was not there before) and when one finishes; the first read of
+  // the comments (a reload) opens nothing
+  useEffect(() => {
+    if (!commentsRead.current) return;
+    const now = new Map(comments.filter(isReq).map((c) => [c.id, c.request!.state]));
+    const prev = reqStates.current;
+    reqStates.current = now;
+    if (!prev) return;
+    const opened = comments.filter((c) => {
+      if (!isReq(c)) return false;
+      const was = prev.get(c.id);
+      const st = c.request!.state;
+      return was ? was !== st && (st === "done" || st === "failed") : st === "waiting" && c.author === me;
+    });
+    if (opened.length) setMkOpen((s) => new Set([...s, ...opened.map((c) => c.id)]));
+  }, [comments]);
   const [lint, setLint] = useState<LintItem[] | null>(null);
   const [a11y, setA11y] = useState<A11yItem[] | null>(null);
   const pendingPick = useRef<{ file: string; paths: string[] } | null>(null);
@@ -402,7 +422,18 @@ export function App() {
       setError(String((e as Error).message));
     }
   }, []);
-  const loadComments = useCallback(() => api.get<{ comments: Comment[] }>("/api/comments").then((r) => setComments(r.comments)).catch(() => {}), []);
+  const commentsRead = useRef(false);
+  const loadComments = useCallback(
+    () =>
+      api
+        .get<{ comments: Comment[] }>("/api/comments")
+        .then((r) => {
+          commentsRead.current = true;
+          setComments(r.comments);
+        })
+        .catch(() => {}),
+    [],
+  );
   const loadHistory = useCallback(() => api.get<typeof hist>("/api/history").then(setHist).catch(() => {}), []);
   // Every board that loads reports its errors, so this runs once per new iframe: the same list keeps the same object (no render)
   const loadErrors = useCallback(() => api.get<{ errors: Record<string, BoardError[]> }>("/api/errors").then((r) => setErrors((cur) => (JSON.stringify(cur) === JSON.stringify(r.errors) ? cur : r.errors))).catch(() => {}), []);
@@ -1173,8 +1204,8 @@ export function App() {
       if (!t) return strings.app.emptyPage;
       try {
         await api.post("/api/requests", { action: "create", file: t.file, path: t.path, text, author: me, attach: { kind: t.kind, label: t.label, ...(t.boards ? { boards: t.boards } : {}) } });
+        // The marker at the element says it was sent (and what to do next); no toast
         setInlineAt(null);
-        toast({ tone: "ok", text: strings.requests.added });
         return null;
       } catch (e) {
         return (e as Error).message;
@@ -2684,7 +2715,9 @@ export function App() {
     const hov = hover?.file === f && inlinePlay !== f && !(editing && edit.state.paths.includes(hover.path)) ? hover : null;
     const mq = elMarquee?.file === f ? elMarquee.rect : null;
     const png = exportingPng.includes(f);
-    if (!editing && !lg.length && !changed && !hov && !mq && !png) return null;
+    // The elements requests point at, outlined while their marker is out (a finished one has the change's own outline)
+    const reqEls = doc && !clean && inlinePlay !== f ? [...new Set(comments.filter((c) => c.file === f && c.path && c.request?.state !== "done" && hasMarker(c, mkDismissed)).map((c) => c.path))].map((p) => elementAt(doc, p)).filter((e): e is Element => !!e) : [];
+    if (!editing && !lg.length && !changed && !hov && !mq && !png && !reqEls.length) return null;
     // Outlines stay the same width on screen whatever the zoom
     const px = 1 / Math.max(zoom, 0.05);
     return (
@@ -2692,6 +2725,7 @@ export function App() {
         {png && <div className="export-badge" role="status" style={{ transform: `scale(${1 / Math.max(zoom, 0.25)})` }}>{strings.canvas.exportingPng}</div>}
         {changed && <ChangeOutline frame={frames.current.get(f) ?? null} paths={changed.paths} zoom={zoom} />}
         {lg.length > 0 && board && <GuidesOverlay guides={lg} w={board.boards[f].w} h={board.boards[f].h} />}
+        {reqEls.map((e, i) => <Box key={`req${i}`} r={rectOf(e)} cls="req-out" px={px} />)}
         {hov && <Box r={hov.rect} cls="hover" px={px} />}
         {editing && edit.state.rects.map((r, i) => <Box key={i} r={r} cls="sel" px={px} />)}
         {mq && <Box r={mq} cls="marquee-el" px={px} />}
@@ -2994,6 +3028,41 @@ export function App() {
   const aiButtonBox = (): Box | null => {
     const r = document.querySelector<HTMLElement>(".oc-rhead .ask-ai")?.getBoundingClientRect();
     return r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
+  };
+  /** Requests with a marker, by where they point: the element when its board is live and it is there, else the board's name. One
+   * marker per place, with a count (never two on top of each other) */
+  const reqMarkers = (() => {
+    if (sheet || playFile) return [];
+    const on = new Set(visibleBoards);
+    const groups = new Map<string, Comment[]>();
+    for (const c of comments) {
+      if (!on.has(c.file) || !hasMarker(c, mkDismissed)) continue;
+      const doc = c.path ? frames.current.get(c.file)?.contentDocument : null;
+      const key = `${c.file}|${doc && elementAt(doc, c.path) ? c.path : ""}`;
+      groups.set(key, [...(groups.get(key) ?? []), c]);
+    }
+    // Elements first: a board's marker that would cover one moves on past it
+    return [...groups].map(([key, items]) => ({ key, file: items[0].file, path: key.slice(items[0].file.length + 1), items })).sort((x, y) => Number(!x.path) - Number(!y.path));
+  })();
+  /** A request marker's place: the element's box from its board's page, or the board with its name; none while it is out of sight */
+  const reqBox = (file: string, path: string): Box | null => {
+    const b = board.boards[file];
+    if (!b) return null;
+    const doc = path ? frames.current.get(file)?.contentDocument : null;
+    const el = doc ? elementAt(doc, path) : null;
+    let box: Box | null;
+    if (el) {
+      const r = rectOf(el);
+      const v = viewStore.get();
+      box = { x: v.x + (b.x + r.x) * v.zoom, y: v.y + (b.y + r.y) * v.zoom, w: r.w * v.zoom, h: r.h * v.zoom };
+    } else {
+      // The board's name with its tag row over it ("2 waiting", who changed it): above both, or just under the name (over the board's
+      // top) when the top cards leave no room
+      const v = viewStore.get();
+      box = { x: v.x + b.x * v.zoom, y: v.y + b.y * v.zoom - 56, w: b.w * v.zoom, h: 56 };
+    }
+    if (!box || box.x + box.w < anchorBounds.left || box.x > anchorBounds.right || box.y + box.h < anchorBounds.top || box.y > anchorBounds.bottom) return null;
+    return box;
   };
   const boxOf = (at: { kind: string; file?: string; path?: string }): Box | null => {
     if (at.kind === "element" && at.file === editFile && edit.state.selection?.path === at.path) return elementBox();
@@ -3455,6 +3524,33 @@ export function App() {
             onClose={() => setResult(null)}
           />
         )}
+        {reqMarkers.map((g) => {
+          // The inline composer on the same place takes it while open; the element toolbar keeps its place above, the marker goes below
+          if (inlineAt && inlineAt.file === g.file && (inlineAt.kind === "element" ? inlineAt.path === g.path : !g.path)) return null;
+          const barHere = !!g.path && etbOn && editFile === g.file && etbSel?.path === g.path;
+          const selHere = !!g.path && editFile === g.file && edit.state.selection?.path === g.path;
+          return (
+            <RequestMarker
+              key={g.key}
+              store={viewStore}
+              target={() => reqBox(g.file, g.path)}
+              bounds={anchorBounds}
+              // Under its element (the toolbar keeps the place above, and the board's name stays clear), above when there is no room
+              gap={g.path ? { ...(barHere || selHere ? (ELEMENT_GAP as { above: number; below: number }) : { above: 8, below: 8 }), first: "below" } : 8}
+              items={g.items}
+              open={g.items.some((c) => mkOpen.has(c.id))}
+              onOpen={(o) =>
+                setMkOpen((s) => {
+                  const n = new Set(s);
+                  for (const c of g.items) o ? n.add(c.id) : n.delete(c.id);
+                  return n;
+                })
+              }
+              a={reqActions}
+              onDismiss={dismissMarkers}
+            />
+          );
+        })}
         {paneMap && (
           <nav className="oc-card oc-nav oc-nav-c" style={{ left: inset, bottom: mapBottom, width: MAP_W }} aria-label={strings.app.navigation}>
             <MinimapOf store={viewStore} className="oc-map" w={MAP_W} h={MAP_H} inset={6} reserve={32} rects={rects} selected={selected} size={size} onJump={centreOn} />
