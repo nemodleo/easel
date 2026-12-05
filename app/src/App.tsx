@@ -337,6 +337,17 @@ export function App() {
   const searchRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const ask = useDialog();
+  /** The one way to change your name: comments, and the name live-share guests see (saved on this computer, not in the folder) */
+  const renameAuthor = async () => {
+    const r = await ask.prompt({ title: strings.dialog.authorTitle, label: strings.dialog.name, value: author, ok: strings.dialog.save });
+    if (!r?.value.trim()) return;
+    setAuthor(r.value.trim());
+    try {
+      localStorage.setItem("design-canvas:author", r.value.trim());
+    } catch {
+      /* ignore */
+    }
+  };
   // New-version notice: a dot beside the project's name and a row on top of the project menu while a newer Easel exists (no toast at
   // launch). Asked when the page loads, every three hours, and when the server says the update moved on. The row updates in one click
   // where Easel can replace itself (npx's cache, a global install), else copies the command. Across the restart the page waits for the
@@ -3630,7 +3641,7 @@ export function App() {
               <span className="ask-ai-short" aria-hidden="true">AI</span>
               {req.host && <ReqCount n={waitingOn(comments)} />}
             </button>
-            <ShareButton pages={pages} currentPage={currentPage} selected={selected} owner={author} />
+            <ShareButton pages={pages} currentPage={currentPage} selected={selected} owner={author} onRename={() => void renameAuthor()} />
             {!focusFile && (
             <button
               className={`icon-btn oc-ib oc-play ${menu?.className?.startsWith("play-menu") ? "on" : ""}`}
@@ -3836,16 +3847,7 @@ export function App() {
         <Inspector
           section={cmtAll ? "comments" : "props"}
           author={author || strings.app.defaultAuthor}
-          onAuthor={async () => {
-            const r = await ask.prompt({ title: strings.dialog.authorTitle, label: strings.dialog.name, value: author, ok: strings.dialog.save });
-            if (!r?.value.trim()) return;
-            setAuthor(r.value.trim());
-            try {
-              localStorage.setItem("design-canvas:author", r.value.trim());
-            } catch {
-              /* ignore */
-            }
-          }}
+          onAuthor={renameAuthor}
           onAskAI={(c) => askAi(() => markComment(c), () => sendCommentToChat(c))}
           host={req.host}
           onAddForAi={async (text, path) => {

@@ -1001,8 +1001,10 @@ button.danger { color: var(--warn); }
 .oc-share .live-people li { display: flex; align-items: center; gap: 10px; height: 36px; font-size: 13px; }
 .oc-share .live-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 .oc-share .live-prole { color: var(--muted); }
-.oc-share .live-rotate { display: inline; height: auto; padding: 0; border: 0; background: transparent; color: var(--text); font-size: 13px; text-decoration: underline; text-underline-offset: 2px; }
-.oc-share .live-rotate:hover:not(:disabled) { background: transparent; }
+.oc-share .live-rotate, .oc-share .live-rename { display: inline; height: auto; padding: 0; border: 0; background: transparent; color: var(--text); font-size: 13px; text-decoration: underline; text-underline-offset: 2px; }
+.oc-share .live-rotate:hover:not(:disabled), .oc-share .live-rename:hover:not(:disabled) { background: transparent; }
+.oc-share .live-me { margin-top: 0; }
+.oc-share .live-me-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 .live-dot { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
 /* Presence in the top-right card: the share pill shows the dot and who is here, never wider than "Share" with its icon */
 .share-btn.is-live { gap: 6px; padding: 0 7px 0 8px; }

@@ -387,6 +387,9 @@ const en = {
     ownerReconnectingHint: "The connection to the relay dropped. Guests see the last state until it's back.",
     full: "This canvas has as many guests as it can take. Try again later.",
     relayDown: "Live share isn't available right now. Try again later.",
+    shownAs: "Guests see you as",
+    rename: "Change",
+    renameTitle: "Change the name guests see (also your comment name). Saved on this computer only.",
   },
 
   /** The exported, view-only canvas */
@@ -1813,6 +1816,9 @@ const ko: Strings = {
     ownerReconnectingHint: "중계 서버와 끊겼어요. 다시 이어질 때까지 손님에게는 마지막 상태가 보여요.",
     full: "이 캔버스에 들어올 수 있는 사람이 꽉 찼어요. 나중에 다시 해 봐요.",
     relayDown: "지금은 실시간 공유를 쓸 수 없어요. 나중에 다시 해 봐요.",
+    shownAs: "손님에게 보이는 이름",
+    rename: "바꾸기",
+    renameTitle: "손님에게 보이는 이름(댓글 이름과 같아요)을 바꿔요. 이 컴퓨터에만 저장돼요.",
   },
 
   viewer: {

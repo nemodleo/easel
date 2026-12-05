@@ -327,6 +327,15 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
       notify();
       return publicState();
     },
+    /** The name guests see, changed while on: they get it in the next people list (the shell and canvas take the owner's entry) */
+    rename(owner) {
+      const name = cleanName(owner);
+      if (st.status === "on" && name !== st.owner) {
+        st.owner = name;
+        sendPeople();
+      }
+      return publicState();
+    },
     /** A new link for this role: the old one stops working now and the guests who came by it are closed */
     async rotate(role) {
       if (st.status !== "on" || !ROLES.includes(role)) return publicState();

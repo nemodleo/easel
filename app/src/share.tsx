@@ -32,7 +32,7 @@ export function cliLine(o: { dirFlag?: string; scope: Scope; page?: Page; pages:
   return parts.join(" ");
 }
 
-export function ShareButton({ pages, currentPage, selected, owner = "" }: { pages: Page[]; currentPage: string | null; selected: string[]; owner?: string }) {
+export function ShareButton({ pages, currentPage, selected, owner = "", onRename }: { pages: Page[]; currentPage: string | null; selected: string[]; owner?: string; onRename?: () => void }) {
   const toast = useToast();
   const live = useLiveState();
   const isLive = live.status === "on";
@@ -219,7 +219,7 @@ export function ShareButton({ pages, currentPage, selected, owner = "" }: { page
             e.stopPropagation();
           }}
         >
-          <LiveSection owner={owner} />
+          <LiveSection owner={owner} onRename={onRename} />
           <h4>{strings.share.title}</h4>
           <div className="oc-seg" role="radiogroup" aria-label={strings.share.scope}>
             <button role="radio" aria-checked={sc === "all"} className={sc === "all" ? "on" : ""} onClick={() => setScope("all")}>

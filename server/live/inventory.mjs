@@ -97,4 +97,5 @@ export const INVENTORY = {
   "POST /api/live/start": "owner",
   "POST /api/live/stop": "owner",
   "POST /api/live/rotate": "owner",
+  "POST /api/live/owner": "owner",
 };

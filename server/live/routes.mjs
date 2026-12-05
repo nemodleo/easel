@@ -29,6 +29,15 @@ export function liveRoutes() {
     ],
     [
       "POST",
+      "/api/live/owner",
+      async (req, res, url, ctx) => {
+        if (!fromPage(req)) return sendJson(res, 403, { error: "Only the canvas page can change the name" });
+        const b = await readBody(req);
+        sendJson(res, 200, ctx.live.rename(b.owner));
+      },
+    ],
+    [
+      "POST",
       "/api/live/rotate",
       async (req, res, url, ctx) => {
         if (!fromPage(req)) return sendJson(res, 403, { error: "Only the canvas page can change a link" });

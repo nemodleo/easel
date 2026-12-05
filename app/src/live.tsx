@@ -139,8 +139,28 @@ export function LiveFace({ live }: { live: LiveState }) {
 }
 
 /** Top of the Share popover: off (what it is, Start), on (link per role, people, Stop, New link), or not available */
-export function LiveSection({ owner }: { owner: string }) {
+/** The name guests see: the comment author name (App.tsx), changed with the same prompt; saved on this computer, not in the design folder */
+function OwnerName({ owner, onRename }: { owner: string; onRename?: () => void }) {
+  return (
+    <div className="live-role live-me">
+      <span>{strings.live.shownAs}</span>
+      <span className="live-me-name">{owner || "—"}</span>
+      {onRename && (
+        <button className="live-rename" title={strings.live.renameTitle} onClick={onRename}>
+          {strings.live.rename}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function LiveSection({ owner, onRename }: { owner: string; onRename?: () => void }) {
   const live = useLiveState();
+  // Renamed while on: guests get the new name at once (their people list and the "ended by" line)
+  const on = live.status === "on";
+  useEffect(() => {
+    if (on) void api.post("/api/live/owner", { owner }).catch(() => {});
+  }, [on, owner]);
   const toast = useToast();
   const [role, setRole] = useState<LiveRole>("comment");
   const [busy, setBusy] = useState(false);
@@ -177,6 +197,7 @@ export function LiveSection({ owner }: { owner: string }) {
           </button>
         </div>
         <p className="live-note">{down ? strings.live.unavailableHint(live.relay || "relay") : strings.live.intro}</p>
+        <OwnerName owner={owner} onRename={onRename} />
       </section>
     );
   }
@@ -199,6 +220,7 @@ export function LiveSection({ owner }: { owner: string }) {
           {strings.live.ownerReconnectingHint}
         </p>
       )}
+      <OwnerName owner={owner} onRename={onRename} />
       <div className="live-role">
         <span>{strings.live.linkRole}</span>
         <div className="oc-seg" role="radiogroup" aria-label={strings.live.linkRole}>
