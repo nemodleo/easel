@@ -33,7 +33,7 @@
         "on": "top",
         "x0": 0,
         "x1": 130,
-        "y0": 602,
+        "y0": 589,
         "y1": 622
       },
       {
@@ -41,7 +41,7 @@
         "x0": 0,
         "x1": 130,
         "y0": 99,
-        "y1": 119
+        "y1": 132
       }
     ],
     "box": {
@@ -284,7 +284,7 @@
     "gap": 400
   },
   "rules": {
-    "bareMinCapPx": 36,
+    "bareMinCapPx": 24,
     "wordmarkMinFontPx": 50,
     "clearSpaceMark": 0.25,
     "clearSpaceWordmark": 0.5
