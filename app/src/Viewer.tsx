@@ -12,6 +12,7 @@ import type { DockAlign } from "./embed";
 import { elementAt, rectOf } from "./editor";
 import { Icon } from "./icons";
 import type { Comment } from "./Inspector";
+import { Avatars, GuestBadge, LiveCursors, type LivePeer, type LivePerson, type LiveRole } from "./live";
 import { LeftPanel, MinimapOf } from "./panels";
 import { Play } from "./Play";
 import { strings } from "./strings";
@@ -25,9 +26,24 @@ const noteRect = (n: Note) => ({ x: n.x, y: n.y, w: n.w ?? n.maxW ?? 400, h: n.k
 const NARROW = "(max-width: 1000px)";
 
 /** "Nov 10, 14:02" */
+/** A live-share guest's canvas (guestMain.tsx): the owner's boards as they change, people and cursors, and comments for the comment link */
+export type ViewerLive = {
+  role: LiveRole;
+  owner: string;
+  /** Everyone here but you, owner first */
+  people: LivePerson[];
+  peers: LivePeer[];
+  reloadKeys: Record<string, number>;
+  screens: ScreenSource;
+  /** Your cursor, world coordinates (null off the canvas) */
+  onCursor: (at: { x: number; y: number } | null) => void;
+  onComment: (file: string, text: string) => Promise<void>;
+  onReply: (id: string, text: string) => Promise<void>;
+};
+
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
-export function Viewer({ data }: { data: ExportData }) {
+export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) {
   const { board, stamp } = data;
   // index.html?embed…: a copy shown inside another page (see embed.ts and the README's Share section)
   const emb = useMemo(() => parseEmbed(window.location.search), []);
@@ -73,10 +89,11 @@ export function Viewer({ data }: { data: ExportData }) {
     };
   }, []);
   useEffect(() => {
-    document.title = strings.viewer.docTitle(board.title);
+    document.title = live ? `${board.title} — Easel` : strings.viewer.docTitle(board.title);
   }, [board.title]);
 
-  const screens = useMemo<ScreenSource>(() => ({ url: (f) => `screens/${encodePath(f)}`, html: data.screens ? (f) => data.screens![f] : undefined, thumbs: false }), [data]);
+  const exportScreens = useMemo<ScreenSource>(() => ({ url: (f) => `screens/${encodePath(f)}`, html: data.screens ? (f) => data.screens![f] : undefined, thumbs: false }), [data]);
+  const screens = live?.screens ?? exportScreens;
 
   // Open comments in board order, numbered once for pins and the list
   const comments = useMemo(() => {
@@ -88,7 +105,8 @@ export function Viewer({ data }: { data: ExportData }) {
 
   /** As in the editor (decision c): boards run under the cards, Fit all and going to a board keep to the clear area between them */
   const inset = narrow ? 8 : 12;
-  const hasComments = comments.length > 0;
+  // Live, the comments card stays (people come and go, and the comment link writes there)
+  const hasComments = comments.length > 0 || !!live;
   const clearArea = () => {
     if (emb.embed) {
       // The host page says what it floats over the frame; a centred dock keeps its own band at the bottom
@@ -181,11 +199,11 @@ export function Viewer({ data }: { data: ExportData }) {
   }, [playFile]);
 
   // Embedded: the wheel stays with the host page until a click on the canvas; Esc or a click outside the frame gives it back
-  const [live, setLive] = useState(!emb.embed);
+  const [embedTaken, setLive] = useState(!emb.embed);
   const gate = useRef<HTMLButtonElement>(null);
   const refocusGate = useRef(false);
   useEffect(() => {
-    if (!emb.embed || !live) return;
+    if (!emb.embed || !embedTaken) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || playFile || thread) return;
       refocusGate.current = true;
@@ -199,11 +217,46 @@ export function Viewer({ data }: { data: ExportData }) {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("blur", onBlur);
     };
-  }, [live, playFile, thread]);
+  }, [embedTaken, playFile, thread]);
   useEffect(() => {
-    if (!live && refocusGate.current) gate.current?.focus();
+    if (!embedTaken && refocusGate.current) gate.current?.focus();
     refocusGate.current = false;
-  }, [live]);
+  }, [embedTaken]);
+
+  // Live: your cursor goes to the others, at most 10 times a second
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const onCursor = live?.onCursor;
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap || !onCursor) return;
+    let last = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let at: { x: number; y: number } | null = null;
+    const flush = () => {
+      timer = null;
+      last = Date.now();
+      onCursor(at);
+    };
+    const move = (e: PointerEvent) => {
+      const r = wrap.getBoundingClientRect();
+      const v = viewStore.get();
+      at = { x: (e.clientX - r.left - v.x) / v.zoom, y: (e.clientY - r.top - v.y) / v.zoom };
+      if (!timer) timer = setTimeout(flush, Math.max(0, 100 - (Date.now() - last)));
+    };
+    const leave = () => {
+      at = null;
+      if (!timer) flush();
+    };
+    wrap.addEventListener("pointermove", move);
+    wrap.addEventListener("pointerleave", leave);
+    return () => {
+      wrap.removeEventListener("pointermove", move);
+      wrap.removeEventListener("pointerleave", leave);
+      if (timer) clearTimeout(timer);
+    };
+  }, [onCursor, viewStore]);
+  const canComment = live?.role === "comment";
+  const target = selected.length === 1 ? selected[0] : null;
 
   const open = thread ? comments.find((c) => c.id === thread) : undefined;
   const openPos = open && visibleBoards.includes(open.file) ? pinAt(open, comments.filter((c) => c.file === open.file).indexOf(open)) : null;
@@ -270,12 +323,12 @@ export function Viewer({ data }: { data: ExportData }) {
 
   return (
     <div
-      className={`app viewer oc ${narrow ? "oc-n" : ""} ${win.w <= 760 ? "narrow" : ""} ${emb.embed ? `embed ${live ? "embed-live" : ""}` : ""}`}
+      className={`app viewer oc ${narrow ? "oc-n" : ""} ${win.w <= 760 ? "narrow" : ""} ${emb.embed ? `embed ${embedTaken ? "embed-live" : ""}` : ""} ${live ? "live-guest" : ""}`}
       // Play keeps to the clear area too (the part of an inset that reaches past an edge counts as none)
       style={emb.embed ? ({ "--embed-play": [emb.inset.top, emb.inset.right, emb.inset.bottom, emb.inset.left].map((n) => `${Math.max(0, n)}px`).join(" ") } as React.CSSProperties) : undefined}
     >
       {/* Embedded and not taken yet: the boards are out of the tab order and the pointer's way, so the host page's focus order holds */}
-      <div className="canvas-wrap" inert={emb.embed && !live ? true : undefined}>
+      <div ref={wrapRef} className="canvas-wrap" inert={emb.embed && !embedTaken ? true : undefined}>
         <Canvas
           board={board}
           files={data.files}
@@ -287,7 +340,7 @@ export function Viewer({ data }: { data: ExportData }) {
           selected={selected}
           selectedNotes={[]}
           editFile={null}
-          reloadKeys={{}}
+          reloadKeys={live?.reloadKeys ?? {}}
           readOnly
           screens={screens}
           onSelect={(files) => {
@@ -332,6 +385,7 @@ export function Viewer({ data }: { data: ExportData }) {
           worldLayer={() => (
             <>
               <ShapesLayer shapes={shapes} ids={visibleShapes} zoom={zoom} selected={[]} interactive={false} onSelect={() => {}} onChange={() => {}} onContext={() => {}} />
+              {live && live.peers.length > 0 && <LiveCursors peers={live.peers} zoom={zoom} />}
               {open && openPos && (
                 <div
                   className="thread"
@@ -353,6 +407,7 @@ export function Viewer({ data }: { data: ExportData }) {
                       <CommentBody c={r} />
                     </div>
                   ))}
+                  {canComment && <Compose key={open.id} placeholder={strings.live.replyPlaceholder} label={strings.live.reply} onSend={(t) => live!.onReply(open.id, t)} />}
                 </div>
               )}
             </>
@@ -370,7 +425,7 @@ export function Viewer({ data }: { data: ExportData }) {
           </div>
         )}
       </div>
-      {emb.embed && !live && <button ref={gate} className="embed-gate" aria-label={strings.viewer.embedGate} onClick={() => setLive(true)} />}
+      {emb.embed && !embedTaken && <button ref={gate} className="embed-gate" aria-label={strings.viewer.embedGate} onClick={() => setLive(true)} />}
       {emb.embed ? null : leftOpen ? (
         <LeftPanel
           className="oc-card oc-left"
@@ -435,7 +490,7 @@ export function Viewer({ data }: { data: ExportData }) {
                         {c.replies?.length ? ` · ${strings.viewer.replies(c.replies.length)}` : ""}
                       </span>
                       <span>
-                        <strong>{c.author}</strong> {c.text}
+                        <strong>{c.author}</strong> {c.guest && <GuestBadge />} {c.text}
                       </span>
                     </span>
                   </button>
@@ -443,14 +498,20 @@ export function Viewer({ data }: { data: ExportData }) {
               ))}
             </ul>
           )}
+          {rightOpen && canComment && (
+            <div className="live-compose">
+              <span className="live-compose-on">{target ? strings.live.commentOn(board.boards[target]?.title ?? target) : strings.live.pickBoard}</span>
+              {target && <Compose key={target} placeholder={strings.live.commentPlaceholder} label={strings.live.send} onSend={(t) => live!.onComment(target, t)} />}
+            </div>
+          )}
         </aside>
       )}
       {emb.embed && (
         <p className={`embed-hint dock-${emb.dock}`} role="status">
-          {live ? strings.viewer.embedHintLive : strings.viewer.embedHint}
+          {embedTaken ? strings.viewer.embedHintLive : strings.viewer.embedHint}
         </p>
       )}
-      <ViewerDock align={emb.embed ? emb.dock : "center"} win={win.w} narrow={narrow} stampFull={stampFull} stamp={strings.viewer.stamp(when(stamp.at))} code={stamp.repo ? `${stamp.repo}${stamp.commit ? `@${stamp.commit}` : ""}` : ""} zoomRow={narrow || emb.embed ? zoomRow : null} playDisabled={!playTarget} onPlay={() => playTarget && setPlayFile(playTarget)} />
+      <ViewerDock live={live} align={emb.embed ? emb.dock : "center"} win={win.w} narrow={narrow} stampFull={stampFull} stamp={strings.viewer.stamp(when(stamp.at))} code={stamp.repo ? `${stamp.repo}${stamp.commit ? `@${stamp.commit}` : ""}` : ""} zoomRow={narrow || emb.embed ? zoomRow : null} playDisabled={!playTarget} onPlay={() => playTarget && setPlayFile(playTarget)} />
       {playFile && (
         <Play
           board={board}
@@ -470,7 +531,7 @@ export function Viewer({ data }: { data: ExportData }) {
 
 /** The dock of the copy: what it is (View only, when, which commit) and the one thing to do with it, Play. Narrow windows have no
  * navigation card, so the zoom row joins the dock there and the stamp keeps only its eye (the words stay in its title) */
-function ViewerDock(p: { align: DockAlign; win: number; narrow: boolean; stampFull: string; stamp: string; code: string; zoomRow: React.ReactNode; playDisabled: boolean; onPlay: () => void }) {
+function ViewerDock(p: { live?: ViewerLive; align: DockAlign; win: number; narrow: boolean; stampFull: string; stamp: string; code: string; zoomRow: React.ReactNode; playDisabled: boolean; onPlay: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const left = useCentred(ref, p.win);
   const short = p.win <= 760;
@@ -482,6 +543,13 @@ function ViewerDock(p: { align: DockAlign; win: number; narrow: boolean; stampFu
       aria-label={strings.viewer.bar}
       style={p.align === "left" ? { left: 12 } : p.align === "right" ? { right: 12 } : { left: left ?? undefined, visibility: left == null ? "hidden" : undefined }}
     >
+      {p.live ? (
+        <span className="oc-stamp live-stamp" role="note" title={strings.live.liveTitle}>
+          <span className="live-dot" aria-hidden="true" />
+          {!short && <span className="stamp-text">{strings.live.liveWith(p.live.owner)}</span>}
+          {p.live.people.length > 0 && <Avatars people={p.live.people} max={short ? 2 : 4} size={24} />}
+        </span>
+      ) : (
       <span className="oc-stamp" role="note" aria-label={p.stampFull} title={`${p.stampFull}. ${strings.viewer.stampTitle}`}>
         <Icon name="eye" size={16} />
         {!short && (
@@ -496,6 +564,7 @@ function ViewerDock(p: { align: DockAlign; win: number; narrow: boolean; stampFu
           </span>
         )}
       </span>
+      )}
       <span className="oc-sep" aria-hidden="true" />
       {p.zoomRow && (
         <>
@@ -511,11 +580,62 @@ function ViewerDock(p: { align: DockAlign; win: number; narrow: boolean; stampFu
   );
 }
 
-function CommentBody({ c }: { c: { author: string; text: string; createdAt: string } }) {
+/** Live, comment link: a text box and its button; Enter with ⌘/Ctrl sends */
+function Compose({ placeholder, label, onSend }: { placeholder: string; label: string; onSend: (text: string) => Promise<void> }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(false);
+  const send = async () => {
+    const t = text.trim();
+    if (!t || busy) return;
+    setBusy(true);
+    setErr(false);
+    try {
+      await onSend(t);
+      setText("");
+    } catch {
+      setErr(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form
+      className="live-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send();
+      }}
+    >
+      <textarea
+        value={text}
+        rows={2}
+        maxLength={4000}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
+        }}
+      />
+      {err && (
+        <span className="live-err" role="alert">
+          {strings.live.sendFailed}
+        </span>
+      )}
+      <button className="btn live-send" type="submit" disabled={!text.trim()} aria-busy={busy}>
+        {label}
+      </button>
+    </form>
+  );
+}
+
+function CommentBody({ c }: { c: { author: string; text: string; createdAt: string; guest?: true } }) {
   return (
     <div className="comment">
       <span className="who">
-        {c.author} <span className="when">· {when(c.createdAt)}</span>
+        {c.author} {c.guest && <GuestBadge />} <span className="when">· {when(c.createdAt)}</span>
       </span>
       <span className="c-text">{c.text}</span>
     </div>

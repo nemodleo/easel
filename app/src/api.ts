@@ -75,7 +75,11 @@ export type ServerEvent =
   /** Where AI requests go changed (server/requests.mjs), or an agent connected or left */
   | { type: "requests-settings"; settings: import("./requests").Settings }
   | { type: "agents-changed" }
-  | { type: "occupancy"; boards: import("./occupancy").Occupancy };
+  | { type: "occupancy"; boards: import("./occupancy").Occupancy }
+  /** Live share changed (on, off, a guest came or left): GET /api/live */
+  | { type: "live" }
+  /** Guests' cursors on the canvas, world coordinates */
+  | { type: "live-presence"; peers: import("./live").LivePeer[] };
 
 let socket: WebSocket | null = null;
 let editing: string | null = null;
@@ -83,6 +87,11 @@ let editing: string | null = null;
 export function reportEditing(file: string | null) {
   editing = file;
   if (socket?.readyState === 1) socket.send(JSON.stringify({ type: "editing", file, client: browserId, person: authorName || undefined }));
+}
+
+/** The owner's cursor on the canvas (world coordinates, null off the canvas), for live-share guests */
+export function sendLiveCursor(at: { x: number; y: number } | null) {
+  if (socket?.readyState === 1) socket.send(JSON.stringify({ type: "live-cursor", at }));
 }
 
 /** WebSocket that reconnects 1 second after disconnecting */

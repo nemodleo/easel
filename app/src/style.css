@@ -982,6 +982,40 @@ button.danger { color: var(--warn); }
 .oc-share .oc-err svg { flex: none; color: var(--warn); }
 .oc-share .oc-pfoot { display: flex; flex-direction: column; gap: 4px; margin: 0 -8px -8px; padding: 12px 16px; box-shadow: inset 0 1px 0 var(--line); font-size: 13px; line-height: 16px; color: var(--muted); }
 .oc-share .oc-pfoot code { overflow-wrap: anywhere; }
+/* Live share. The section at the top of the Share popover (off: what it is and Start; on: the link per role, who is here, Stop) */
+.oc-share .live-sec { display: flex; flex-direction: column; margin: -8px -8px 8px; padding: 8px 16px 12px; box-shadow: inset 0 -1px 0 var(--line); }
+.oc-share .live-head { display: flex; align-items: center; gap: 8px; height: 36px; }
+.oc-share .live-head h4 { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0; }
+.oc-share .live-head .btn, .oc-share .live-link .btn { flex: none; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--panel-2); color: var(--text); font-size: 13px; font-weight: 400; }
+.oc-share .live-head .live-start { background: var(--text); color: var(--panel); font-weight: 600; }
+.oc-share .live-head .live-start:hover:not(:disabled) { background: var(--text); opacity: 0.88; }
+.oc-share .live-count { font-size: 13px; color: var(--muted); }
+.oc-share .live-note { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }
+.oc-share .live-role { display: flex; align-items: center; gap: 12px; height: 36px; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.oc-share .live-role .oc-seg button:disabled { color: var(--muted); opacity: 0.5; }
+.oc-share .live-link { display: flex; gap: 6px; margin-top: 6px; }
+.oc-share .live-link input { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--panel-2); color: var(--text); font: 13px/16px var(--mono); text-overflow: ellipsis; }
+.oc-share .live-link .live-copy { height: 32px; display: flex; align-items: center; gap: 6px; background: var(--text); color: var(--panel); font-weight: 600; }
+.oc-share .live-link .live-copy:hover:not(:disabled) { background: var(--text); opacity: 0.88; }
+.oc-share .live-people { display: flex; flex-direction: column; margin: 8px 0 0; padding: 0; list-style: none; }
+.oc-share .live-people li { display: flex; align-items: center; gap: 10px; height: 36px; font-size: 13px; }
+.oc-share .live-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.oc-share .live-prole { color: var(--muted); }
+.oc-share .live-rotate { display: inline; height: auto; padding: 0; border: 0; background: transparent; color: var(--text); font-size: 13px; text-decoration: underline; text-underline-offset: 2px; }
+.oc-share .live-rotate:hover:not(:disabled) { background: transparent; }
+.live-dot { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
+/* Presence in the top-right card: the share pill shows the dot and who is here, never wider than "Share" with its icon */
+.share-btn.is-live { gap: 6px; }
+.live-avatars { display: inline-flex; align-items: center; }
+.live-av { display: inline-flex; align-items: center; justify-content: center; width: var(--av, 24px); height: var(--av, 24px); border-radius: 50%; box-shadow: 0 0 0 2px var(--panel); color: #fff; font-size: 13px; line-height: 1; font-weight: 600; }
+.live-av + .live-av { margin-left: -6px; }
+.live-av.more { background: var(--pressed); color: var(--text); }
+/* Other people's cursors on the canvas (world layer, kept one size at any zoom) */
+.live-cursor { position: absolute; z-index: 40; pointer-events: none; transform-origin: 0 0; transition: left 90ms linear, top 90ms linear; }
+.live-cursor svg { display: block; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2)); }
+.live-cursor-name { position: absolute; left: 14px; top: 14px; padding: 2px 6px; border-radius: 6px; color: #fff; font-size: 13px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+/* A comment left by a live-share guest */
+.guest-badge { flex: none; padding: 0 6px; border-radius: 6px; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 400; }
 /* 5 · The viewer. Left card: the project, its pages and boards, and the export's credit */
 .oc-left .oc-vtitle { flex: 1; min-width: 0; padding: 0 8px; font-size: 13px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oc-left .oc-made { flex: none; display: flex; align-items: center; height: 36px; margin: 8px 0 -8px; padding: 0 16px; box-shadow: inset 0 1px 0 var(--line); font-size: 13px; }
@@ -1591,3 +1625,30 @@ button.danger { color: var(--warn); }
 .oc.oc-cd .oc-rhead .oc-cmts-pair .oc-cmts-all.on { color: var(--text); }
 /* Bold, italic, underline on the toolbar: icons, 28 square, pressed when on */
 .oc .etb button.is-icon { width: 28px; padding: 0; justify-content: center; }
+
+/* Live share, the guest's canvas (guestMain.tsx): the dock says whose canvas this is and who is here; the comment link writes in the
+   comments card; the name prompt and "ended" sit over the canvas; "Reconnecting…" is a quiet pill at the top */
+.oc-vdock .live-stamp { color: var(--text); font-weight: 600; }
+.oc-vdock .live-stamp .live-avatars { margin-left: 4px; }
+.live-compose { flex: none; display: flex; flex-direction: column; gap: 6px; margin: 8px 8px 0; padding: 12px 8px 0; box-shadow: inset 0 1px 0 var(--line); }
+.live-compose-on { font-size: 13px; line-height: 18px; color: var(--muted); }
+.live-form { display: flex; flex-direction: column; gap: 6px; }
+.live-form textarea { width: 100%; box-sizing: border-box; min-height: 56px; padding: 8px 10px; border: 0; border-radius: 8px; background: var(--panel-2); color: var(--text); font: inherit; font-size: 13px; line-height: 18px; resize: vertical; }
+.live-form textarea:focus { outline: 2px solid var(--select); outline-offset: -2px; }
+.live-form .live-send { align-self: flex-end; height: 28px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--text); color: var(--panel); font-size: 13px; font-weight: 600; }
+.live-form .live-send:disabled { opacity: 0.4; }
+.live-err { font-size: 13px; color: var(--warn); }
+.thread .live-form { margin-top: 8px; }
+.live-banner { position: fixed; z-index: 400; top: 12px; left: 50%; transform: translateX(-50%); height: 32px; display: flex; align-items: center; padding: 0 14px; border-radius: 16px; background: var(--panel); box-shadow: var(--float); font-size: 13px; font-weight: 600; }
+.live-modal-back { position: fixed; z-index: 500; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(17, 17, 17, 0.32); }
+.live-modal { width: min(420px, 100%); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 28px; border-radius: 16px; background: var(--panel); box-shadow: var(--shadow-2); color: var(--text); }
+.live-modal h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; word-break: keep-all; }
+.live-modal p { margin: 0; font-size: 15px; line-height: 22px; color: var(--muted); word-break: keep-all; }
+.live-modal .live-sub.small { font-size: 13px; line-height: 18px; }
+.live-label { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+.live-label input { height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--panel-2); color: var(--text); font: inherit; font-size: 15px; }
+.live-label input:focus { outline: 2px solid var(--select); outline-offset: -2px; }
+.live-modal .live-can { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; font-size: 13px; color: var(--text); }
+.live-modal .live-wide { height: 44px; border: 0; border-radius: 10px; background: var(--text); color: var(--panel); font-size: 15px; font-weight: 600; }
+.live-modal .live-wide.quiet { background: var(--panel-2); color: var(--text); font-weight: 400; margin-top: 12px; }
+.live-modal .live-wide:disabled { opacity: 0.4; }

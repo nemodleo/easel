@@ -1,0 +1,38 @@
+// AI-generated with Claude Code, 2026-12-05, reviewed by Hyun Park
+// Finishes the live-share guest build (after vite --mode guest wrote dist/live/room/guest.js and guest.css): the board host's page and
+// service worker, and the shell (the link page) with the protocol module beside it. Both get config.js and a Cloudflare-Pages style
+// _headers file for the production hosts; relay/node.mjs serves its own config.js for a local try-out. docs/live-share-deploy.md.
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = path.join(ROOT, "dist", "live");
+/** Production hosts; override with EASEL_LIVE_SHELL / EASEL_LIVE_ROOM / EASEL_LIVE_RELAY when building for your own */
+const SHELL = process.env.EASEL_LIVE_SHELL ?? "https://easel.d-t-it.com";
+const ROOM = process.env.EASEL_LIVE_ROOM ?? "https://easel-room.d-t-it.com";
+const RELAY = process.env.EASEL_LIVE_RELAY ?? "wss://easel.d-t-it.com/live/ws";
+
+const room = path.join(OUT, "room");
+const shell = path.join(OUT, "shell");
+await fs.mkdir(shell, { recursive: true });
+await fs.copyFile(path.join(ROOT, "app/live/room/index.html"), path.join(room, "index.html"));
+await fs.copyFile(path.join(ROOT, "app/live/room/sw.js"), path.join(room, "sw.js"));
+await fs.copyFile(path.join(ROOT, "app/live/shell/index.html"), path.join(shell, "index.html"));
+await fs.copyFile(path.join(ROOT, "app/live/shell/shell.js"), path.join(shell, "shell.js"));
+await fs.copyFile(path.join(ROOT, "server/live/proto.mjs"), path.join(shell, "proto.js"));
+await fs.writeFile(path.join(room, "config.js"), `window.EASEL_LIVE = ${JSON.stringify({ shell: SHELL })};\n`);
+await fs.writeFile(path.join(shell, "config.js"), `window.EASEL_LIVE = ${JSON.stringify({ relay: RELAY, room: ROOM })};\n`);
+
+// The shell holds the key: its own scripts only, the relay and the board host, nobody may frame it, no referrer leaves it
+const shellCsp = `default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src ${RELAY.replace(/\/live\/ws$/, "")}; frame-src ${ROOM}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
+await fs.writeFile(
+  path.join(shell, "_headers"),
+  `/live/*\n  Content-Security-Policy: ${shellCsp}\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  Cache-Control: no-cache\n`,
+);
+// The board host runs the owner's boards: only the shell may frame its page; the service worker may control the whole host
+await fs.writeFile(
+  path.join(room, "_headers"),
+  `/*\n  Content-Security-Policy: frame-ancestors ${SHELL} 'self'\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  Cache-Control: no-cache\n/sw.js\n  Service-Worker-Allowed: /\n`,
+);
+console.log(`live share: ${path.relative(ROOT, shell)} (link page, ${SHELL}/live/) and ${path.relative(ROOT, room)} (board host, ${ROOM})`);
