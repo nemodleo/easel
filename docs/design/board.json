@@ -106,7 +106,8 @@
 
     "live-share-built.html": {"x":0,"y":29420,"w":1440,"h":900,"title":"Built · Live share stage 1 · Owner"},
 
-    "live-share-built-guest.html": {"x":1520,"y":29420,"w":1440,"h":900,"title":"Built · Live share stage 1 · Guest"}
+    "live-share-built-guest.html": {"x":1520,"y":29420,"w":1440,"h":900,"title":"Built · Live share stage 1 · Guest"},
+    "live-share-built-offline.html": {"x":3040,"y":29420,"w":1440,"h":900,"title":"Built · Live share stage 1 · Disconnected and ended"}
   },
   "order": [
     "canvas-light.html",
@@ -160,7 +161,8 @@
     "handoff-states.html",
     "icons-set.html",
     "live-share-built.html",
-    "live-share-built-guest.html"
+    "live-share-built-guest.html",
+    "live-share-built-offline.html"
   ],
   "notes": {
     "a0": {"kind":"sticky","x":4240,"y":0,"w":760,"text":"Built 2026-11-15 · direction A, Open canvas\nRule: the work reaches all four edges of the window. Tools sit on top of it: two cards, one dock.\nThree decisions came with it:\na. The context line. One slot 8px above the dock holds the hint or the element toolbar, never both; nothing floats next to a selection.\nb. A card is as tall as what it has to say. At rest the inspector is its 48px header; a card grows in height only and the boards never move.\nc. Boards run under the cards. Fit all and zoom to selection keep to the clear area between them.\nEvery board on this canvas except the live link proposal is drawn from the running app.","color":"blue"},
