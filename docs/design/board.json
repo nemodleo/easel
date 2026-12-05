@@ -102,7 +102,19 @@
 
     "handoff-states.html": {"x":1520,"y":21200,"w":1440,"h":940,"title":"AI requests to your agent · states"},
 
-    "icons-set.html": {"x":0,"y":22400,"w":2200,"h":3766,"title":"Icons · the set (18 grid, 1 px)"}
+    "icons-set.html": {"x":0,"y":22400,"w":2200,"h":3766,"title":"Icons · the set (18 grid, 1 px)"},
+
+    "live-share-decisions.html": {"x":0,"y":27300,"w":1440,"h":900,"title":"Proposal · Live share · Decisions"},
+
+    "live-share-off.html": {"x":1520,"y":27300,"w":1440,"h":900,"title":"Proposal · Live share · Share popover, off"},
+
+    "live-share-on.html": {"x":3040,"y":27300,"w":1440,"h":900,"title":"Proposal · Live share · Share popover, on"},
+
+    "live-share-canvas.html": {"x":0,"y":28360,"w":1440,"h":900,"title":"Proposal · Live share · Canvas while sharing"},
+
+    "live-share-guest.html": {"x":1520,"y":28360,"w":1440,"h":900,"title":"Proposal · Live share · Guest view (comment link)"},
+
+    "live-share-guest-states.html": {"x":3040,"y":28360,"w":1440,"h":900,"title":"Proposal · Live share · Guest states"}
   },
   "order": [
     "canvas-light.html",
@@ -154,7 +166,13 @@
     "site-decisions.html",
     "handoff-notes.html",
     "handoff-states.html",
-    "icons-set.html"
+    "icons-set.html",
+    "live-share-decisions.html",
+    "live-share-off.html",
+    "live-share-on.html",
+    "live-share-canvas.html",
+    "live-share-guest.html",
+    "live-share-guest-states.html"
   ],
   "notes": {
     "a0": {"kind":"sticky","x":4240,"y":0,"w":760,"text":"Built 2026-11-15 · direction A, Open canvas\nRule: the work reaches all four edges of the window. Tools sit on top of it: two cards, one dock.\nThree decisions came with it:\na. The context line. One slot 8px above the dock holds the hint or the element toolbar, never both; nothing floats next to a selection.\nb. A card is as tall as what it has to say. At rest the inspector is its 48px header; a card grows in height only and the boards never move.\nc. Boards run under the cards. Fit all and zoom to selection keep to the clear area between them.\nEvery board on this canvas except the live link proposal is drawn from the running app.","color":"blue"},
@@ -225,7 +243,9 @@
 
     "hb1000": {"kind":"sticky","x":9120,"y":26280,"w":560,"color":"blue","text":"B · Request tray · in the Claude desktop pane, 1000×940 (agent chat placeholder on the left)\n1 Button and setting · 2 Write · 3 Waiting · 4 Picked up · 5 Done · 6 Three in the queue"},
 
-    "hb1440": {"kind":"sticky","x":9120,"y":27340,"w":560,"color":"blue","text":"B · Request tray · in a 1440 browser window\n1 Button and setting · 2 Write · 3 Waiting · 4 Picked up · 5 Done · 6 Three in the queue"}
+    "hb1440": {"kind":"sticky","x":9120,"y":27340,"w":560,"color":"blue","text":"B · Request tray · in a 1440 browser window\n1 Button and setting · 2 Write · 3 Waiting · 4 Picked up · 5 Done · 6 Three in the queue"},
+
+    "ls0": {"kind":"title","x":0,"y":27000,"maxW":4500,"text":"Proposal 2026-12-04 · Live share through easel.d-t-it.com (relay, end-to-end encrypted)"}
   },
   "shapes": {}
 }

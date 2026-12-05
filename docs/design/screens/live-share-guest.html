@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="board-size" content="1440x900">
+<title>Proposal · Live share · Guest view (comment link)</title>
+<link rel="stylesheet" href="../assets/easel.css">
+<style>
+/* Drawn from the running app on 2026-12-04 (worktree build, demo project, Korean): its own markup and classes.
+   Everything with an ls- class is the live-share proposal; numbered badges match the decisions board. */
+html,body,#root{width:1440px;height:900px}
+.app *{transition:none!important}
+/* ---- Live share proposal (ls-) ---- */
+.ls-live{display:flex;flex-direction:column;gap:8px;padding:0 8px 12px}
+.ls-h{display:flex;align-items:center;gap:8px;height:36px}
+.ls-h h4{padding:0!important;display:flex;align-items:center;gap:8px;margin:0;font-size:15px;line-height:20px;font-weight:600}
+.ls-h .btn{margin-left:auto;height:28px;padding:0 12px;border:0;border-radius:8px;background:var(--panel-2);color:var(--text);font-size:13px}
+.ls-h .ls-count+.btn{margin-left:8px}
+.ls-h .btn.ls-primary{background:var(--text);color:var(--panel);font-weight:600}
+.ls-count{margin-left:auto;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ls-hint{margin:0;word-break:keep-all;font-size:13px;line-height:18px;color:var(--muted)}
+.ls-text{height:auto;padding:0;border:0;background:none;color:var(--text);font-size:13px;line-height:18px;text-decoration:underline;text-underline-offset:2px}
+.ls-dot{display:inline-block;width:8px;height:8px;border-radius:4px;background:var(--ok);flex:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}
+.ls-row{display:flex;align-items:center;gap:8px}
+.ls-l{width:80px;flex:none;font-size:13px;color:var(--muted)}
+.oc-share .ls-seg{height:32px;padding:2px;border-radius:10px;background:var(--panel-2)}
+.oc-share .ls-seg button{flex:1;height:28px}
+.oc-share .ls-seg button.on{background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.ls-link{display:flex;align-items:center;gap:4px}
+.ls-link code{flex:1;min-width:0;height:32px;display:flex;align-items:center;padding:0 10px;border-radius:8px;background:var(--panel-2);font:13px/16px var(--mono);color:var(--text);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ls-link .btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:0;border-radius:8px;background:var(--text);color:var(--panel);font-size:13px;font-weight:600}
+.ls-people{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column}
+.ls-people li{display:flex;align-items:center;gap:8px;height:32px;font-size:13px}
+.ls-people em{margin-left:auto;font-style:normal;color:var(--muted)}
+.ls-av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border-radius:12px;color:#fff;font-style:normal;font-size:12px;font-weight:600;line-height:1}
+.ls-av.sm{width:20px;height:20px;border-radius:10px;font-size:11px;box-shadow:0 0 0 2px var(--panel)}
+.ls-after{margin-top:4px!important;box-shadow:inset 0 1px 0 var(--line);margin-left:-8px!important;margin-right:-8px!important;padding:0 16px!important;height:48px!important}
+/* the resting button while live */
+.share-btn.ls-sharing{gap:8px!important;padding:0 8px 0 10px!important}
+.ls-stack{display:inline-flex}
+.ls-stack .ls-av+.ls-av{margin-left:-6px}
+.ls-here{display:inline-flex;margin:0 4px 0 2px}
+.ls-here .ls-av+.ls-av{margin-left:-6px}
+/* other people on the canvas */
+.ls-cursor{position:absolute;z-index:40;pointer-events:none}
+.ls-cursor svg{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.ls-cursor span{position:absolute;left:14px;top:17px;height:22px;padding:0 8px;border-radius:11px;background:var(--c);color:#fff;font-size:13px;line-height:22px;font-weight:600;white-space:nowrap}
+.ls-held{position:absolute;z-index:39;pointer-events:none;box-shadow:0 0 0 2px var(--c);border-radius:2px}
+.ls-held span{position:absolute;left:-2px;bottom:100%;height:22px;margin-bottom:2px;padding:0 8px;border-radius:6px 6px 6px 0;background:var(--c);color:#fff;font-size:13px;line-height:22px;font-weight:600;white-space:nowrap}
+/* guest */
+.ls-owner{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;padding-left:4px}
+.ls-owner strong{font-size:13px;line-height:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.ls-owner span{display:flex;align-items:center;gap:6px;font-size:13px;line-height:16px;color:var(--muted)}
+.ls-owner .ls-dot{width:6px;height:6px;box-shadow:none}
+.ls-role{display:flex;align-items:center;height:32px;padding:0 10px 0 6px;font-size:13px;color:var(--muted);white-space:nowrap}
+/* decision numbers */
+.ls-num{position:absolute;z-index:60;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:11px;background:var(--accent);color:var(--accent-text);font:600 13px/1 var(--sans, system-ui);box-shadow:0 0 0 2px var(--panel)}
+.ls-hintline{display:flex;align-items:center;height:100%;padding:0 4px;font-size:13px;color:var(--text)}
+.oc-head .ls-owner{margin-left:2px}
+.ls-live,.ls-people,.ls-row{word-break:keep-all}
+
+</style>
+</head>
+<body class="">
+<div id="root"><div class="app oc oc-cd rs-0        "><aside class="oc-card oc-left  " aria-label="페이지와 보드" style="max-height: 740px; width: 380px;"><div class="oc-head"><div class="oc-views" role="radiogroup" aria-label="보기"><button role="radio" aria-checked="true" class="icon-btn oc-vb on" aria-label="캔버스" title="캔버스"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 2.5H7A0.5 0.5 0 0 1 7.5 3V7A0.5 0.5 0 0 1 7 7.5H3A0.5 0.5 0 0 1 2.5 7V3A0.5 0.5 0 0 1 3 2.5ZM11 2.5H15A0.5 0.5 0 0 1 15.5 3V7A0.5 0.5 0 0 1 15 7.5H11A0.5 0.5 0 0 1 10.5 7V3A0.5 0.5 0 0 1 11 2.5ZM3 10.5H7A0.5 0.5 0 0 1 7.5 11V15A0.5 0.5 0 0 1 7 15.5H3A0.5 0.5 0 0 1 2.5 15V11A0.5 0.5 0 0 1 3 10.5ZM11 10.5H15A0.5 0.5 0 0 1 15.5 11V15A0.5 0.5 0 0 1 15 15.5H11A0.5 0.5 0 0 1 10.5 15V11A0.5 0.5 0 0 1 11 10.5Z"></path></svg></button><button role="radio" aria-checked="false" class="icon-btn oc-vb " aria-label="프로토타입" title="프로토타입 (F)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M2.5 6V2.5H6M12 2.5H15.5V6M15.5 12V15.5H12M6 15.5H2.5V12M6 6.5H12A0.5 0.5 0 0 1 12.5 7V11A0.5 0.5 0 0 1 12 11.5H6A0.5 0.5 0 0 1 5.5 11V7A0.5 0.5 0 0 1 6 6.5Z"></path></svg></button></div><button class="icon-btn oc-ib oc-lp on" aria-label="보드·에셋·토큰" aria-pressed="true" title="보드·에셋·토큰"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 3.5H15A0.5 0.5 0 0 1 15.5 4V14A0.5 0.5 0 0 1 15 14.5H3A0.5 0.5 0 0 1 2.5 14V4A0.5 0.5 0 0 1 3 3.5ZM6.5 3.5V14.5"></path></svg></button><span class="oc-hsep" aria-hidden="true"></span><div class="ls-owner"><strong>Intercut No.14 — city film festival</strong><span><span class="ls-dot"></span>한결의 캔버스 · 실시간</span></div><span class="oc-crumb" aria-hidden="true"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M7 5.5L10.5 9L7 12.5"></path></svg></span><button class="oc-page" title="기본" aria-haspopup="menu" aria-label="페이지: 기본. 페이지 바꾸기" style="min-width: 55px;"><span class="oc-page-name">기본</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button></div><div class="oc-tabs" role="tablist" aria-label="왼쪽 패널"><button role="tab" aria-selected="true" class="on" style="width: 39px;">보드</button><button role="tab" aria-selected="false" class="" style="width: 39px;">에셋</button><button role="tab" aria-selected="false" class="" style="width: 39px;">토큰</button></div><section class="left-pages"><div class="oc-sec"><span>페이지</span></div></section><section class="left-boards"><div class="oc-sec"><span>보드<span class="oc-count">12</span></span></div><label class="oc-search"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M8 13.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11ZM12 12L15.5 15.5"></path></svg><input placeholder="보드 찾기 (⌘K)" aria-label="보드 찾기" value=""></label><ul class="oc-list board-list"><li><button class="row oc-row " title="home.html"><span class="row-title">My cut</span><span class="row-file">home.html</span></button></li><li><button class="row oc-row " title="film.html"><span class="row-title">Film</span><span class="row-file">film.html</span></button></li><li><button class="row oc-row " title="ticket.html"><span class="row-title">Ticket</span><span class="row-file">ticket.html</span></button></li><li><button class="row oc-row " title="programme.html"><span class="row-title">Programme</span><span class="row-file">programme.html</span></button></li><li><button class="row oc-row " title="clash.html"><span class="row-title">Clash</span><span class="row-file">clash.html</span></button></li><li><button class="row oc-row " title="empty-day.html"><span class="row-title">Empty day</span><span class="row-file">empty-day.html</span></button></li><li><button class="row oc-row " title="home-daylight.html"><span class="row-title">My cut, daylight</span><span class="row-file">home-daylight.html</span></button></li><li><button class="row oc-row " title="brand.html"><span class="row-title">Brand sheet</span><span class="row-file">brand.html</span></button></li><li><button class="row oc-row " title="site.html"><span class="row-title">Site, first screen</span><span class="row-file">site.html</span></button></li><li><button class="row oc-row " title="timetable.html"><span class="row-title">Desktop timetable</span><span class="row-file">timetable.html</span></button></li><li><button class="row oc-row " title="poster.html"><span class="row-title">Six-sheet poster</span><span class="row-file">poster.html</span></button></li><li><button class="row oc-row " title="square.html"><span class="row-title">Social square</span><span class="row-file">square.html</span></button></li></ul></section></aside><div class="canvas-wrap"><div class="canvas tool-select" role="application" aria-label="디자인 캔버스"><div class="world" style="transform: translate(705px, -885px) scale(0.752417);"><div class="note note-title  " data-note="n1" style="left: 0px; top: -260px; max-width: 3000px;"><div class="note-text" contenteditable="false" style="font-size: 72px; font-weight: 700;">Intercut No.14 — identity</div></div><div class="note note-title  " data-note="n2" style="left: 0px; top: 1040px; max-width: 1800px;"><div class="note-text" contenteditable="false" style="font-size: 48px; font-weight: 700;">The app — Play from My cut</div></div><div class="note note-title  " data-note="n3" style="left: 1960px; top: 1040px; max-width: 1400px;"><div class="note-text" contenteditable="false" style="font-size: 48px; font-weight: 700;">States and the daylight twin</div></div><div class="note note-title  " data-note="n4" style="left: 0px; top: 2280px; max-width: 1440px;"><div class="note-text" contenteditable="false" style="font-size: 48px; font-weight: 700;">One product on the desk</div></div><div class="note note-title  " data-note="n5" style="left: 3370px; top: -260px; max-width: 1200px;"><div class="note-text" contenteditable="false" style="font-size: 72px; font-weight: 700;">Campaign</div></div><div class="note note-sticky  " data-note="n6" style="left: 1540px; top: 2560px; width: 360px; background: rgb(255, 217, 188);"><div class="note-text" contenteditable="false" style="font-size: 22px; font-weight: 400;">Only the next film is spliced. Cut two titles on one screen and the cut stops meaning "now".</div></div><div class="note note-sticky  " data-note="n7" style="left: 1960px; top: 2560px; width: 360px; background: rgb(255, 241, 168);"><div class="note-text" contenteditable="false" style="font-size: 22px; font-weight: 400;">Under 56px the wordmark's cut turns into colour: CUT in Safelight. At 28–40px the slit read as a strikethrough.</div></div><div class="note note-sticky  " data-note="n8" style="left: 2380px; top: 2560px; width: 360px; background: rgb(210, 228, 255);"><div class="note-text" contenteditable="false" style="font-size: 22px; font-weight: 400;">Daylight is a theme, not a redesign: home-daylight.html differs from home.html only in :root. Small red text uses Signal so it holds 4.5:1 on white.</div></div><div class="note note-sticky  " data-note="n9" style="left: 2800px; top: 2560px; width: 360px; background: rgb(236, 235, 231);"><div class="note-text" contenteditable="false" style="font-size: 22px; font-weight: 400;">Fonts: Anton + JetBrains Mono (OFL) in assets/fonts. New display face = change --display, retune --cap, --cap-nudge and the slit's two y numbers.</div></div><div class="board     interactive " data-file="home.html" role="group" aria-label="보드 My cut" style="left: 0px; top: 1320px; width: 390px; height: 844px;"><div class="board-label    " title="My cut · home.html" style="transform: scale(1.32905); width: 293.443px;"><span class="lab-row"><span class="dot" aria-label="재생할 수 있는 보드"></span><span class="board-title">My cut</span><span class="board-file">home.html</span><span class="board-btns "><button class="icon-btn sm board-tool" aria-label="전체 창으로 열기" title="전체 창으로 열기"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M10.5 2.5H15.5V7.5M15.5 2.5L10.5 7.5M7.5 15.5H2.5V10.5M2.5 15.5L7.5 10.5"></path></svg></button><button class="icon-btn sm board-play pill always " aria-label="재생" aria-haspopup="menu" title="재생 (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg><span class="pill-label">재생</span></button></span></span></div><div class="board-frame" data-easel-file="screens/home.html" aria-label="Easel 보드 My cut" style="border-radius: 36px;"><iframe title="My cut" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;board-size&quot; content=&quot;390x844&quot;&gt;
+&lt;title&gt;My cut&lt;/title&gt;
+&lt;style&gt;
+/* ===== Intercut base: the same block opens every board ===== */
+@font-face{font-family:&quot;Anton&quot;;src:url(&quot;../assets/fonts/anton-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+@font-face{font-family:&quot;JetBrains Mono&quot;;src:url(&quot;../assets/fonts/jetbrains-mono-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+:root{
+  /* colour tokens: tokens.json, theme Night */
+  --field:#0A0A0A; --ink:#FFFFFF; --muted:#9C9C9C; --rule:#333333; --safelight:#FF3D14; --on-safelight:#0A0A0A; --signal:#FF3D14;
+  /* faces: swap them here, then retune the two numbers below */
+  --display:&quot;Anton&quot;,&quot;HelveticaNeue-CondensedBlack&quot;,Impact,sans-serif;
+  --mono:&quot;JetBrains Mono&quot;,Menlo,monospace;
+  --cap:.86;           /* cap height ÷ font size: a display line box is exactly its caps */
+  --cap-nudge:.0065em; /* moves the caps down onto the box, so cap top = box top */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--field);color:var(--ink)}
+body{font-family:var(--mono);font-size:16px;line-height:24px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+/* display: Anton caps in a box exactly cap-high, so stacked lines butt and the waist sits at 50% */
+.display{display:block;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:var(--cap);translate:0 var(--cap-nudge);white-space:nowrap}
+/* small print: JetBrains Mono caps */
+.mono{font-family:var(--mono);font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+/* the splice: one live text node cut at the cap waist by an SVG filter (the filters sit in .defs at the end of body) */
+.splice{filter:url(#splice)}
+.cut-red{color:var(--safelight)} /* the wordmark under 56px: the cut becomes colour */
+.slit{flood-color:var(--safelight)}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+/* ===== end of base ===== */
+/* ===== Home: My cut ===== */
+.screen{width:390px;height:844px;position:relative;overflow:clip}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 24px}
+.status .time{font-family:var(--display);font-size:20px;line-height:20px}
+.topbar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 0 0 16px;border-bottom:1px solid var(--rule)}
+.wordmark{display:flex;align-items:center;height:55px}
+.wordmark .display{font-size:28px}
+.topbar .when{margin-left:auto;padding-right:12px;text-align:right;color:var(--muted)}
+.light-switch{width:56px;height:55px;display:flex;align-items:center;justify-content:center;border-left:1px solid var(--rule)}
+.light-switch::before{content:&quot;&quot;;width:20px;height:20px;border:2px solid var(--ink);background:linear-gradient(90deg,var(--ink) 50%,var(--field) 50%)}
+/* day strip: one 48px cell per festival day, runs off the right edge */
+.days{display:flex;height:48px;border-bottom:1px solid var(--rule);width:max-content}
+.day-cell{width:48px;height:47px;border-right:1px solid var(--rule);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.day-cell .display{font-size:20px}
+.day-cell .mono{color:var(--muted)}
+.day-cell.past{color:var(--muted)}
+.day-cell.today{background:var(--safelight);color:var(--on-safelight)}
+.day-cell.today .mono{color:var(--on-safelight)}
+/* next screening: the only spliced title on the screen */
+.next{display:block;padding:16px 0 16px}
+.next .label{padding:0 16px;color:var(--signal)}
+.next .label span{color:var(--muted)}
+.next-title{font-size:120px;padding-left:12px;margin-top:16px}
+.next-title + .next-title{margin-top:8px}
+.facts{display:grid;grid-template-columns:88px 1fr 64px 72px;border-top:1px solid var(--rule)}
+.fact{height:64px;padding:12px 0 0 16px;border-right:1px solid var(--rule)}
+.fact:last-child{border-right:0}
+.fact .mono{display:block;color:var(--muted)}
+.fact .display{font-size:28px;margin-top:8px}
+.ticket-bar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--safelight);color:var(--on-safelight)}
+.ticket-bar .display{font-size:28px}
+/* today's cut */
+.today-head{display:flex;justify-content:space-between;padding:12px 16px 8px;color:var(--muted);border-bottom:1px solid var(--rule)}
+.film-row{height:48px;display:grid;grid-template-columns:64px 1fr 32px;align-items:center;padding:0 16px;border-bottom:1px solid var(--rule)}
+.film-row .display{font-size:28px}
+.film-row .cinema{text-align:right}
+.film-row.seen{color:var(--muted)}
+.film-row.seen .display{text-decoration:line-through;text-decoration-thickness:4px}
+.film-row.now{color:var(--signal)}
+.film-row.now .display{color:var(--safelight)}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:56px;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule);background:var(--field)}
+.tab{display:flex;align-items:center;justify-content:center;color:var(--muted);position:relative}
+.tab.on{color:var(--ink)}
+.tab.on::before{content:&quot;&quot;;position:absolute;left:0;right:0;top:-1px;height:4px;background:var(--safelight)}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;main class=&quot;screen&quot;&gt;
+  &lt;div class=&quot;status&quot;&gt;&lt;span class=&quot;time&quot;&gt;18:52&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;5G · 82%&lt;/span&gt;&lt;/div&gt;
+
+  &lt;header class=&quot;topbar&quot;&gt;
+    &lt;a class=&quot;wordmark&quot; href=&quot;home.html&quot; aria-label=&quot;Intercut, my cut&quot;&gt;&lt;span class=&quot;display&quot;&gt;Inter&lt;/span&gt;&lt;span class=&quot;display cut-red&quot;&gt;Cut&lt;/span&gt;&lt;/a&gt;
+    &lt;span class=&quot;when mono&quot;&gt;Day 3 of 11&lt;br&gt;Sat 06.03&lt;/span&gt;
+    &lt;a class=&quot;light-switch&quot; href=&quot;home-daylight.html&quot; aria-label=&quot;Daylight&quot;&gt;&lt;/a&gt;
+  &lt;/header&gt;
+
+  &lt;nav class=&quot;days&quot; aria-label=&quot;Festival days&quot;&gt;
+    &lt;a class=&quot;day-cell past&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;04&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Th&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell past&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;05&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Fr&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell today&quot; href=&quot;home.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;06&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Sa&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;07&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Su&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;08&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Mo&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;09&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Tu&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;empty-day.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;10&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;We&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;11&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Th&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;12&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Fr&lt;/span&gt;&lt;/a&gt;
+  &lt;/nav&gt;
+
+  &lt;a class=&quot;next&quot; href=&quot;film.html&quot;&gt;
+    &lt;span class=&quot;label mono&quot;&gt;Next in your cut &lt;span&gt;· starts in 38 min&lt;/span&gt;&lt;/span&gt;
+    &lt;span class=&quot;next-title display&quot;&gt;Salt&lt;/span&gt;
+    &lt;span class=&quot;next-title display splice&quot;&gt;Winter&lt;/span&gt;
+  &lt;/a&gt;
+
+  &lt;div class=&quot;facts&quot;&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Time&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;19:30&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Cinema&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;C1 Meridian&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Seat&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;F12&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Run&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;112′&lt;/span&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;a class=&quot;ticket-bar&quot; href=&quot;ticket.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;Show ticket&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Doors 19:10&lt;/span&gt;&lt;/a&gt;
+
+  &lt;section class=&quot;today&quot;&gt;
+    &lt;h2 class=&quot;today-head mono&quot;&gt;&lt;span&gt;Today · 4 films&lt;/span&gt;&lt;span&gt;6 h 35 min in the dark&lt;/span&gt;&lt;/h2&gt;
+    &lt;a class=&quot;film-row seen&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;11:00&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Glass Orchard&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C5&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row seen&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;14:15&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Nobody Swims&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C3&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row now&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;19:30&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Salt Winter&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C1&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;22:45&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Feral Monday&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C6&lt;/span&gt;&lt;/a&gt;
+  &lt;/section&gt;
+
+  &lt;nav class=&quot;tabs mono&quot; aria-label=&quot;Sections&quot;&gt;
+    &lt;a class=&quot;tab&quot; href=&quot;programme.html&quot;&gt;Programme&lt;/a&gt;
+    &lt;a class=&quot;tab on&quot; href=&quot;home.html&quot;&gt;My cut&lt;/a&gt;
+    &lt;a class=&quot;tab&quot; href=&quot;ticket.html&quot;&gt;Tickets&lt;/a&gt;
+  &lt;/nav&gt;
+&lt;/main&gt;
+
+&lt;svg class=&quot;defs&quot; aria-hidden=&quot;true&quot; focusable=&quot;false&quot;&gt;
+  &lt;!-- The splice: one text node, cut at the cap waist. Fractions of the filter box; Anton's cap waist sits at 50% of it in every
+       engine, so only the slit's two y numbers retune with the face. dx = shift ÷ element width; change dx if the width changes. --&gt;
+  &lt;filter id=&quot;splice&quot; x=&quot;-.2&quot; y=&quot;-.05&quot; width=&quot;1.6&quot; height=&quot;1.1&quot; primitiveUnits=&quot;objectBoundingBox&quot; color-interpolation-filters=&quot;sRGB&quot;&gt;
+    &lt;feOffset in=&quot;SourceGraphic&quot; dx=&quot;0&quot; x=&quot;-.2&quot; y=&quot;-.05&quot; width=&quot;1.6&quot; height=&quot;.5258&quot; result=&quot;upper&quot;&gt;&lt;/feOffset&gt;
+    &lt;feFlood class=&quot;slit&quot; x=&quot;0&quot; y=&quot;.4758&quot; width=&quot;1&quot; height=&quot;.0398&quot; result=&quot;slit&quot;&gt;&lt;/feFlood&gt;
+    &lt;feOffset in=&quot;SourceGraphic&quot; dx=&quot;.1231&quot; x=&quot;-.2&quot; y=&quot;.5156&quot; width=&quot;1.6&quot; height=&quot;.5344&quot; result=&quot;lower&quot;&gt;&lt;/feOffset&gt;
+    &lt;feMerge&gt;&lt;feMergeNode in=&quot;upper&quot;&gt;&lt;/feMergeNode&gt;&lt;feMergeNode in=&quot;slit&quot;&gt;&lt;/feMergeNode&gt;&lt;feMergeNode in=&quot;lower&quot;&gt;&lt;/feMergeNode&gt;&lt;/feMerge&gt;
+  &lt;/filter&gt;
+&lt;/svg&gt;
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div><div class="pin-layer"><div class="pins live"><button class="pin  " title="Can the ticket bar show the seat too? In the queue people look for F12, not the doors time." aria-label="Mara의 댓글 1: Can the ticket bar show the seat too? In the queue people look for F12, not the " aria-pressed="false" tabindex="0" data-comment="c1" style="top: 487.375px; transform: scale(1.32905); left: 378px;">1</button></div></div></div><div class="board      " data-file="film.html" role="group" aria-label="보드 Film" style="left: 470px; top: 1320px; width: 390px; height: 844px;"><div class="board-label    " title="Film · film.html" style="transform: scale(1.32905); width: 293.443px;"><span class="lab-row"><span class="board-title">Film</span><span class="board-file">film.html</span><span class="board-btns "><button class="icon-btn sm board-tool" aria-label="전체 창으로 열기" title="전체 창으로 열기"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M10.5 2.5H15.5V7.5M15.5 2.5L10.5 7.5M7.5 15.5H2.5V10.5M2.5 15.5L7.5 10.5"></path></svg></button><button class="icon-btn sm board-play pill  " aria-label="재생" aria-haspopup="menu" title="재생 (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg><span class="pill-label">재생</span></button></span></span></div><div class="board-frame" data-easel-file="screens/film.html" aria-label="Easel 보드 Film" style="border-radius: 36px;"><iframe title="Film" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;board-size&quot; content=&quot;390x844&quot;&gt;
+&lt;title&gt;Film: Salt Winter&lt;/title&gt;
+&lt;style&gt;
+/* ===== Intercut base: the same block opens every board ===== */
+@font-face{font-family:&quot;Anton&quot;;src:url(&quot;../assets/fonts/anton-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+@font-face{font-family:&quot;JetBrains Mono&quot;;src:url(&quot;../assets/fonts/jetbrains-mono-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+:root{
+  /* colour tokens: tokens.json, theme Night */
+  --field:#0A0A0A; --ink:#FFFFFF; --muted:#9C9C9C; --rule:#333333; --safelight:#FF3D14; --on-safelight:#0A0A0A; --signal:#FF3D14;
+  /* faces: swap them here, then retune the two numbers below */
+  --display:&quot;Anton&quot;,&quot;HelveticaNeue-CondensedBlack&quot;,Impact,sans-serif;
+  --mono:&quot;JetBrains Mono&quot;,Menlo,monospace;
+  --cap:.86;           /* cap height ÷ font size: a display line box is exactly its caps */
+  --cap-nudge:.0065em; /* moves the caps down onto the box, so cap top = box top */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--field);color:var(--ink)}
+body{font-family:var(--mono);font-size:16px;line-height:24px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+/* display: Anton caps in a box exactly cap-high, so stacked lines butt and the waist sits at 50% */
+.display{display:block;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:var(--cap);translate:0 var(--cap-nudge);white-space:nowrap}
+/* small print: JetBrains Mono caps */
+.mono{font-family:var(--mono);font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+/* the splice: one live text node cut at the cap waist by an SVG filter (the filters sit in .defs at the end of body) */
+.splice{filter:url(#splice)}
+.cut-red{color:var(--safelight)} /* the wordmark under 56px: the cut becomes colour */
+.slit{flood-color:var(--safelight)}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+/* ===== end of base ===== */
+/* ===== Film page: the whole page is a Safelight field ===== */
+body{background:var(--safelight);color:var(--on-safelight)}
+.screen{width:390px;height:844px;position:relative;overflow:clip;background:var(--safelight);color:var(--on-safelight)}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 24px}
+.status .time{font-family:var(--display);font-size:20px;line-height:20px}
+.film-nav{height:48px;display:flex;border-bottom:1px solid var(--on-safelight)}
+.film-nav a{display:flex;align-items:center;padding:0 16px;border-left:1px solid var(--on-safelight)}
+.film-nav .back{margin-right:auto;border-left:0}
+.film-title{padding:16px 0 24px}
+.film-title .strand{display:block;padding:0 16px 16px}
+.film-title .display{font-size:120px;padding-left:12px}
+.film-title .display + .display{margin-top:8px}
+.credits{padding:0 16px 16px}
+.credits .mono{display:block;margin-bottom:8px}
+.synopsis{font-size:16px;line-height:24px}
+.sessions{border-top:1px solid var(--on-safelight)}
+.session{height:56px;display:grid;grid-template-columns:96px 1fr 72px;align-items:center;padding:0 16px;border-bottom:1px solid var(--on-safelight)}
+.session .display{font-size:28px}
+.session .where{text-align:right}
+.session.yours{background:var(--on-safelight);color:var(--safelight)}
+.cta{position:absolute;left:0;right:0;bottom:0;height:64px;display:grid;grid-template-columns:1fr 120px;background:var(--on-safelight);color:var(--ink)}
+.cta .ticket-link{display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.cta .ticket-link .display{font-size:28px}
+.cta .remove{display:flex;align-items:center;justify-content:center;border-left:1px solid var(--rule);color:var(--muted)}
+.after{display:flex;flex-direction:column;gap:4px;padding:16px 16px 0}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;main class=&quot;screen&quot;&gt;
+  &lt;div class=&quot;status&quot;&gt;&lt;span class=&quot;time&quot;&gt;18:53&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;5G · 82%&lt;/span&gt;&lt;/div&gt;
+
+  &lt;nav class=&quot;film-nav mono&quot; aria-label=&quot;Film&quot;&gt;
+    &lt;a class=&quot;back&quot; href=&quot;home.html&quot;&gt;← My cut&lt;/a&gt;
+    &lt;a href=&quot;film.html&quot;&gt;Share&lt;/a&gt;
+    &lt;a href=&quot;film.html&quot;&gt;Trailer&lt;/a&gt;
+  &lt;/nav&gt;
+
+  &lt;header class=&quot;film-title&quot;&gt;
+    &lt;span class=&quot;strand mono&quot;&gt;Competition · No.07 of 38&lt;/span&gt;
+    &lt;h1 class=&quot;display&quot;&gt;Salt&lt;/h1&gt;
+    &lt;span class=&quot;display&quot;&gt;Winter&lt;/span&gt;
+  &lt;/header&gt;
+
+  &lt;section class=&quot;credits&quot;&gt;
+    &lt;span class=&quot;mono&quot;&gt;Dir. Ines Vardalou · 2026 · 112 min · OV/EN&lt;/span&gt;
+    &lt;p class=&quot;synopsis&quot;&gt;A ferry captain keeps one island running through the longest winter on record.&lt;/p&gt;
+  &lt;/section&gt;
+
+  &lt;section class=&quot;sessions&quot; aria-label=&quot;Screenings&quot;&gt;
+    &lt;a class=&quot;session yours&quot; href=&quot;ticket.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Sat 06.03&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;19:30&lt;/span&gt;&lt;span class=&quot;where mono&quot;&gt;C1 · F12&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;session&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Mon 08.03&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;14:00&lt;/span&gt;&lt;span class=&quot;where mono&quot;&gt;C4&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;session&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Thu 11.03&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;21:15&lt;/span&gt;&lt;span class=&quot;where mono&quot;&gt;C2&lt;/span&gt;&lt;/a&gt;
+  &lt;/section&gt;
+
+  &lt;p class=&quot;after mono&quot;&gt;&lt;span&gt;Out at 21:22&lt;/span&gt;&lt;span&gt;Then Feral Monday · 22:45 · C6 Harbour · 9 min walk&lt;/span&gt;&lt;/p&gt;
+
+  &lt;div class=&quot;cta&quot;&gt;
+    &lt;a class=&quot;ticket-link&quot; href=&quot;ticket.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;Show ticket&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;→&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;remove mono&quot; href=&quot;home.html&quot;&gt;Remove&lt;/a&gt;
+  &lt;/div&gt;
+&lt;/main&gt;
+
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div></div><div class="board      " data-file="ticket.html" role="group" aria-label="보드 Ticket" style="left: 940px; top: 1320px; width: 390px; height: 844px;"><div class="board-label    " title="Ticket · ticket.html" style="transform: scale(1.32905); width: 293.443px;"><span class="lab-row"><span class="board-title">Ticket</span><span class="board-file">ticket.html</span><span class="board-btns "><button class="icon-btn sm board-tool" aria-label="전체 창으로 열기" title="전체 창으로 열기"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M10.5 2.5H15.5V7.5M15.5 2.5L10.5 7.5M7.5 15.5H2.5V10.5M2.5 15.5L7.5 10.5"></path></svg></button><button class="icon-btn sm board-play pill  " aria-label="재생" aria-haspopup="menu" title="재생 (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg><span class="pill-label">재생</span></button></span></span></div><div class="board-frame" data-easel-file="screens/ticket.html" aria-label="Easel 보드 Ticket" style="border-radius: 36px;"><iframe title="Ticket" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;board-size&quot; content=&quot;390x844&quot;&gt;
+&lt;title&gt;Ticket&lt;/title&gt;
+&lt;style&gt;
+/* ===== Intercut base: the same block opens every board ===== */
+@font-face{font-family:&quot;Anton&quot;;src:url(&quot;../assets/fonts/anton-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+@font-face{font-family:&quot;JetBrains Mono&quot;;src:url(&quot;../assets/fonts/jetbrains-mono-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+:root{
+  /* colour tokens: tokens.json, theme Night */
+  --field:#0A0A0A; --ink:#FFFFFF; --muted:#9C9C9C; --rule:#333333; --safelight:#FF3D14; --on-safelight:#0A0A0A; --signal:#FF3D14;
+  /* faces: swap them here, then retune the two numbers below */
+  --display:&quot;Anton&quot;,&quot;HelveticaNeue-CondensedBlack&quot;,Impact,sans-serif;
+  --mono:&quot;JetBrains Mono&quot;,Menlo,monospace;
+  --cap:.86;           /* cap height ÷ font size: a display line box is exactly its caps */
+  --cap-nudge:.0065em; /* moves the caps down onto the box, so cap top = box top */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--field);color:var(--ink)}
+body{font-family:var(--mono);font-size:16px;line-height:24px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+/* display: Anton caps in a box exactly cap-high, so stacked lines butt and the waist sits at 50% */
+.display{display:block;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:var(--cap);translate:0 var(--cap-nudge);white-space:nowrap}
+/* small print: JetBrains Mono caps */
+.mono{font-family:var(--mono);font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+/* the splice: one live text node cut at the cap waist by an SVG filter (the filters sit in .defs at the end of body) */
+.splice{filter:url(#splice)}
+.cut-red{color:var(--safelight)} /* the wordmark under 56px: the cut becomes colour */
+.slit{flood-color:var(--safelight)}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+/* ===== end of base ===== */
+/* ===== Ticket: the queue screen. Safelight field, title edge to edge, a QR you can scan ===== */
+body{background:var(--safelight);color:var(--on-safelight)}
+.screen{width:390px;height:844px;position:relative;overflow:clip;background:var(--safelight);color:var(--on-safelight)}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 24px}
+.status .time{font-family:var(--display);font-size:20px;line-height:20px}
+.film-nav{height:48px;display:flex;border-bottom:1px solid var(--on-safelight)}
+.film-nav a{display:flex;align-items:center;padding:0 16px;border-left:1px solid var(--on-safelight)}
+.film-nav .back{margin-right:auto;border-left:0}
+.ticket-title{padding:16px 0 24px}
+.ticket-title .mono{display:block;padding:0 16px 16px}
+.ticket-title .display{font-size:120px;padding-left:12px}
+.ticket-title .display + .display{margin-top:8px}
+/* the QR: ../assets/ticket-qr.svg, real modules, 8px a module with a four-module quiet zone; reuse it with the same &lt;img&gt; */
+.qr-panel{display:grid;grid-template-columns:264px 1fr;gap:16px;padding:0 16px}
+.qr{display:block;width:264px;height:264px}
+.qr-side{display:flex;flex-direction:column;justify-content:space-between;border-left:1px solid var(--on-safelight);padding-left:12px}
+.qr-side .display{font-size:28px}
+.qr-side .mono{display:block}
+.scan{position:absolute;left:16px;right:16px;bottom:136px;display:flex;justify-content:space-between}
+.stub{position:absolute;left:0;right:0;bottom:0;height:120px;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px dashed var(--on-safelight)}
+.stub div{padding:16px 0 0 16px;border-right:1px solid var(--on-safelight)}
+.stub div:last-child{border-right:0}
+.stub .mono{display:block}
+.stub .display{font-size:56px;margin-top:16px}
+.slit-ink{flood-color:var(--ink)}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;main class=&quot;screen&quot;&gt;
+  &lt;div class=&quot;status&quot;&gt;&lt;span class=&quot;time&quot;&gt;19:12&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;5G · 79%&lt;/span&gt;&lt;/div&gt;
+
+  &lt;nav class=&quot;film-nav mono&quot; aria-label=&quot;Ticket&quot;&gt;
+    &lt;a class=&quot;back&quot; href=&quot;home.html&quot;&gt;← My cut&lt;/a&gt;
+    &lt;a href=&quot;film.html&quot;&gt;Film&lt;/a&gt;
+    &lt;a href=&quot;ticket.html&quot;&gt;Wallet&lt;/a&gt;
+  &lt;/nav&gt;
+
+  &lt;header class=&quot;ticket-title&quot;&gt;
+    &lt;span class=&quot;mono&quot;&gt;Admit one · Sat 06.03 · 19:30&lt;/span&gt;
+    &lt;h1 class=&quot;display&quot;&gt;Salt&lt;/h1&gt;
+    &lt;span class=&quot;display splice&quot;&gt;Winter&lt;/span&gt;
+  &lt;/header&gt;
+
+  &lt;section class=&quot;qr-panel&quot; aria-label=&quot;Ticket code&quot;&gt;
+    &lt;img class=&quot;qr&quot; src=&quot;../assets/ticket-qr.svg&quot; alt=&quot;Ticket code 14-0603-C1-F12&quot;&gt;
+    &lt;div class=&quot;qr-side&quot;&gt;
+      &lt;span&gt;&lt;span class=&quot;mono&quot;&gt;Cinema&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;C1&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Meridian&lt;/span&gt;&lt;/span&gt;
+      &lt;span&gt;&lt;span class=&quot;mono&quot;&gt;Screen&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;1&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Stalls&lt;/span&gt;&lt;/span&gt;
+      &lt;span&gt;&lt;span class=&quot;mono&quot;&gt;No.&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;14-0603&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;-C1-F12&lt;/span&gt;&lt;/span&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;p class=&quot;scan mono&quot;&gt;&lt;span&gt;Scan at the door&lt;/span&gt;&lt;span&gt;Screen up, brightness up&lt;/span&gt;&lt;/p&gt;
+
+  &lt;footer class=&quot;stub&quot;&gt;
+    &lt;div&gt;&lt;span class=&quot;mono&quot;&gt;Seat&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;F12&lt;/span&gt;&lt;/div&gt;
+    &lt;div&gt;&lt;span class=&quot;mono&quot;&gt;Doors&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;19:10&lt;/span&gt;&lt;/div&gt;
+    &lt;div&gt;&lt;span class=&quot;mono&quot;&gt;Run&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;112′&lt;/span&gt;&lt;/div&gt;
+  &lt;/footer&gt;
+&lt;/main&gt;
+
+&lt;svg class=&quot;defs&quot; aria-hidden=&quot;true&quot; focusable=&quot;false&quot;&gt;
+  &lt;!-- The splice: one text node, cut at the cap waist. Fractions of the filter box; Anton's cap waist sits at 50% of it in every
+       engine, so only the slit's two y numbers retune with the face. dx = shift ÷ element width; change dx if the width changes. --&gt;
+  &lt;filter id=&quot;splice&quot; x=&quot;-.2&quot; y=&quot;-.05&quot; width=&quot;1.6&quot; height=&quot;1.1&quot; primitiveUnits=&quot;objectBoundingBox&quot; color-interpolation-filters=&quot;sRGB&quot;&gt;
+    &lt;feOffset in=&quot;SourceGraphic&quot; dx=&quot;0&quot; x=&quot;-.2&quot; y=&quot;-.05&quot; width=&quot;1.6&quot; height=&quot;.5258&quot; result=&quot;upper&quot;&gt;&lt;/feOffset&gt;
+    &lt;feFlood class=&quot;slit-ink&quot; x=&quot;0&quot; y=&quot;.4758&quot; width=&quot;1&quot; height=&quot;.0398&quot; result=&quot;slit&quot;&gt;&lt;/feFlood&gt;
+    &lt;feOffset in=&quot;SourceGraphic&quot; dx=&quot;.1231&quot; x=&quot;-.2&quot; y=&quot;.5156&quot; width=&quot;1.6&quot; height=&quot;.5344&quot; result=&quot;lower&quot;&gt;&lt;/feOffset&gt;
+    &lt;feMerge&gt;&lt;feMergeNode in=&quot;upper&quot;&gt;&lt;/feMergeNode&gt;&lt;feMergeNode in=&quot;slit&quot;&gt;&lt;/feMergeNode&gt;&lt;feMergeNode in=&quot;lower&quot;&gt;&lt;/feMergeNode&gt;&lt;/feMerge&gt;
+  &lt;/filter&gt;
+&lt;/svg&gt;
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div></div><div class="board      " data-file="programme.html" role="group" aria-label="보드 Programme" style="left: 1410px; top: 1320px; width: 390px; height: 844px;"><div class="board-label    " title="Programme · programme.html" style="transform: scale(1.32905); width: 293.443px;"><span class="lab-row"><span class="board-title">Programme</span><span class="board-file">programme.html</span><span class="board-btns "><button class="icon-btn sm board-tool" aria-label="전체 창으로 열기" title="전체 창으로 열기"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M10.5 2.5H15.5V7.5M15.5 2.5L10.5 7.5M7.5 15.5H2.5V10.5M2.5 15.5L7.5 10.5"></path></svg></button><button class="icon-btn sm board-play pill  " aria-label="재생" aria-haspopup="menu" title="재생 (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg><span class="pill-label">재생</span></button></span></span></div><div class="board-frame" data-easel-file="screens/programme.html" aria-label="Easel 보드 Programme" style="border-radius: 36px;"><div class="board-placeholder far" style="font-size: 18.6067px;"><span class="ph-title" data-hint="가까이 가면 불러와요">Programme</span></div></div><div class="pin-layer"><div class="pins live"><button class="pin  " title="Add a &quot;Free now&quot; filter next to All: only films I can still make tonight without a clash." aria-label="Jon의 댓글 1: Add a &quot;Free now&quot; filter next to All: only films I can still make tonight without" aria-pressed="false" tabindex="0" data-comment="c3" style="right: 18.5296px; top: 18.5296px; transform: scale(1.32905);">1</button></div></div></div><div class="board      " data-file="clash.html" role="group" aria-label="보드 Clash" style="left: 1960px; top: 1320px; width: 390px; height: 844px;"><div class="board-label    " title="Clash · clash.html" style="transform: scale(1.32905); width: 293.443px;"><span class="lab-row"><span class="board-title">Clash</span><span class="board-file">clash.html</span><span class="board-btns "><button class="icon-btn sm board-tool" aria-label="전체 창으로 열기" title="전체 창으로 열기"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M10.5 2.5H15.5V7.5M15.5 2.5L10.5 7.5M7.5 15.5H2.5V10.5M2.5 15.5L7.5 10.5"></path></svg></button><button class="icon-btn sm board-play pill  " aria-label="재생" aria-haspopup="menu" title="재생 (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg><span class="pill-label">재생</span></button></span></span></div><div class="board-frame" data-easel-file="screens/clash.html" aria-label="Easel 보드 Clash" style="border-radius: 36px;"><div class="board-placeholder far" style="font-size: 18.6067px;"><span class="ph-title" data-hint="가까이 가면 불러와요">Clash</span></div></div></div><div class="board      " data-file="empty-day.html" role="group" aria-label="보드 Empty day" style="left: 2430px; top: 1320px; width: 390px; height: 844px;"><div class="board-label    " title="Empty day · empty-day.html" style="transform: scale(1.32905); width: 293.443px;"><span class="lab-row"><span class="board-title">Empty day</span><span class="board-file">empty-day.html</span><span class="board-btns "><button class="icon-btn sm board-tool" aria-label="전체 창으로 열기" title="전체 창으로 열기"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M10.5 2.5H15.5V7.5M15.5 2.5L10.5 7.5M7.5 15.5H2.5V10.5M2.5 15.5L7.5 10.5"></path></svg></button><button class="icon-btn sm board-play pill  " aria-label="재생" aria-haspopup="menu" title="재생 (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg><span class="pill-label">재생</span></button></span></span></div><div class="board-frame" data-easel-file="screens/empty-day.html" aria-label="Easel 보드 Empty day" style="border-radius: 36px;"><div class="board-placeholder far" style="font-size: 18.6067px;"><span class="ph-title" data-hint="가까이 가면 불러와요">Empty day</span></div></div></div><div class="board      " data-file="home-daylight.html" role="group" aria-label="보드 My cut, daylight" style="left: 2900px; top: 1320px; width: 390px; height: 844px;"><div class="board-label    " title="My cut, daylight · home-daylight.html" style="transform: scale(1.32905); width: 293.443px;"><span class="lab-row"><span class="board-title">My cut, daylight</span><span class="board-file">home-daylight.html</span><span class="board-btns "><button class="icon-btn sm board-tool" aria-label="전체 창으로 열기" title="전체 창으로 열기"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M10.5 2.5H15.5V7.5M15.5 2.5L10.5 7.5M7.5 15.5H2.5V10.5M2.5 15.5L7.5 10.5"></path></svg></button><button class="icon-btn sm board-play pill  " aria-label="재생" aria-haspopup="menu" title="재생 (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg><span class="pill-label">재생</span></button></span></span></div><div class="board-frame" data-easel-file="screens/home-daylight.html" aria-label="Easel 보드 My cut, daylight" style="border-radius: 36px;"><div class="board-placeholder far" style="font-size: 18.6067px;"><span class="ph-title" data-hint="가까이 가면 불러와요">My cut, daylight</span></div></div></div><div class="board      " data-file="brand.html" role="group" aria-label="보드 Brand sheet" style="left: 0px; top: 0px; width: 1440px; height: 900px;"><div class="board-label    " title="Brand sheet · brand.html" style="transform: scale(1.32905); width: 1083.48px;"><span class="lab-row"><span class="board-title">Brand sheet</span><span class="board-file">brand.html</span><span class="board-btns "><button class="icon-btn sm board-tool" aria-label="전체 창으로 열기" title="전체 창으로 열기"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M10.5 2.5H15.5V7.5M15.5 2.5L10.5 7.5M7.5 15.5H2.5V10.5M2.5 15.5L7.5 10.5"></path></svg></button><button class="icon-btn sm board-play pill  " aria-label="재생" aria-haspopup="menu" title="재생 (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg><span class="pill-label">재생</span></button></span></span></div><div class="board-frame" data-easel-file="screens/brand.html" aria-label="Easel 보드 Brand sheet" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 18.6067px;"><span class="ph-title" data-hint="가까이 가면 불러와요">Brand sheet</span></div></div></div><div class="board      " data-file="site.html" role="group" aria-label="보드 Site, first screen" style="left: 1540px; top: 0px; width: 1440px; height: 900px;"><div class="board-label    " title="Site, first screen · site.html" style="transform: scale(1.32905); width: 1083.48px;"><span class="lab-row"><span class="board-title">Site, first screen</span><span class="board-file">site.html</span><span class="board-btns "><button class="icon-btn sm board-tool" aria-label="전체 창으로 열기" title="전체 창으로 열기"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M10.5 2.5H15.5V7.5M15.5 2.5L10.5 7.5M7.5 15.5H2.5V10.5M2.5 15.5L7.5 10.5"></path></svg></button><button class="icon-btn sm board-play pill  " aria-label="재생" aria-haspopup="menu" title="재생 (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg><span class="pill-label">재생</span></button></span></span></div><div class="board-frame" data-easel-file="screens/site.html" aria-label="Easel 보드 Site, first screen" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 18.6067px;"><span class="ph-title" data-hint="가까이 가면 불러와요">Site, first screen</span></div></div></div><div class="board      " data-file="timetable.html" role="group" aria-label="보드 Desktop timetable" style="left: 0px; top: 2560px; width: 1440px; height: 900px;"><div class="board-label    " title="Desktop timetable · timetable.html" style="transform: scale(1.32905); width: 1083.48px;"><span class="lab-row"><span class="board-title">Desktop timetable</span><span class="board-file">timetable.html</span><span class="board-btns "><button class="icon-btn sm board-tool" aria-label="전체 창으로 열기" title="전체 창으로 열기"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M10.5 2.5H15.5V7.5M15.5 2.5L10.5 7.5M7.5 15.5H2.5V10.5M2.5 15.5L7.5 10.5"></path></svg></button><button class="icon-btn sm board-play pill  " aria-label="재생" aria-haspopup="menu" title="재생 (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg><span class="pill-label">재생</span></button></span></span></div><div class="board-frame" data-easel-file="screens/timetable.html" aria-label="Easel 보드 Desktop timetable" style="border-radius: 0px;"><iframe title="Desktop timetable" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;board-size&quot; content=&quot;1440x900&quot;&gt;
+&lt;title&gt;Desktop: timetable&lt;/title&gt;
+&lt;style&gt;
+/* ===== Intercut base: the same block opens every board ===== */
+@font-face{font-family:&quot;Anton&quot;;src:url(&quot;../assets/fonts/anton-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+@font-face{font-family:&quot;JetBrains Mono&quot;;src:url(&quot;../assets/fonts/jetbrains-mono-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+:root{
+  /* colour tokens: tokens.json, theme Night */
+  --field:#0A0A0A; --ink:#FFFFFF; --muted:#9C9C9C; --rule:#333333; --safelight:#FF3D14; --on-safelight:#0A0A0A; --signal:#FF3D14;
+  /* faces: swap them here, then retune the two numbers below */
+  --display:&quot;Anton&quot;,&quot;HelveticaNeue-CondensedBlack&quot;,Impact,sans-serif;
+  --mono:&quot;JetBrains Mono&quot;,Menlo,monospace;
+  --cap:.86;           /* cap height ÷ font size: a display line box is exactly its caps */
+  --cap-nudge:.0065em; /* moves the caps down onto the box, so cap top = box top */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--field);color:var(--ink)}
+body{font-family:var(--mono);font-size:16px;line-height:24px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+/* display: Anton caps in a box exactly cap-high, so stacked lines butt and the waist sits at 50% */
+.display{display:block;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:var(--cap);translate:0 var(--cap-nudge);white-space:nowrap}
+/* small print: JetBrains Mono caps */
+.mono{font-family:var(--mono);font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+/* the splice: one live text node cut at the cap waist by an SVG filter (the filters sit in .defs at the end of body) */
+.splice{filter:url(#splice)}
+.cut-red{color:var(--safelight)} /* the wordmark under 56px: the cut becomes colour */
+.slit{flood-color:var(--safelight)}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+/* ===== end of base ===== */
+/* ===== Desktop: the day as a timetable. 240px for the cinemas, then 80px an hour from 10:00 to 01:00 ===== */
+.page{width:1440px;height:900px;position:relative;overflow:clip}
+.site-nav{height:72px;display:flex;align-items:center;border-bottom:1px solid var(--rule)}
+.wordmark{display:flex;width:240px;padding-left:24px}
+.wordmark .display{font-size:40px}
+.site-nav .links{display:flex;height:72px}
+.site-nav .links a{display:flex;align-items:center;padding:0 24px;color:var(--muted)}
+.site-nav .links a.on{color:var(--ink);box-shadow:inset 0 -4px 0 var(--safelight)}
+.site-nav .app{margin-left:auto;height:72px;display:flex;align-items:center;padding:0 24px;border-left:1px solid var(--rule)}
+.day-head{height:184px;display:grid;grid-template-columns:240px 1fr;border-bottom:1px solid var(--rule)}
+.day-head .summary{padding:24px 0 0 24px;color:var(--muted);display:flex;flex-direction:column;gap:8px}
+.day-head .summary b{font-weight:400;color:var(--ink)}
+.day-title{display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 24px 0}
+.day-title .display{font-size:160px}
+.days{display:grid;grid-template-columns:repeat(11,48px);height:64px;align-self:flex-end;border-left:1px solid var(--rule)}
+.day-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid var(--rule);border-top:1px solid var(--rule)}
+.day-cell .display{font-size:28px}
+.day-cell .mono{color:var(--muted)}
+.day-cell.past{color:var(--muted)}
+.day-cell.today{background:var(--safelight);color:var(--on-safelight);border-color:var(--safelight)}
+.day-cell.today .mono{color:var(--on-safelight)}
+/* the grid: hour rules every 80px drawn behind the rows */
+.grid{position:relative;height:612px}
+.grid::before{content:&quot;&quot;;position:absolute;left:240px;top:0;right:0;bottom:0;background:repeating-linear-gradient(90deg,var(--rule) 0 1px,transparent 1px 80px)}
+.ruler{position:relative;height:36px;border-bottom:1px solid var(--rule)}
+.ruler .mono{position:absolute;top:12px;left:calc(240px + var(--h) * 80px);padding-left:8px;color:var(--muted)}
+.cinema-row{position:relative;height:96px;border-bottom:1px solid var(--rule)}
+.cinema-label{position:absolute;left:0;top:0;width:240px;height:95px;display:flex;align-items:center;gap:16px;padding-left:24px;border-right:1px solid var(--rule);background:var(--field)}
+.cinema-label .display{font-size:56px}
+.cinema-label .mono{color:var(--muted)}
+.screening{position:absolute;top:12px;height:72px;left:calc(240px + var(--at) * 80px / 60);width:calc(var(--run) * 80px / 60);display:flex;flex-direction:column;justify-content:space-between;padding:8px;border:1px solid var(--ink);background:var(--field);overflow:hidden;z-index:2}
+.screening .display{font-size:20px;white-space:normal;line-height:1}
+.screening .mono{color:var(--muted);white-space:nowrap}
+.screening.cut{background:var(--safelight);color:var(--on-safelight);border-color:var(--safelight)}
+.screening.cut .mono{color:var(--on-safelight)}
+.screening.seen{background:var(--field);color:var(--muted);border-color:var(--rule)}
+.screening.seen .display{text-decoration:line-through;text-decoration-thickness:2px}
+.screening.seen .mono{color:var(--muted)}
+.now{position:absolute;z-index:1;top:0;bottom:-32px;left:calc(240px + var(--at) * 80px / 60);width:2px}
+.now::before{content:&quot;&quot;;position:absolute;inset:0;background:var(--safelight)}
+.now .mono{position:absolute;bottom:8px;left:8px;color:var(--signal);white-space:nowrap}
+.legend{position:absolute;left:0;right:0;bottom:0;height:32px;display:flex;align-items:center;gap:32px;padding-left:24px;color:var(--muted);border-top:1px solid var(--rule);background:var(--field)}
+.legend .key{display:inline-block;width:12px;height:12px;margin-right:8px;translate:0 1px;border:1px solid var(--ink)}
+.legend .key.cut{background:var(--safelight);border-color:var(--safelight)}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;main class=&quot;page&quot;&gt;
+  &lt;nav class=&quot;site-nav mono&quot; aria-label=&quot;Site&quot;&gt;
+    &lt;a class=&quot;wordmark&quot; href=&quot;site.html&quot; aria-label=&quot;Intercut&quot;&gt;&lt;span class=&quot;display&quot;&gt;Inter&lt;/span&gt;&lt;span class=&quot;display cut-red&quot;&gt;Cut&lt;/span&gt;&lt;/a&gt;
+    &lt;span class=&quot;links&quot;&gt;
+      &lt;a class=&quot;on&quot; href=&quot;timetable.html&quot;&gt;Programme&lt;/a&gt;
+      &lt;a href=&quot;timetable.html&quot;&gt;Cinemas&lt;/a&gt;
+      &lt;a href=&quot;site.html&quot;&gt;Passes&lt;/a&gt;
+      &lt;a href=&quot;home.html&quot;&gt;My cut&lt;/a&gt;
+    &lt;/span&gt;
+    &lt;a class=&quot;app&quot; href=&quot;home.html&quot;&gt;Get the app&lt;/a&gt;
+  &lt;/nav&gt;
+
+  &lt;header class=&quot;day-head&quot;&gt;
+    &lt;p class=&quot;summary mono&quot;&gt;&lt;span&gt;Programme&lt;/span&gt;&lt;span&gt;&lt;b&gt;30&lt;/b&gt; screenings&lt;/span&gt;&lt;span&gt;&lt;b&gt;6&lt;/b&gt; cinemas&lt;/span&gt;&lt;span&gt;Your cut &lt;b&gt;4&lt;/b&gt; · 6 h 35&lt;/span&gt;&lt;/p&gt;
+    &lt;div class=&quot;day-title&quot;&gt;
+      &lt;h1 class=&quot;display&quot;&gt;Sat 06.03&lt;/h1&gt;
+      &lt;nav class=&quot;days&quot; aria-label=&quot;Festival days&quot;&gt;
+        &lt;a class=&quot;day-cell past&quot; href=&quot;timetable.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;04&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Th&lt;/span&gt;&lt;/a&gt;
+        &lt;a class=&quot;day-cell past&quot; href=&quot;timetable.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;05&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Fr&lt;/span&gt;&lt;/a&gt;
+        &lt;a class=&quot;day-cell today&quot; href=&quot;timetable.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;06&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Sa&lt;/span&gt;&lt;/a&gt;
+        &lt;a class=&quot;day-cell&quot; href=&quot;timetable.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;07&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Su&lt;/span&gt;&lt;/a&gt;
+        &lt;a class=&quot;day-cell&quot; href=&quot;timetable.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;08&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Mo&lt;/span&gt;&lt;/a&gt;
+        &lt;a class=&quot;day-cell&quot; href=&quot;timetable.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;09&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Tu&lt;/span&gt;&lt;/a&gt;
+        &lt;a class=&quot;day-cell&quot; href=&quot;timetable.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;10&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;We&lt;/span&gt;&lt;/a&gt;
+        &lt;a class=&quot;day-cell&quot; href=&quot;timetable.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;11&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Th&lt;/span&gt;&lt;/a&gt;
+        &lt;a class=&quot;day-cell&quot; href=&quot;timetable.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;12&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Fr&lt;/span&gt;&lt;/a&gt;
+        &lt;a class=&quot;day-cell&quot; href=&quot;timetable.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;13&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Sa&lt;/span&gt;&lt;/a&gt;
+        &lt;a class=&quot;day-cell&quot; href=&quot;timetable.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;14&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Su&lt;/span&gt;&lt;/a&gt;
+      &lt;/nav&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
+
+  &lt;section class=&quot;grid&quot; aria-label=&quot;Timetable, Saturday 6 March&quot;&gt;
+    &lt;div class=&quot;ruler&quot;&gt;
+      &lt;span class=&quot;mono&quot; style=&quot;--h:0&quot;&gt;10&lt;/span&gt;
+      &lt;span class=&quot;mono&quot; style=&quot;--h:1&quot;&gt;11&lt;/span&gt;
+      &lt;span class=&quot;mono&quot; style=&quot;--h:2&quot;&gt;12&lt;/span&gt;
+      &lt;span class=&quot;mono&quot; style=&quot;--h:3&quot;&gt;13&lt;/span&gt;
+      &lt;span class=&quot;mono&quot; style=&quot;--h:4&quot;&gt;14&lt;/span&gt;
+      &lt;span class=&quot;mono&quot; style=&quot;--h:5&quot;&gt;15&lt;/span&gt;
+      &lt;span class=&quot;mono&quot; style=&quot;--h:6&quot;&gt;16&lt;/span&gt;
+      &lt;span class=&quot;mono&quot; style=&quot;--h:7&quot;&gt;17&lt;/span&gt;
+      &lt;span class=&quot;mono&quot; style=&quot;--h:8&quot;&gt;18&lt;/span&gt;
+      &lt;span class=&quot;mono&quot; style=&quot;--h:9&quot;&gt;19&lt;/span&gt;
+      &lt;span class=&quot;mono&quot; style=&quot;--h:10&quot;&gt;20&lt;/span&gt;
+      &lt;span class=&quot;mono&quot; style=&quot;--h:11&quot;&gt;21&lt;/span&gt;
+      &lt;span class=&quot;mono&quot; style=&quot;--h:12&quot;&gt;22&lt;/span&gt;
+      &lt;span class=&quot;mono&quot; style=&quot;--h:13&quot;&gt;23&lt;/span&gt;
+      &lt;span class=&quot;mono&quot; style=&quot;--h:14&quot;&gt;00&lt;/span&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;cinema-row&quot;&gt;
+      &lt;div class=&quot;cinema-label&quot;&gt;&lt;span class=&quot;display&quot;&gt;C1&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Meridian&lt;br&gt;412 seats&lt;/span&gt;&lt;/div&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:90;--run:98&quot;&gt;&lt;span class=&quot;display&quot;&gt;Hollow Bay&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;11:30 98′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:240;--run:121&quot;&gt;&lt;span class=&quot;display&quot;&gt;Copper Hours&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;14:00 121′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:405;--run:117&quot;&gt;&lt;span class=&quot;display&quot;&gt;The Long Green&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;16:45 117′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening cut&quot; href=&quot;film.html&quot; style=&quot;--at:570;--run:112&quot;&gt;&lt;span class=&quot;display&quot;&gt;Salt Winter&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;19:30 112′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:750;--run:90&quot;&gt;&lt;span class=&quot;display&quot;&gt;Second Sun&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;22:30 90′&lt;/span&gt;&lt;/a&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;cinema-row&quot;&gt;
+      &lt;div class=&quot;cinema-label&quot;&gt;&lt;span class=&quot;display&quot;&gt;C2&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Arcade&lt;br&gt;260 seats&lt;/span&gt;&lt;/div&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:30;--run:88&quot;&gt;&lt;span class=&quot;display&quot;&gt;Kites over Brine&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;10:30 88′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:195;--run:95&quot;&gt;&lt;span class=&quot;display&quot;&gt;A Room for Swans&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;13:15 95′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:360;--run:102&quot;&gt;&lt;span class=&quot;display&quot;&gt;Static Summer&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;16:00 102′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:510;--run:126&quot;&gt;&lt;span class=&quot;display&quot;&gt;Eleven Ferries&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;18:30 126′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:675;--run:94&quot;&gt;&lt;span class=&quot;display&quot;&gt;Blue Hour Union&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;21:15 94′&lt;/span&gt;&lt;/a&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;cinema-row&quot;&gt;
+      &lt;div class=&quot;cinema-label&quot;&gt;&lt;span class=&quot;display&quot;&gt;C3&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Lantern&lt;br&gt;180 seats&lt;/span&gt;&lt;/div&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:105;--run:85&quot;&gt;&lt;span class=&quot;display&quot;&gt;Dog Days in Velle&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;11:45 85′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening cut seen&quot; href=&quot;film.html&quot; style=&quot;--at:255;--run:104&quot;&gt;&lt;span class=&quot;display&quot;&gt;Nobody Swims&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;14:15 104′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:420;--run:110&quot;&gt;&lt;span class=&quot;display&quot;&gt;Northern Interval&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;17:00 110′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:600;--run:99&quot;&gt;&lt;span class=&quot;display&quot;&gt;Lanterns Out&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;20:00 99′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:750;--run:92&quot;&gt;&lt;span class=&quot;display&quot;&gt;Undertow Hotel&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;22:30 92′&lt;/span&gt;&lt;/a&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;cinema-row&quot;&gt;
+      &lt;div class=&quot;cinema-label&quot;&gt;&lt;span class=&quot;display&quot;&gt;C4&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Northlight&lt;br&gt;220 seats&lt;/span&gt;&lt;/div&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:0;--run:75&quot;&gt;&lt;span class=&quot;display&quot;&gt;Small Hours&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;10:00 75′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:150;--run:108&quot;&gt;&lt;span class=&quot;display&quot;&gt;Red Cartographer&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;12:30 108′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:330;--run:97&quot;&gt;&lt;span class=&quot;display&quot;&gt;Night Bus to Ostra&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;15:30 97′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:480;--run:89&quot;&gt;&lt;span class=&quot;display&quot;&gt;Low Tide Choir&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;18:00 89′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:660;--run:101&quot;&gt;&lt;span class=&quot;display&quot;&gt;Mirror Weather&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;21:00 101′&lt;/span&gt;&lt;/a&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;cinema-row&quot;&gt;
+      &lt;div class=&quot;cinema-label&quot;&gt;&lt;span class=&quot;display&quot;&gt;C5&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Pavilion&lt;br&gt;340 seats&lt;/span&gt;&lt;/div&gt;
+      &lt;a class=&quot;screening cut seen&quot; href=&quot;film.html&quot; style=&quot;--at:60;--run:96&quot;&gt;&lt;span class=&quot;display&quot;&gt;Glass Orchard&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;11:00 96′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:225;--run:100&quot;&gt;&lt;span class=&quot;display&quot;&gt;Velvet Ration&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;13:45 100′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:390;--run:113&quot;&gt;&lt;span class=&quot;display&quot;&gt;Lamplighters&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;16:30 113′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:540;--run:104&quot;&gt;&lt;span class=&quot;display&quot;&gt;Pale Season&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;19:00 104′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:705;--run:88&quot;&gt;&lt;span class=&quot;display&quot;&gt;Wide Awake Tuesday&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;21:45 88′&lt;/span&gt;&lt;/a&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;cinema-row&quot;&gt;
+      &lt;div class=&quot;cinema-label&quot;&gt;&lt;span class=&quot;display&quot;&gt;C6&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Harbour&lt;br&gt;150 seats&lt;/span&gt;&lt;/div&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:120;--run:70&quot;&gt;&lt;span class=&quot;display&quot;&gt;Gull Island&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;12:00 70′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:300;--run:115&quot;&gt;&lt;span class=&quot;display&quot;&gt;Mother of Rivers&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;15:00 115′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:465;--run:93&quot;&gt;&lt;span class=&quot;display&quot;&gt;Kiln&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;17:45 93′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening&quot; href=&quot;film.html&quot; style=&quot;--at:615;--run:105&quot;&gt;&lt;span class=&quot;display&quot;&gt;Last Orders&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;20:15 105′&lt;/span&gt;&lt;/a&gt;
+      &lt;a class=&quot;screening cut&quot; href=&quot;film.html&quot; style=&quot;--at:765;--run:83&quot;&gt;&lt;span class=&quot;display&quot;&gt;Feral Monday&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;22:45 83′&lt;/span&gt;&lt;/a&gt;
+    &lt;/div&gt;
+    &lt;span class=&quot;now&quot; style=&quot;--at:532&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Now 18:52&lt;/span&gt;&lt;/span&gt;
+  &lt;/section&gt;
+
+  &lt;footer class=&quot;legend mono&quot;&gt;
+    &lt;span&gt;&lt;span class=&quot;key cut&quot;&gt;&lt;/span&gt;Your cut&lt;/span&gt;
+    &lt;span&gt;&lt;span class=&quot;key&quot;&gt;&lt;/span&gt;On the programme&lt;/span&gt;
+    &lt;span&gt;Struck out: seen&lt;/span&gt;
+    &lt;span&gt;Start, run in minutes&lt;/span&gt;
+  &lt;/footer&gt;
+&lt;/main&gt;
+
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div><div class="pin-layer"><div class="pins live"><button class="pin  " title="Mirror Weather overlaps Salt Winter by 22 min. Hatch the overlap here like the Clash screen does." aria-label="Mara의 댓글 1: Mirror Weather overlaps Salt Winter by 22 min. Hatch the overlap here like the C" aria-pressed="false" tabindex="0" data-comment="c2" style="top: 580px; transform: scale(1.32905); left: 1242.66px;">1</button></div></div></div><div class="board      " data-file="poster.html" role="group" aria-label="보드 Six-sheet poster" style="left: 3370px; top: 0px; width: 1200px; height: 1800px;"><div class="board-label    " title="Six-sheet poster · poster.html" style="transform: scale(1.32905); width: 902.9px;"><span class="lab-row"><span class="board-title">Six-sheet poster</span><span class="board-file">poster.html</span><span class="board-btns "><button class="icon-btn sm board-tool" aria-label="전체 창으로 열기" title="전체 창으로 열기"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M10.5 2.5H15.5V7.5M15.5 2.5L10.5 7.5M7.5 15.5H2.5V10.5M2.5 15.5L7.5 10.5"></path></svg></button><button class="icon-btn sm board-play pill  " aria-label="재생" aria-haspopup="menu" title="재생 (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg><span class="pill-label">재생</span></button></span></span></div><div class="board-frame" data-easel-file="screens/poster.html" aria-label="Easel 보드 Six-sheet poster" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 18.6067px;"><span class="ph-title" data-hint="가까이 가면 불러와요">Six-sheet poster</span></div></div></div><div class="board      " data-file="square.html" role="group" aria-label="보드 Social square" style="left: 3370px; top: 2120px; width: 1080px; height: 1080px;"><div class="board-label    " title="Social square · square.html" style="transform: scale(1.32905); width: 812.61px;"><span class="lab-row"><span class="board-title">Social square</span><span class="board-file">square.html</span><span class="board-btns "><button class="icon-btn sm board-tool" aria-label="전체 창으로 열기" title="전체 창으로 열기"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M10.5 2.5H15.5V7.5M15.5 2.5L10.5 7.5M7.5 15.5H2.5V10.5M2.5 15.5L7.5 10.5"></path></svg></button><button class="icon-btn sm board-play pill  " aria-label="재생" aria-haspopup="menu" title="재생 (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg><span class="pill-label">재생</span></button></span></span></div><div class="board-frame" data-easel-file="screens/square.html" aria-label="Easel 보드 Social square" style="border-radius: 0px;"><div class="board-placeholder far" style="font-size: 18.6067px;"><span class="ph-title" data-hint="가까이 가면 불러와요">Social square</span></div></div></div><div class="shape " data-shape="s1" style="left: 400px; top: 1620px; width: 60px; height: 1px; pointer-events: auto;"><svg width="72" height="13" viewBox="-6 -6 72 13" style="position: absolute; left: -6px; top: -6px; overflow: visible;"><defs><marker id="ah-s1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#FF3D14"></path></marker></defs><polyline points="0,0 60,0" fill="none" stroke="#FF3D14" stroke-width="6" stroke-linecap="round" marker-end="url(#ah-s1)"></polyline></svg></div><div class="shape " data-shape="s2" style="left: 870px; top: 1620px; width: 60px; height: 1px; pointer-events: auto;"><svg width="72" height="13" viewBox="-6 -6 72 13" style="position: absolute; left: -6px; top: -6px; overflow: visible;"><defs><marker id="ah-s2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#FF3D14"></path></marker></defs><polyline points="0,0 60,0" fill="none" stroke="#FF3D14" stroke-width="6" stroke-linecap="round" marker-end="url(#ah-s2)"></polyline></svg></div><div class="shape " data-shape="s3" style="left: 1810px; top: 1620px; width: 140px; height: 1px; pointer-events: auto;"><svg width="152" height="13" viewBox="-6 -6 152 13" style="position: absolute; left: -6px; top: -6px; overflow: visible;"><defs><marker id="ah-s3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#FF3D14"></path></marker></defs><polyline points="0,0 140,0" fill="none" stroke="#FF3D14" stroke-width="6" stroke-linecap="round" marker-end="url(#ah-s3)"></polyline></svg></div></div></div></div><div class="canvas-hint oc-first " role="status" style="left: 561px; min-width: 248px;"><span class="ls-hintline">C를 누르고 보드에서 고칠 곳을 클릭하면 댓글을 남겨요</span></div><nav class="oc-card oc-nav oc-nav-c" aria-label="내비게이션" style="left: 12px; bottom: 12px; width: 192px;"><div class="oc-map " role="img" aria-label="미니맵: 클릭한 곳으로 이동"><svg width="192" height="128"><rect x="36.5635838150289" y="40.335260115606935" width="10.144508670520231" height="21.953757225433527" rx="2" class="mm-board"></rect><rect x="48.78901734104046" y="40.335260115606935" width="10.144508670520231" height="21.953757225433527" rx="2" class="mm-board"></rect><rect x="61.01445086705202" y="40.335260115606935" width="10.144508670520231" height="21.953757225433527" rx="2" class="mm-board"></rect><rect x="73.23988439306359" y="40.335260115606935" width="10.144508670520231" height="21.953757225433527" rx="2" class="mm-board"></rect><rect x="87.54624277456648" y="40.335260115606935" width="10.144508670520231" height="21.953757225433527" rx="2" class="mm-board"></rect><rect x="99.77167630057804" y="40.335260115606935" width="10.144508670520231" height="21.953757225433527" rx="2" class="mm-board"></rect><rect x="111.9971098265896" y="40.335260115606935" width="10.144508670520231" height="21.953757225433527" rx="2" class="mm-board"></rect><rect x="36.5635838150289" y="6" width="37.456647398843934" height="23.410404624277458" rx="2" class="mm-board"></rect><rect x="76.621387283237" y="6" width="37.456647398843934" height="23.410404624277458" rx="2" class="mm-board"></rect><rect x="36.5635838150289" y="72.58959537572255" width="37.456647398843934" height="23.410404624277458" rx="2" class="mm-board"></rect><rect x="124.22254335260115" y="6" width="31.213872832369944" height="46.820809248554916" rx="2" class="mm-board"></rect><rect x="124.22254335260115" y="61.14450867052023" width="28.09248554913295" height="28.09248554913295" rx="2" class="mm-board"></rect><clipPath id="mm-clip-192"><rect x="0" y="0" width="192" height="98"></rect></clipPath><rect x="12.5" y="37.5" width="49" height="30" rx="3" class="mm-view" clip-path="url(#mm-clip-192)"></rect></svg></div><div class="oc-zoom is-over"><button class="icon-btn oc-ib" aria-label="축소" title="축소 (⌘-)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 8.5H15"></path></svg></button><button class="zoom" aria-haspopup="menu" aria-label="확대 75%">75%</button><button class="icon-btn oc-ib" aria-label="확대" title="확대 (⌘+)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 8.5H15M8.5 3V15"></path></svg></button><button class="icon-btn oc-ib oc-fit" aria-label="전체 보기" title="전체 보기 (⇧1)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M2.5 6V2.5H6M12 2.5H15.5V6M15.5 12V15.5H12M6 15.5H2.5V12"></path></svg></button></div></nav><aside class="oc-card oc-right is-rest   " aria-label="인스펙터"><div class="oc-rhead"><span class="ls-here" title="여기 있는 사람 4명"><i class="ls-av sm" style="background:#7a5af8">김</i><i class="ls-av sm" style="background:#0e9384">이</i><i class="ls-av sm" style="background:#c11574">정</i><i class="ls-av sm" style="background:#475467">한</i></span><span class="oc-cmts-pair"><button class="oc-abtn oc-cmts " aria-label="댓글, 열린 것 3" aria-pressed="false" title="댓글 모드 (⌥C)" style="width: 41px;"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M2.5 3.5H15.5V12.5H7.5L4.5 15.5V12.5H2.5Z"></path></svg><span class="oc-acount">3</span></button><button class="oc-abtn oc-cmts-all " aria-label="모든 댓글" aria-pressed="false" title="모든 댓글"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button></span><button class="icon-btn oc-ib oc-play " aria-label="재생" aria-haspopup="menu" aria-expanded="false" title="재생"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button><button class="oc-zoom-btn " aria-haspopup="menu" aria-expanded="false" aria-label="확대 75%"><span class="zoom-pct">75%</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button></div><div class="chat-wrap" hidden=""><section class="chat" aria-label="AI 채팅"><div class="chat-head "><div class="chat-head-row sub"><span class="muted small">새 대화</span><div class="spacer"></div><button class="icon-btn sm new-chat" aria-label="새 채팅" title="새 채팅" disabled=""><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 8.5H15M8.5 3V15"></path></svg> <span>새 채팅</span></button></div></div><div class="chat-list" aria-live="polite"><div class="chat-empty"><p>선택한 보드와 요소, 화면에 보이는 보드를 맥락으로 Claude Code에게 보내요. 에이전트가 소스 HTML을 바로 고치고, 캔버스는 곧바로 다시 그려져요.</p><div class="chat-suggest"><button class="btn">AI 리뷰: 접근성, 명도 대비, 위계</button><button class="btn">이 화면의 시안 3개</button><button class="btn">선택한 버튼 문구 줄이기</button><button class="btn">새 빈 상태 화면 만들기</button></div></div></div><div class="composer"><div class="chips"></div><textarea rows="3" placeholder="무엇을 바꿀까요? (Enter로 보내기 · Shift+Enter로 줄바꿈)" aria-label="AI에게 보낼 메시지"></textarea><div class="composer-bar"><button class="icon-btn sm" aria-label="파일이나 이미지 첨부" title="파일이나 이미지 첨부 (끌어다 놓거나 붙여 넣어도 돼요)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 8.5H15M8.5 3V15"></path></svg></button><button class="icon-btn sm" aria-label="참고 링크 추가" title="참고 링크 추가"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M7.5 11.5H5.5a3 3 0 0 1 0-6h2M10.5 5.5h2a3 3 0 0 1 0 6h-2M6 8.5H12"></path></svg></button><input multiple="" hidden="" accept="image/*,.pdf,.md,.txt,.html,.csv,.json" type="file"><label class="variants" title="보드를 하나 선택하면 쓸 수 있어요"><select disabled="" aria-label="시안 개수"><option value="1">시안 1개</option><option value="2">시안 2개</option><option value="3">시안 3개</option><option value="4">시안 4개</option></select></label><div class="spacer"></div><button class="primary" disabled="">보내기</button></div></div></section></div></aside><div class="oc-dock" role="toolbar" aria-label="도구" style="left: 596px;"><div class="oc-group" role="radiogroup" aria-label="캔버스 도구"><button role="radio" aria-checked="true" aria-label="선택 (V)" title="보드를 선택하고 옮겨요 (V)" class="icon-btn tool on"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M4.5 3V14L7.6 11.2L9.8 15L11.4 14.1L9.3 10.4H13Z"></path></svg></button><button role="radio" aria-checked="false" aria-label="손 (H)" title="끌어서 캔버스를 움직여요 (H)" class="icon-btn tool "><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M6.5 10V4.5a1 1 0 0 1 2 0V9V3a1 1 0 0 1 2 0V9V4a1 1 0 0 1 2 0V9.5V6a1 1 0 0 1 2 0V11a4.5 4.5 0 0 1-4.5 4.5H9.5a4 4 0 0 1-3-1.4L3.5 10.5L5 9.5L6.5 11"></path></svg></button><button class="icon-btn tool ls-cmt" aria-label="댓글 (C)" title="댓글 (C)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M2.5 3.5H15.5V12.5H7.5L4.5 15.5V12.5H2.5Z"></path></svg></button></div><span class="oc-sep"></span><span class="ls-role">댓글을 남길 수 있어요</span></div><div class="sr-only" role="status" aria-live="polite"></div></div><div class="toasts" role="status" aria-live="polite"></div></div>
+<div class="ls-cursor" style="left:860px;top:330px;--c:var(--select)"><svg width="16" height="20" viewBox="0 0 16 20"><path d="M1 1v15l4-4 3 7 3-1-3-7h6z" fill="var(--select)" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg><span>한결</span></div><b class="ls-num" style="left:1199px;top:50px">1</b><b class="ls-num" style="left:568px;top:859px">3</b><b class="ls-num" style="left:323px;top:28px">5</b></body>
+</html>
