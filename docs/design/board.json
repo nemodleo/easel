@@ -112,6 +112,8 @@
 
     "brand-11-assets.html": {"x":20000,"y":36300,"w":1920,"h":1080,"title":"Brand · 11 Asset index"},
 
+    "brand-heel-compare.html": {"x":0,"y":37800,"w":1920,"h":1080,"title":"Brand · Heel height"},
+
     "logo-c-refine.html": {"x":0,"y":31800,"w":2808,"h":4050,"title":"Logo · C refine (proposal)"},
 
     "logo-three-strokes-dark.html": {"x":3568,"y":28400,"w":3488,"h":2945,"title":"Logo · three strokes · dark (proposal)"},
@@ -221,7 +223,8 @@
     "brand-08-colour.html",
     "brand-09-in-use.html",
     "brand-10-donts.html",
-    "brand-11-assets.html"
+    "brand-11-assets.html",
+    "brand-heel-compare.html"
   ],
   "notes": {
     "a0": {"kind":"sticky","x":4240,"y":0,"w":760,"text":"Built 2026-11-15 · direction A, Open canvas\nRule: the work reaches all four edges of the window. Tools sit on top of it: two cards, one dock.\nThree decisions came with it:\na. The context line. One slot 8px above the dock holds the hint or the element toolbar, never both; nothing floats next to a selection.\nb. A card is as tall as what it has to say. At rest the inspector is its 48px header; a card grows in height only and the boards never move.\nc. Boards run under the cards. Fit all and zoom to selection keep to the clear area between them.\nEvery board on this canvas except the live link proposal is drawn from the running app.","color":"blue"},
@@ -247,6 +250,8 @@
     "lg1": {"kind":"title","x":0,"y":31400,"maxW":6000,"text":"Proposal 2026-12-05 · Logo: refining C — three strokes first, E second (not built)"},
 
     "lg2": {"kind":"title","x":0,"y":35900,"maxW":8000,"text":"Brand guidelines 2026-12-05 · the mark is C3 (heels on the top and bottom strokes); small places use the tile"},
+
+    "lg3": {"kind":"title","x":0,"y":37400,"maxW":6000,"text":"Comparison 2026-12-05 · heel height (mark.json not changed)"},
 
     "n1": {"kind":"title","x":0,"y":-200,"maxW":1400,"text":"Easel UI"},
 
