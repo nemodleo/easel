@@ -70,12 +70,11 @@ Check:
 
 1. Create a second static site (for example a Cloudflare Pages project) from `site/dist-room/` (or `dist/live/room/`). Its `_headers` file sets:
    - `Content-Security-Policy: frame-ancestors https://easel.d-t-it.com 'self'`, so only the link page can frame it.
-   - `Service-Worker-Allowed: /` on `/sw.js`.
    - `no-referrer` and `nosniff`.
 2. Add the custom domain `easel-room.d-t-it.com` to that site. With Pages on the same Cloudflare account this creates the proxied CNAME. Elsewhere, add `CNAME easel-room → <the host's target>` in the `d-t-it.com` zone.
 3. No rewrites are needed:
    - The page is `/?room=…`.
-   - Board files under `/b/<room>/…` never reach the host; the service worker answers them.
+   - Board files under `/b/<room>/…` never reach the host; the service worker (registered for `/b/` only) answers them.
 4. Check that `https://easel-room.d-t-it.com/` opened directly says to open a live-share link instead.
 
 ## 6. End-to-end check
