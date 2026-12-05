@@ -137,7 +137,7 @@ test("web folder: viewer, screens and only the referenced assets, all relative; 
     assert.match(a, /'<img src="\/never-rewritten.png">'/);
     assert.deepEqual(urlsIn(await fs.readFile(path.join(out, "styles/app.css"), "utf8"), true), ["../assets/font.woff2", "../assets/pic.png"]);
     const index = await fs.readFile(path.join(out, "index.html"), "utf8");
-    assert.deepEqual(urlsIn(index).map((x) => x.u), ["easel-viewer/viewer.css", "easel-viewer/data.js", "easel-viewer/viewer.js"]);
+    assert.deepEqual(urlsIn(index).map((x) => x.u).filter((u) => !u.startsWith("data:")), ["easel-viewer/viewer.css", "easel-viewer/data.js", "easel-viewer/viewer.js"]);
     assert.ok(!/\/api\/|\/_app\//.test(index + (await fs.readFile(path.join(out, "easel-viewer/data.js"), "utf8"))));
     // Data: boards, notes, comments (read-only copies), the image shape pointing at the copied asset, the stamp
     const data = await readData(out);
@@ -226,9 +226,9 @@ test("single file: one self-contained .html (assets inlined), embedded HTML list
     assert.deepEqual((await fs.readdir(out)).sort(), [MANIFEST, "design-canvas.html"]);
     const html = await fs.readFile(r.main, "utf8");
     assert.equal(Buffer.byteLength(html), dry.bytes);
-    // Outside the scripts, the page references nothing at all
+    // Outside the scripts, the page references nothing but inline data (the favicon)
     const outer = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "");
-    assert.ok(!/\s(src|href)\s*=/i.test(outer), outer);
+    assert.ok(!/\s(src|href)\s*=\s*"(?!data:)/i.test(outer), outer);
     assert.ok(!/url\((?!["']?data:)/.test(html.match(/<style>([\s\S]*?)<\/style>/)[1]));
     const data = JSON.parse(html.match(/window\.EASEL_EXPORT=(.*?);<\/script>/s)[1]);
     assert.deepEqual(Object.keys(data.screens).sort(), ["a.html", "b.html", "sub/c.html"]);
@@ -245,6 +245,24 @@ test("single file: one self-contained .html (assets inlined), embedded HTML list
     const css = Buffer.from(/href="data:text\/css;base64,([^"]+)"/.exec(data.screens["a.html"])[1], "base64").toString();
     assert.match(css, /url\("data:font\/woff2;base64,/);
     assert.ok(r.skipped.some((s) => s.ref === "sub/c.html" && /embedded HTML/.test(s.reason)));
+  } finally {
+    await d.cleanup();
+  }
+});
+
+test("exported pages carry the favicon inline: rel=icon, a data: URI, never an http(s) address", { skip: (!existsSync(path.join(TOOL_ROOT, "dist/favicon.svg")) && "needs an app build (npm run build)") || skip }, async () => {
+  const d = await makeDesign();
+  try {
+    for (const singleFile of [false, true]) {
+      const out = path.join(d.base, singleFile ? "single" : "web");
+      const r = await exportDesign({ dir: d.dir, out, singleFile });
+      const html = await fs.readFile(singleFile ? r.main : path.join(out, "index.html"), "utf8");
+      const icons = [...html.matchAll(/<link\b[^>]*\brel="icon"[^>]*>/gi)].map((m) => m[0]);
+      assert.equal(icons.length, 1, html.slice(0, 400));
+      const href = /\bhref="([^"]*)"/.exec(icons[0])[1];
+      assert.match(href, /^data:image\/svg\+xml;base64,/);
+      assert.ok(!/https?:/i.test(Buffer.from(href.split(",")[1], "base64").toString().replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/, "")));
+    }
   } finally {
     await d.cleanup();
   }
