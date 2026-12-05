@@ -18,6 +18,8 @@ const T = ko
       endedBy: (o) => `${o ? `${o} 님이` : "소유자가"} 공유를 끝냈어요. 보던 내용은 이 탭에서 지웠어요.`,
       linkChanged: "링크가 바뀌었어요",
       linkChangedHint: "이 링크는 더 쓸 수 없어서 보던 내용을 이 탭에서 지웠어요. 보낸 사람에게 새 링크를 받아요.",
+      stale: "연결이 끊긴 지 오래돼 화면을 지웠어요",
+      staleHint: "다시 붙으면 이어서 보여요. 이 탭은 계속 다시 잇고 있어요.",
     }
   : {
       connecting: "Connecting…",
@@ -29,6 +31,8 @@ const T = ko
       endedBy: (o) => `${o || "The owner"} ended the share. What you were looking at has been cleared from this tab.`,
       linkChanged: "This link was changed",
       linkChangedHint: "This link no longer works, so what you were looking at has been cleared from this tab. Ask for a new link.",
+      stale: "Disconnected for a while, so the view was cleared",
+      staleHint: "It picks up again once the connection is back. This tab keeps trying.",
     };
 const msgBox = document.getElementById("msg");
 const msgText = document.getElementById("msg-text");
@@ -68,6 +72,12 @@ let roomReady = false; // the guest canvas said it is listening
 let everOpen = false;
 let tries = 0;
 let done = false; // ended, link changed or refused: no more reconnecting
+// Cut off for staleMs (10 minutes) without hearing the owner: the last view is cleared (an ended share we could not hear about must
+// not stay on screen for days), but we keep trying; when the owner answers again the canvas reopens and the guest rejoins by name
+const STALE_MS = Number(cfg.staleMs) > 0 ? Number(cfg.staleMs) : 10 * 60 * 1000;
+let staleTimer = null;
+let stale = false;
+let joinedName = ""; // the name the guest joined with, so a reopened canvas joins again without asking
 const pending = new Map(); // shell request id → { rid, parts }
 let nextId = 0;
 
@@ -99,17 +109,38 @@ else {
     const m = e.data ?? {};
     if (m.t === "ready") {
       roomReady = true;
-      if (hello) toRoom({ t: "hello", ...hello });
+      if (hello) toRoom({ t: "hello", ...hello, ...(joinedName ? { rejoin: joinedName } : {}) });
     } else if (m.t === "req" && Number.isInteger(m.id) && (m.m === "GET" || m.m === "POST") && typeof m.p === "string" && m.p.startsWith("/")) {
       // Not connected: answered at once, so the canvas shows what it already has (and a placeholder for the rest)
       if (ws?.readyState !== 1) return toRoom({ t: "res", id: m.id, status: 503, type: "text/plain", body: new ArrayBuffer(0) });
       const id = ++nextId;
       pending.set(id, { rid: m.id, parts: [] });
       await sendSealed({ t: "req", id, m: m.m, p: m.p }, m.body instanceof ArrayBuffer ? new Uint8Array(m.body) : new Uint8Array(0));
-    } else if (m.t === "join" && typeof m.name === "string") await sendSealed({ t: "join", name: m.name.slice(0, 40) });
+    } else if (m.t === "join" && typeof m.name === "string") {
+      joinedName = m.name.slice(0, 40);
+      await sendSealed({ t: "join", name: joinedName });
+    }
     else if (m.t === "pres") await sendSealed({ t: "pres", at: m.at && Number.isFinite(m.at.x) && Number.isFinite(m.at.y) ? { x: m.at.x, y: m.at.y } : null });
     else if (m.t === "close") window.close();
   });
+
+  function startStale() {
+    staleTimer ??= setTimeout(() => {
+      if (done) return;
+      stale = true;
+      show(T.stale, T.staleHint);
+    }, STALE_MS);
+  }
+  /** The owner is reachable again. After the view was cleared: a fresh canvas, which asks for hello when it is ready (true) */
+  function backFromStale() {
+    clearTimeout(staleTimer);
+    staleTimer = null;
+    if (!stale) return false;
+    stale = false;
+    roomReady = false;
+    openRoom();
+    return true;
+  }
 
   function connect() {
     ws = new WebSocket(`${cfg.relay}/${link.room}?as=guest`);
@@ -122,8 +153,8 @@ else {
     ws.onmessage = async (e) => {
       const f = unframe(new Uint8Array(e.data));
       if (!f) return;
-      if (f.kind === KIND.AWAY) return toRoom({ t: "state", s: "off" });
-      if (f.kind === KIND.BACK) return toRoom({ t: "state", s: "back" });
+      if (f.kind === KIND.AWAY) return startStale(), toRoom({ t: "state", s: "off" });
+      if (f.kind === KIND.BACK) return backFromStale() || toRoom({ t: "state", s: "back" });
       if (f.kind !== KIND.DATA) return;
       let msg;
       try {
@@ -135,7 +166,7 @@ else {
       if (h.t === "hello") {
         tries = 0; // reset only once the owner answered (a relay that closes at once must not be retried in a tight loop)
         hello = { role: h.role, owner: String(h.owner ?? ""), title: String(h.title ?? ""), you: h.you };
-        if (roomReady) toRoom({ t: "hello", ...hello });
+        if (!backFromStale() && roomReady) toRoom({ t: "hello", ...hello });
       } else if (h.t === "res") {
         const p = pending.get(h.id);
         if (!p) return;
@@ -154,7 +185,12 @@ else {
           }
         }
         toRoom({ t: "res", id: p.rid, status: h.status, type: h.type, body: all.buffer }, [all.buffer]);
-      } else if (h.t === "ev" || h.t === "people" || h.t === "pres") toRoom(h);
+      } else if (h.t === "ev" || h.t === "people" || h.t === "pres") {
+        // The owner may rename while on: their entry in people is the name "ended by" uses
+        const o = h.t === "people" && Array.isArray(h.people) ? h.people.find((p) => p?.owner) : null;
+        if (o && hello) hello.owner = String(o.name ?? "");
+        toRoom(h);
+      }
     };
     ws.onclose = (e) => {
       for (const [, p] of pending) toRoom({ t: "res", id: p.rid, status: 503, type: "text/plain", body: new ArrayBuffer(0) });
@@ -174,6 +210,7 @@ else {
       // Anything else is the connection, not the share: the owner's laptop slept, Easel quit without Stop, the network or the relay
       // dropped (GONE, NO_ROOM after we were in, a plain close). The canvas keeps the last state and says so; we keep trying.
       toRoom({ t: "state", s: "off" });
+      startStale();
       setTimeout(connect, Math.min(15000, 500 * 2 ** tries++));
     };
   }

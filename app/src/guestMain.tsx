@@ -20,7 +20,7 @@ declare global {
 }
 
 type Res = { status: number; type: string; body: ArrayBuffer };
-type Hello = { role: LiveRole; owner: string; title: string; you: { id: number; color: string } };
+type Hello = { role: LiveRole; owner: string; title: string; you: { id: number; color: string }; rejoin?: string };
 type FromShell =
   | ({ t: "hello" } & Hello)
   | { t: "people"; people: LivePerson[] }
@@ -186,6 +186,8 @@ function Guest() {
         setConn("on");
         // After a reconnect the shell is a new guest to the owner: say who we are again, then catch up on what changed
         if (m.t === "hello" && joinedRef.current) post({ t: "join", name: joinedRef.current });
+        // A canvas the shell reopened after clearing a long-cut view: join again under the same name, without asking
+        else if (m.t === "hello" && m.rejoin) join(m.rejoin);
         void loadBoard(resume);
         void loadComments();
       } else if (m.t === "state") {
@@ -193,7 +195,11 @@ function Guest() {
         setConn("off");
         setOffAt(lastAt || Date.now());
         setPeers([]);
-      } else if (m.t === "people") setPeople(m.people.filter((p) => p.id !== youRef.current));
+      } else if (m.t === "people") {
+        setPeople(m.people.filter((p) => p.id !== youRef.current));
+        const o = m.people.find((p) => p.owner);
+        if (o) setHello((h) => (h && h.owner !== o.name ? { ...h, owner: o.name } : h));
+      }
       else if (m.t === "pres") setPeers(m.peers);
       else if (m.t === "ev") {
         const ev = m.ev;
