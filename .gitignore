@@ -12,4 +12,5 @@ reference/
 .thumbs/
 # Landing page build output and its media cache
 site/dist/
+site/dist-room/
 site/.cache/
