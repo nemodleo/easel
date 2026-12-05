@@ -1,5 +1,5 @@
 // Remakes the pictures of the hero that are not the live scene: site/media/hero-light.webp and hero-dark.webp (the stage as a
-// still, shown with JS off) and site/media/og.png (1200×630, the social card). Both are the reduced-motion still of the built page.
+// still, shown with JS off), the reduced-motion still of the built page. The social card is brand/png/social-card.png.
 // Usage: npm run site && node site/stills.mjs && npm run site   (needs Playwright and ffmpeg)
 import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
@@ -38,21 +38,7 @@ for (const scheme of ["light", "dark"]) {
   await ctx.close();
 }
 
-// The social card: the headline over the stage, nothing else
-{
-  const { ctx, page } = await open(1200, 630, "light");
-  await page.addStyleTag({
-    content: `.nav,.hero-side,.stage-foot,.skip{display:none!important}
-      .hero{min-height:630px!important;height:630px;grid-template-rows:auto 1fr auto!important;padding:0 0 28px!important}
-      .hero-head{grid-template-columns:1fr!important;padding:32px 0 20px!important}
-      .h1{font-size:44px!important}
-      :root{--wrap:calc(100% - 64px)}`,
-  });
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: path.join(MEDIA, "og.png"), clip: { x: 0, y: 0, width: 1200, height: 630 } });
-  await ctx.close();
-}
 await browser.close();
 server.close();
 await fs.writeFile(path.join(SITE, "stills.json"), JSON.stringify({ hero: size.light, made: new Date().toISOString().slice(0, 10) }) + "\n");
-console.log(`media/hero-light.webp, hero-dark.webp (${size.light.join("×")}), og.png (1200×630)`);
+console.log(`media/hero-light.webp, hero-dark.webp (${size.light.join("×")})`);

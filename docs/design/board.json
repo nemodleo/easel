@@ -14,9 +14,35 @@
 
     "board-groups.html": {"x":1520,"y":2000,"w":1440,"h":900,"title":"Board list · groups"},
 
+    "board-label-korean.html": {"x":8155,"y":0,"w":990,"h":940,"title":"Board label · play menu · Korean"},
+
     "board-menu-export-png.html": {"x":1520,"y":11280,"w":1440,"h":900,"title":"Board menu · Export PNG"},
 
     "board-occupancy.html": {"x":0,"y":9600,"w":1440,"h":900,"title":"Canvas · Who is working where"},
+
+    "board-print-korean.html": {"x":20935,"y":0,"w":1440,"h":900,"title":"Board print and background · Korean"},
+
+    "brand-01-cover.html": {"x":0,"y":35970,"w":1920,"h":1080,"title":"Brand · 1 Cover","autoPlaced":true},
+
+    "brand-02-idea.html": {"x":2000,"y":35970,"w":1920,"h":1080,"title":"Brand · 2 The idea","autoPlaced":true},
+
+    "brand-03-construction.html": {"x":4000,"y":35970,"w":1920,"h":1080,"title":"Brand · 3 Construction","autoPlaced":true},
+
+    "brand-04-sizes.html": {"x":6000,"y":35970,"w":1920,"h":1080,"title":"Brand · 4 Sizes","autoPlaced":true},
+
+    "brand-05-tile.html": {"x":8000,"y":35970,"w":1920,"h":1080,"title":"Brand · 5 Tile and icons","autoPlaced":true},
+
+    "brand-06-wordmark.html": {"x":10000,"y":35970,"w":1920,"h":1080,"title":"Brand · 6 Wordmark and lockups","autoPlaced":true},
+
+    "brand-07-clearspace.html": {"x":12000,"y":35970,"w":1920,"h":1080,"title":"Brand · 7 Clear space and minimum sizes","autoPlaced":true},
+
+    "brand-08-colour.html": {"x":14000,"y":35970,"w":1920,"h":1080,"title":"Brand · 8 Colour","autoPlaced":true},
+
+    "brand-09-in-use.html": {"x":16000,"y":35970,"w":1920,"h":1080,"title":"Brand · 9 In use","autoPlaced":true},
+
+    "brand-10-donts.html": {"x":18000,"y":35970,"w":1920,"h":1080,"title":"Brand · 10 Don'ts","autoPlaced":true},
+
+    "brand-11-assets.html": {"x":20000,"y":35970,"w":1920,"h":1080,"title":"Brand · 11 Asset index","autoPlaced":true},
 
     "canvas-dark.html": {"x":1520,"y":0,"w":1440,"h":900,"title":"Canvas · dark"},
 
@@ -28,7 +54,19 @@
 
     "chat-undo-run.html": {"x":1520,"y":7940,"w":1440,"h":900,"title":"AI chat · Undo a whole run"},
 
+    "column-code-korean.html": {"x":16375,"y":0,"w":1440,"h":900,"title":"Right column · Code · Korean"},
+
+    "column-element-korean.html": {"x":14855,"y":0,"w":1440,"h":900,"title":"Right column · element · Korean"},
+
+    "column-outline-korean.html": {"x":13335,"y":0,"w":1440,"h":900,"title":"Right column · outline · Korean"},
+
+    "column-tweaks-korean.html": {"x":17895,"y":0,"w":1440,"h":900,"title":"Right column · Tweaks · Korean"},
+
+    "comment-mode-korean.html": {"x":19415,"y":0,"w":1440,"h":900,"title":"Comment mode · Korean"},
+
     "direct-select.html": {"x":0,"y":1000,"w":1440,"h":900,"title":"Select and edit"},
+
+    "element-toolbar-korean.html": {"x":22455,"y":0,"w":1440,"h":900,"title":"Element toolbar at the element · Korean"},
 
     "export-png-no-browser.html": {"x":0,"y":12280,"w":1440,"h":900,"title":"Export PNG · no headless browser"},
 
@@ -36,78 +74,93 @@
 
     "first-run.html": {"x":0,"y":2000,"w":1440,"h":900,"title":"First run"},
 
-    "history-menu.html": {"x":1520,"y":6280,"w":1440,"h":900,"title":"Activity · History menu"},
-
-    "narrow-440.html": {"x":3720,"y":0,"w":440,"h":700,"title":"Phone width · 440"},
-
-    "pane-1000-korean.html": {"x":5080,"y":0,"w":1000,"h":900,"title":"Pane width · 1000 · Korean"},
-
-    "page-switcher-korean.html": {"x":6160,"y":0,"w":1000,"h":900,"title":"Page switcher · Korean"},
-
-    "pane-835-properties-korean.html": {"x":7240,"y":0,"w":835,"h":829,"title":"Pane width · 835 · Properties"},
-
-    "board-label-korean.html": {"x":8155,"y":0,"w":990,"h":940,"title":"Board label · play menu · Korean"},
-
     "full-window-korean.html": {"x":9225,"y":0,"w":990,"h":940,"title":"Full window · Korean"},
-
-    "play-menu-korean.html": {"x":10295,"y":0,"w":1440,"h":900,"title":"Play menu · Korean"},
-
-    "prototype-view-korean.html": {"x":11815,"y":0,"w":1440,"h":900,"title":"Prototype view · Korean"},
-
-    "column-outline-korean.html": {"x":13335,"y":0,"w":1440,"h":900,"title":"Right column · outline · Korean"},
-
-    "column-element-korean.html": {"x":14855,"y":0,"w":1440,"h":900,"title":"Right column · element · Korean"},
-
-    "column-code-korean.html": {"x":16375,"y":0,"w":1440,"h":900,"title":"Right column · Code · Korean"},
-
-    "column-tweaks-korean.html": {"x":17895,"y":0,"w":1440,"h":900,"title":"Right column · Tweaks · Korean"},
-
-    "comment-mode-korean.html": {"x":19415,"y":0,"w":1440,"h":900,"title":"Comment mode · Korean"},
-
-    "board-print-korean.html": {"x":20935,"y":0,"w":1440,"h":900,"title":"Board print and background · Korean"},
-
-    "element-toolbar-korean.html": {"x":22455,"y":0,"w":1440,"h":900,"title":"Element toolbar at the element · Korean"},
-
-    "inline-ask-korean.html": {"x":23975,"y":0,"w":1440,"h":900,"title":"AI at the element · Korean"},
-
-    "inline-ask-canvas-korean.html": {"x":25495,"y":0,"w":1440,"h":900,"title":"AI for the boards in view · Korean"},
-
-    "request-marker-korean.html": {"x":27015,"y":0,"w":1440,"h":900,"title":"Request marker at the element · Korean"},
-
-    "narrow-600.html": {"x":3040,"y":0,"w":600,"h":700,"title":"Narrow window · 600"},
-
-    "new-board-menu.html": {"x":0,"y":11280,"w":1440,"h":900,"title":"New board · templates"},
-
-    "pick-alternative.html": {"x":1520,"y":9600,"w":1440,"h":900,"title":"Canvas · Pick an alternative"},
-
-    "proposal-share-c-live.html": {"x":0,"y":13620,"w":1440,"h":900,"title":"Proposal · Share C · Live link (later)"},
-
-    "share-export.html": {"x":0,"y":4620,"w":1440,"h":900,"title":"Share · Export"},
-
-    "share-viewer.html": {"x":1520,"y":4620,"w":1440,"h":900,"title":"Share · What the viewer sees"},
-
-    "update-notice.html": {"x":3040,"y":2000,"w":1440,"h":900,"title":"Update notice · dot and project menu row · Korean"},
-
-    "zoom-menu-korean.html": {"x":3040,"y":12280,"w":1440,"h":900,"title":"Zoom menu · Korean"},
-
-    "project-menu-korean.html": {"x":1520,"y":12280,"w":1440,"h":900,"title":"Project menu · Korean"},
-
-    "site-page.html": {"x":0,"y":15320,"w":1440,"h":5173,"title":"Site · page 1440"},
-
-    "site-phone.html": {"x":1520,"y":15320,"w":390,"h":844,"title":"Site · phone, first screen"},
-
-    "site-decisions.html": {"x":1990,"y":15320,"w":1440,"h":940,"title":"Site · decisions"},
 
     "handoff-notes.html": {"x":0,"y":21200,"w":1440,"h":940,"title":"AI requests to your agent · what was built"},
 
     "handoff-states.html": {"x":1520,"y":21200,"w":1440,"h":940,"title":"AI requests to your agent · states"},
 
+    "history-menu.html": {"x":1520,"y":6280,"w":1440,"h":900,"title":"Activity · History menu"},
+
     "icons-set.html": {"x":0,"y":22400,"w":2200,"h":3766,"title":"Icons · the set (18 grid, 1 px)"},
 
-    "live-share-built.html": {"x":0,"y":29420,"w":1440,"h":900,"title":"Built · Live share stage 1 · Owner"},
+    "inline-ask-canvas-korean.html": {"x":25495,"y":0,"w":1440,"h":900,"title":"AI for the boards in view · Korean"},
 
-    "live-share-built-guest.html": {"x":1520,"y":29420,"w":1440,"h":900,"title":"Built · Live share stage 1 · Guest"},
-    "live-share-built-offline.html": {"x":3040,"y":29420,"w":1440,"h":900,"title":"Built · Live share stage 1 · Disconnected and ended"}
+    "inline-ask-korean.html": {"x":23975,"y":0,"w":1440,"h":900,"title":"AI at the element · Korean"},
+
+    "logo-c-refine-dark.html": {"x":2888,"y":31800,"w":2808,"h":4050,"title":"Logo · C refine · dark (proposal)"},
+
+    "brand-01-cover.html": {"x":0,"y":36300,"w":1920,"h":1080,"title":"Brand · 1 Cover"},
+
+    "brand-02-idea.html": {"x":2000,"y":36300,"w":1920,"h":1080,"title":"Brand · 2 The idea"},
+
+    "brand-03-construction.html": {"x":4000,"y":36300,"w":1920,"h":1080,"title":"Brand · 3 Construction"},
+
+    "brand-04-sizes.html": {"x":6000,"y":36300,"w":1920,"h":1080,"title":"Brand · 4 Sizes"},
+
+    "brand-05-tile.html": {"x":8000,"y":36300,"w":1920,"h":1080,"title":"Brand · 5 Tile and icons"},
+
+    "brand-06-wordmark.html": {"x":10000,"y":36300,"w":1920,"h":1080,"title":"Brand · 6 Wordmark and lockups"},
+
+    "brand-07-clearspace.html": {"x":12000,"y":36300,"w":1920,"h":1080,"title":"Brand · 7 Clear space and minimum sizes"},
+
+    "brand-08-colour.html": {"x":14000,"y":36300,"w":1920,"h":1080,"title":"Brand · 8 Colour"},
+
+    "brand-09-in-use.html": {"x":16000,"y":36300,"w":1920,"h":1080,"title":"Brand · 9 In use"},
+
+    "brand-10-donts.html": {"x":18000,"y":36300,"w":1920,"h":1080,"title":"Brand · 10 Don’ts"},
+
+    "brand-11-assets.html": {"x":20000,"y":36300,"w":1920,"h":1080,"title":"Brand · 11 Asset index"},
+
+    "brand-heel-compare.html": {"x":0,"y":37800,"w":1920,"h":1080,"title":"Brand · Heel height"},
+
+    "logo-c-refine.html": {"x":0,"y":31800,"w":2808,"h":4050,"title":"Logo · C refine (proposal)"},
+
+    "logo-three-strokes-dark.html": {"x":3568,"y":28400,"w":3488,"h":2945,"title":"Logo · three strokes · dark (proposal)"},
+
+    "logo-three-strokes.html": {"x":0,"y":28400,"w":3488,"h":2945,"title":"Logo · three strokes (proposal)"},
+
+    "narrow-440.html": {"x":3720,"y":0,"w":440,"h":700,"title":"Phone width · 440"},
+
+    "narrow-600.html": {"x":3040,"y":0,"w":600,"h":700,"title":"Narrow window · 600"},
+
+    "new-board-menu.html": {"x":0,"y":11280,"w":1440,"h":900,"title":"New board · templates"},
+
+    "page-switcher-korean.html": {"x":6160,"y":0,"w":1000,"h":900,"title":"Page switcher · Korean"},
+
+    "pane-1000-korean.html": {"x":5080,"y":0,"w":1000,"h":900,"title":"Pane width · 1000 · Korean"},
+
+    "pane-835-properties-korean.html": {"x":7240,"y":0,"w":835,"h":829,"title":"Pane width · 835 · Properties"},
+
+    "pick-alternative.html": {"x":1520,"y":9600,"w":1440,"h":900,"title":"Canvas · Pick an alternative"},
+
+    "play-menu-korean.html": {"x":10295,"y":0,"w":1440,"h":900,"title":"Play menu · Korean"},
+
+    "project-menu-korean.html": {"x":1520,"y":12280,"w":1440,"h":900,"title":"Project menu · Korean"},
+
+    "proposal-share-c-live.html": {"x":0,"y":13620,"w":1440,"h":900,"title":"Proposal · Share C · Live link (later)"},
+
+    "prototype-view-korean.html": {"x":11815,"y":0,"w":1440,"h":900,"title":"Prototype view · Korean"},
+
+    "request-marker-korean.html": {"x":27015,"y":0,"w":1440,"h":900,"title":"Request marker at the element · Korean"},
+
+    "share-export.html": {"x":0,"y":4620,"w":1440,"h":900,"title":"Share · Export"},
+
+    "share-viewer.html": {"x":1520,"y":4620,"w":1440,"h":900,"title":"Share · What the viewer sees"},
+
+    "site-decisions.html": {"x":1990,"y":15320,"w":1440,"h":940,"title":"Site · decisions"},
+
+    "site-page.html": {"x":0,"y":15320,"w":1440,"h":5173,"title":"Site · page 1440"},
+
+    "site-phone.html": {"x":1520,"y":15320,"w":390,"h":844,"title":"Site · phone, first screen"},
+
+    "update-notice.html": {"x":3040,"y":2000,"w":1440,"h":900,"title":"Update notice · dot and project menu row · Korean"},
+
+    "zoom-menu-korean.html": {"x":3040,"y":12280,"w":1440,"h":900,"title":"Zoom menu · Korean"},
+
+    "live-share-built.html": {"x":0,"y":39300,"w":1440,"h":900,"title":"Built · Live share stage 1 · Owner"},
+    "live-share-built-guest.html": {"x":1520,"y":39300,"w":1440,"h":900,"title":"Built · Live share stage 1 · Guest"},
+    "live-share-built-offline.html": {"x":3040,"y":39300,"w":1440,"h":900,"title":"Built · Live share stage 1 · Disconnected and ended"}
   },
   "order": [
     "canvas-light.html",
@@ -162,10 +215,50 @@
     "icons-set.html",
     "live-share-built.html",
     "live-share-built-guest.html",
-    "live-share-built-offline.html"
+    "live-share-built-offline.html",
+    "logo-three-strokes.html",
+    "logo-three-strokes-dark.html",
+    "logo-c-refine-dark.html",
+    "logo-c-refine.html",
+    "brand-01-cover.html",
+    "brand-02-idea.html",
+    "brand-03-construction.html",
+    "brand-04-sizes.html",
+    "brand-05-tile.html",
+    "brand-06-wordmark.html",
+    "brand-07-clearspace.html",
+    "brand-08-colour.html",
+    "brand-09-in-use.html",
+    "brand-10-donts.html",
+    "brand-11-assets.html",
+    "brand-heel-compare.html"
   ],
   "notes": {
     "a0": {"kind":"sticky","x":4240,"y":0,"w":760,"text":"Built 2026-11-15 · direction A, Open canvas\nRule: the work reaches all four edges of the window. Tools sit on top of it: two cards, one dock.\nThree decisions came with it:\na. The context line. One slot 8px above the dock holds the hint or the element toolbar, never both; nothing floats next to a selection.\nb. A card is as tall as what it has to say. At rest the inspector is its 48px header; a card grows in height only and the boards never move.\nc. Boards run under the cards. Fit all and zoom to selection keep to the clear area between them.\nEvery board on this canvas except the live link proposal is drawn from the running app.","color":"blue"},
+
+    "h0": {"kind":"title","x":0,"y":20800,"maxW":3800,"text":"Built 2026-11-29 · AI requests go to the agent you're talking to"},
+
+    "h0s": {"kind":"sticky","x":4560,"y":21200,"w":760,"text":"제안 · 개발 전 (2026-11-29)\nClaude desktop Browser pane의 Easel에서 AI를 누르면, Easel이 따로 Claude Code를 띄우지 않고 요청을 캔버스에 남겨 두고, 왼쪽에서 대화 중인 에이전트가 MCP로 가져가는 안.\n읽는 순서: 흐름 → 비교·추천 → 명세(③ 피커) → A 두 줄 + 결정 → B 두 줄 + 결정.\n1000 줄 = 왼쪽 440px 회색은 에이전트 채팅 자리(그림 아님), 오른쪽이 실제 pane 1000×940.\n화면의 앱 부분은 실행 중인 앱(데모 프로젝트)에서 떠 온 마크업, hx- 부분이 제안.","color":"yellow"},
+
+    "ha": {"kind":"title","x":0,"y":22700,"maxW":6000,"text":"A · Comments for AI"},
+
+    "ha1000": {"kind":"sticky","x":9120,"y":22880,"w":560,"text":"A · Comments for AI · in the Claude desktop pane, 1000×940 (agent chat placeholder on the left)\n1 Button and setting · 2 Write · 3 Waiting · 4 Picked up · 5 Done · 6 Three in the queue","color":"blue"},
+
+    "ha1440": {"kind":"sticky","x":9120,"y":23940,"w":560,"text":"A · Comments for AI · in a 1440 browser window\n1 Button and setting · 2 Write · 3 Waiting · 4 Picked up · 5 Done · 6 Three in the queue","color":"blue"},
+
+    "hb": {"kind":"title","x":0,"y":26100,"maxW":6000,"text":"B · Request tray"},
+
+    "hb1000": {"kind":"sticky","x":9120,"y":26280,"w":560,"text":"B · Request tray · in the Claude desktop pane, 1000×940 (agent chat placeholder on the left)\n1 Button and setting · 2 Write · 3 Waiting · 4 Picked up · 5 Done · 6 Three in the queue","color":"blue"},
+
+    "hb1440": {"kind":"sticky","x":9120,"y":27340,"w":560,"text":"B · Request tray · in a 1440 browser window\n1 Button and setting · 2 Write · 3 Waiting · 4 Picked up · 5 Done · 6 Three in the queue","color":"blue"},
+
+    "lg0": {"kind":"title","x":0,"y":28000,"maxW":6000,"text":"Proposal 2026-12-05 · Logo: three strokes (三) — not built"},
+
+    "lg1": {"kind":"title","x":0,"y":31400,"maxW":6000,"text":"Proposal 2026-12-05 · Logo: refining C — three strokes first, E second (not built)"},
+
+    "lg2": {"kind":"title","x":0,"y":35900,"maxW":8000,"text":"Brand guidelines 2026-12-05 · the mark is C3 (heels on the top and bottom strokes); small places use the tile"},
+
+    "lg3": {"kind":"title","x":0,"y":37400,"maxW":6000,"text":"Comparison 2026-12-05 · heel height (mark.json not changed)"},
 
     "n1": {"kind":"title","x":0,"y":-200,"maxW":1400,"text":"Easel UI"},
 
@@ -211,29 +304,13 @@
 
     "p6": {"kind":"title","x":0,"y":11060,"maxW":3000,"text":"5 · Menus: new board templates, Export PNG, language"},
 
-    "s1": {"kind":"sticky","x":3440,"y":1000,"w":760,"text":"Select and edit (the board left of AI chat)\n1. No Edit mode. A click on an element of any board selects it; double-click edits its text; Esc deselects.\n2. The element toolbar sits in the context line, 8px above the dock, where the hint is at other times: Text, Fill, Radius, Spacing, Ask AI, Comment. Nothing floats next to the selection.\n3. Fill shows the token swatches first, then Custom: a colour swatch and a hex field. With no tokens, only Custom.\n4. The inspector shows the file, the element's name and a breadcrumb (board › … › two parents › element), then Properties in design words. The CSS name shows on hover. More (CSS) stays folded.\n5. The board says \"You · editing\" while something on it is selected.","color":"yellow"},
-
-    "u1": {"kind":"sticky","x":3040,"y":2940,"w":560,"text":"Update notice (built 2026-11-15, from proposal c)\nOnce a day the canvas asks the npm registry for the latest easel-canvas. When it is newer: a line in the terminal at start, and this toast at launch with the command for how Easel was installed (npx, npm i -D, or global).\nIt comes back at each launch until Copy command or ×, then not again until the next version. Ink dot, never the orange.\nSilent offline, in CI, from a git checkout, or with EASEL_NO_UPDATE_CHECK=1.","color":"yellow"},
-
     "s0": {"kind":"title","x":0,"y":14920,"maxW":3800,"text":"Built 2026-11-29 · easel.d-t-it.com (site/) · the team on one canvas"},
 
-    "s0s": {"kind":"sticky","x":3510,"y":15320,"w":760,"color":"blue","text":"Built from the approved third direction, the team on one canvas (the animated prototype, approved 2026-11-29).\nChanged from the prototype: the first five seconds show the agents at work and you pointing (loop 16.5 s), Codex's fork shows a cancelled state, phone names read in full, section 2 is drawn from run.json by the build.\nThe two pictures are captures of the built site (npm run site, then node site/boards.mjs), the hero held at 5.2 s. The decisions board is written by hand.\nStaged: the hero. Recorded: section 2 (19 Nov 2026)."},
+    "s0s": {"kind":"sticky","x":3510,"y":15320,"w":760,"text":"Built from the approved third direction, the team on one canvas (the animated prototype, approved 2026-11-29).\nChanged from the prototype: the first five seconds show the agents at work and you pointing (loop 16.5 s), Codex's fork shows a cancelled state, phone names read in full, section 2 is drawn from run.json by the build.\nThe two pictures are captures of the built site (npm run site, then node site/boards.mjs), the hero held at 5.2 s. The decisions board is written by hand.\nStaged: the hero. Recorded: section 2 (19 Nov 2026).","color":"blue"},
 
-    "h0": {"kind":"title","x":0,"y":20800,"maxW":3800,"text":"Built 2026-11-29 · AI requests go to the agent you're talking to"},
+    "s1": {"kind":"sticky","x":3440,"y":1000,"w":760,"text":"Select and edit (the board left of AI chat)\n1. No Edit mode. A click on an element of any board selects it; double-click edits its text; Esc deselects.\n2. The element toolbar sits in the context line, 8px above the dock, where the hint is at other times: Text, Fill, Radius, Spacing, Ask AI, Comment. Nothing floats next to the selection.\n3. Fill shows the token swatches first, then Custom: a colour swatch and a hex field. With no tokens, only Custom.\n4. The inspector shows the file, the element's name and a breadcrumb (board › … › two parents › element), then Properties in design words. The CSS name shows on hover. More (CSS) stays folded.\n5. The board says \"You · editing\" while something on it is selected.","color":"yellow"},
 
-    "h0s": {"kind":"sticky","x":4560,"y":21200,"w":760,"color":"yellow","text":"제안 · 개발 전 (2026-11-29)\nClaude desktop Browser pane의 Easel에서 AI를 누르면, Easel이 따로 Claude Code를 띄우지 않고 요청을 캔버스에 남겨 두고, 왼쪽에서 대화 중인 에이전트가 MCP로 가져가는 안.\n읽는 순서: 흐름 → 비교·추천 → 명세(③ 피커) → A 두 줄 + 결정 → B 두 줄 + 결정.\n1000 줄 = 왼쪽 440px 회색은 에이전트 채팅 자리(그림 아님), 오른쪽이 실제 pane 1000×940.\n화면의 앱 부분은 실행 중인 앱(데모 프로젝트)에서 떠 온 마크업, hx- 부분이 제안."},
-
-    "ha": {"kind":"title","x":0,"y":22700,"maxW":6000,"text":"A · Comments for AI"},
-
-    "ha1000": {"kind":"sticky","x":9120,"y":22880,"w":560,"color":"blue","text":"A · Comments for AI · in the Claude desktop pane, 1000×940 (agent chat placeholder on the left)\n1 Button and setting · 2 Write · 3 Waiting · 4 Picked up · 5 Done · 6 Three in the queue"},
-
-    "ha1440": {"kind":"sticky","x":9120,"y":23940,"w":560,"color":"blue","text":"A · Comments for AI · in a 1440 browser window\n1 Button and setting · 2 Write · 3 Waiting · 4 Picked up · 5 Done · 6 Three in the queue"},
-
-    "hb": {"kind":"title","x":0,"y":26100,"maxW":6000,"text":"B · Request tray"},
-
-    "hb1000": {"kind":"sticky","x":9120,"y":26280,"w":560,"color":"blue","text":"B · Request tray · in the Claude desktop pane, 1000×940 (agent chat placeholder on the left)\n1 Button and setting · 2 Write · 3 Waiting · 4 Picked up · 5 Done · 6 Three in the queue"},
-
-    "hb1440": {"kind":"sticky","x":9120,"y":27340,"w":560,"color":"blue","text":"B · Request tray · in a 1440 browser window\n1 Button and setting · 2 Write · 3 Waiting · 4 Picked up · 5 Done · 6 Three in the queue"}
+    "u1": {"kind":"sticky","x":3040,"y":2940,"w":560,"text":"Update notice (built 2026-11-15, from proposal c)\nOnce a day the canvas asks the npm registry for the latest easel-canvas. When it is newer: a line in the terminal at start, and this toast at launch with the command for how Easel was installed (npx, npm i -D, or global).\nIt comes back at each launch until Copy command or ×, then not again until the next version. Ink dot, never the orange.\nSilent offline, in CI, from a git checkout, or with EASEL_NO_UPDATE_CHECK=1.","color":"yellow"}
   },
   "shapes": {}
 }

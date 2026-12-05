@@ -1,6 +1,6 @@
 <div align="center">
 
-# Easel
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="brand/wordmark-dark.svg"><img src="brand/wordmark.svg" alt="Easel" width="152" height="47"></picture></h1>
 
 **A design canvas where your coding agents and you work on the same real HTML.**
 
