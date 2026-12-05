@@ -31,6 +31,7 @@ Usage
 Options
   --port <n>   port to listen on (default 4317; when it is busy and --port is not given, the next free one)
   --open       open the canvas in your browser (--demo and --init do this; --no-open to skip)
+  --relay <url>  live-share relay (default wss://easel.d-t-it.com/live/ws, or EASEL_RELAY; see README "Live share")
   -h, --help   show this help
   -v, --version
 
@@ -145,7 +146,7 @@ let app;
 let child = null; // after a hand-over: the new server, which this process only waits on
 const start = async (port, autoPort) => {
   const a = await createServer({ dir, port, dev: !args.prod, extraRoutes, autoPort, register: true, updateCheck: true });
-  await attach(a);
+  await attach(a, { relay: args.relay });
   a.ctx.handover = handover;
   return a;
 };
@@ -157,7 +158,7 @@ const start = async (port, autoPort) => {
 async function handover(root) {
   const port = app.port;
   await app.close();
-  const next = spawn(process.execPath, [path.join(root, "bin", "server.mjs"), "--dir", dir, "--port", String(port), "--no-open", ...(args.prod ? ["--prod"] : [])], { stdio: "inherit", env: process.env, windowsHide: true });
+  const next = spawn(process.execPath, [path.join(root, "bin", "server.mjs"), "--dir", dir, "--port", String(port), "--no-open", ...(args.prod ? ["--prod"] : []), ...(args.relay ? ["--relay", args.relay] : [])], { stdio: "inherit", env: process.env, windowsHide: true });
   let dead = false;
   next.on("exit", () => (dead = true));
   next.on("error", () => (dead = true));

@@ -29,6 +29,7 @@ import { pKey } from "./playKey";
 import { pngFailure, pngName, shortReason } from "./exportPng";
 import { Properties } from "./Properties";
 import { hasMarker, inClaudeDesktop, IntroCard, isReq, ReqCount, RequestComposer, RequestMarker, RequestsPanel, useDismissed, useRequests, waitingOn, WaitingTag, type ComposerTarget, type StatusActions } from "./requests";
+import { LiveCursors, refreshLive, useLivePeers, useLiveState, useOwnerCursor, liveEvent } from "./live";
 import { ShareButton } from "./share";
 import { FullView, type FullMode } from "./FullView";
 import { CommentComposer, PinCard } from "./CommentPop";
@@ -108,6 +109,11 @@ export function App() {
   const [board, setBoard] = useState<Board | null>(null);
   // The view lives in a store: a pan or zoom step re-renders the canvas, the minimap and the zoom row, not the whole app
   const viewStore = useViewStore({ x: 0, y: 0, zoom: 0.1 });
+  // Live share: guests' cursors on the canvas, and ours sent to them while a room is on
+  const liveOn = useLiveState().status === "on";
+  const livePeers = useLivePeers();
+  useOwnerCursor(viewStore, liveOn);
+  useEffect(() => void refreshLive(), []);
   const setView = viewStore.set;
   const [page, setPage] = useState<string | null>(null);
   const [tool, setTool] = useState<Tool>("select");
@@ -808,6 +814,7 @@ export function App() {
   useEffect(
     () =>
       connectEvents((e: ServerEvent) => {
+        liveEvent(e);
         if (e.type === "file-changed") {
           setVersions(bump(e.file));
           if (e.stamp) setStamps((s) => (s[e.file] === e.stamp ? s : { ...s, [e.file]: e.stamp! }));
@@ -3441,6 +3448,7 @@ export function App() {
                   })
                 }
               />
+              {livePeers.length > 0 && <LiveCursors peers={livePeers} zoom={zoom} />}
               </>
             )}
             iframeRef={(f, el) => {
@@ -3622,7 +3630,7 @@ export function App() {
               <span className="ask-ai-short" aria-hidden="true">AI</span>
               {req.host && <ReqCount n={waitingOn(comments)} />}
             </button>
-            <ShareButton pages={pages} currentPage={currentPage} selected={selected} />
+            <ShareButton pages={pages} currentPage={currentPage} selected={selected} owner={author} />
             {!focusFile && (
             <button
               className={`icon-btn oc-ib oc-play ${menu?.className?.startsWith("play-menu") ? "on" : ""}`}

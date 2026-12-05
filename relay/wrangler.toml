@@ -1,0 +1,21 @@
+# Live-share relay on Cloudflare Workers + Durable Objects. NOT deployed by this repo; see docs/live-share-deploy.md.
+# The free plan covers it (SQLite-backed Durable Objects). Deploy from this folder: npx wrangler deploy
+name = "easel-live-relay"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+# The guest page owners' links point at (the shell on the static site)
+[vars]
+GUEST_URL = "https://easel.d-t-it.com/live/"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+# Free plan: Durable Objects must use the SQLite storage backend
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+# Route: only the relay path on the site's host; the static site keeps everything else
+routes = [{ pattern = "easel.d-t-it.com/live/ws/*", zone_name = "d-t-it.com" }]
