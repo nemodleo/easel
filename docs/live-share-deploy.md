@@ -57,7 +57,7 @@ Rooms live in memory, so a restart ends every room. Guests see that as "ended", 
 On another static host, serve `/live/*` with these headers:
 
 ```
-Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src wss://easel.d-t-it.com; frame-src https://easel-room.d-t-it.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src wss://easel.d-t-it.com; frame-src https://easel-room.d-t-it.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 Referrer-Policy: no-referrer
 X-Content-Type-Options: nosniff
 ```

@@ -21,11 +21,14 @@ await fs.copyFile(path.join(ROOT, "app/live/room/sw.js"), path.join(room, "sw.js
 await fs.copyFile(path.join(ROOT, "app/live/shell/index.html"), path.join(shell, "index.html"));
 await fs.copyFile(path.join(ROOT, "app/live/shell/shell.js"), path.join(shell, "shell.js"));
 await fs.copyFile(path.join(ROOT, "server/live/proto.mjs"), path.join(shell, "proto.js"));
+// The lockup the site header uses (20 px, light and dark) and the favicon, from brand/ (not in the npm package, so copied here)
+for (const f of ["lockup-20.svg", "lockup-20-dark.svg", "favicon.svg"]) await fs.copyFile(path.join(ROOT, "brand", f), path.join(shell, f));
+await fs.copyFile(path.join(ROOT, "brand", "favicon.svg"), path.join(room, "favicon.svg"));
 await fs.writeFile(path.join(room, "config.js"), `window.EASEL_LIVE = ${JSON.stringify({ shell: SHELL })};\n`);
 await fs.writeFile(path.join(shell, "config.js"), `window.EASEL_LIVE = ${JSON.stringify({ relay: RELAY, room: ROOM })};\n`);
 
 // The shell holds the key: its own scripts only, the relay and the board host, nobody may frame it, no referrer leaves it
-const shellCsp = `default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src ${RELAY.replace(/\/live\/ws$/, "")}; frame-src ${ROOM}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
+const shellCsp = `default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src ${RELAY.replace(/\/live\/ws$/, "")}; frame-src ${ROOM}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 await fs.writeFile(
   path.join(shell, "_headers"),
   `/live/*\n  Content-Security-Policy: ${shellCsp}\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  Cache-Control: no-cache\n`,
