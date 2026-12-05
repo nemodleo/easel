@@ -63,7 +63,7 @@ ${col(eSvg(false), "1", "Instrument Sans의 E")}${col(step2, "2", "기둥을 걷
   const old = [[0, 617.33, 507.33, 720], [0, 319.67, 482.67, 421], [0, 0, 518, 102.67], [0, 599.33, 130, 617.33], [0, 102.67, 130, 120.67]];
   const X = (u) => ox + u * s, Y = (u) => oy + (CAP - u) * s;
   const oldEls = old.map(([x0, y0, x1, y1]) => `<rect x="${n(X(x0))}" y="${n(Y(y1))}" width="${n((x1 - x0) * s)}" height="${n((y1 - y0) * s)}"/>`).join("");
-  const dimH = (u0, u1, yU, label, above = true) => { const y = Y(yU) + (above ? -22 : 22); return `<path d="M${n(X(u0))} ${n(y)}H${n(X(u1))}M${n(X(u0))} ${n(y - 7)}v14M${n(X(u1))} ${n(y - 7)}v14" stroke="${MUTED}" stroke-width="1.5"/><text x="${n(X(u1) + 14)}" y="${n(y + 7)}">${label}</text>`; };
+  const dimH = (u0, u1, yU, label, above = true) => { const y = Y(yU) + (above ? -22 : 22); return `<path d="M${n(X(u0))} ${n(y)}H${n(X(u1))}M${n(X(u0))} ${n(y - 7)}v14M${n(X(u1))} ${n(y - 7)}v14" stroke="${MUTED}" stroke-width="1.5"/><text x="${n(X(u0) - 14)}" y="${n(y + 7)}" text-anchor="end">${label}</text>`; };
   const dimV = (x, u0, u1, label, side = 1) => { const xx = x; return `<path d="M${n(xx)} ${n(Y(u0))}V${n(Y(u1))}M${n(xx - 7)} ${n(Y(u0))}h14M${n(xx - 7)} ${n(Y(u1))}h14" stroke="${MUTED}" stroke-width="1.5"/><text x="${n(xx + 14 * side)}" y="${n((Y(u0) + Y(u1)) / 2 + 7)}" text-anchor="${side > 0 ? "start" : "end"}">${label}</text>`; };
   const t = B.top, m = B.middle, b = B.bottom;
   const body = `<path fill="${INK}" d="${markD(ox, oy, s)}"/>
@@ -82,29 +82,35 @@ ${dimV(X(0) - 40, HEEL.y0, HEEL.y1, `뒤꿈치 ${HEEL.x1}×${HEEL.y1 - HEEL.y0}`
 막대 굵기 98 · 93 · 99 (C3: 103 · 101 · 103)<br>가운데 길이 468 (C3: 483)<br>뒤꿈치 높이 20 (C3: 18), 안쪽 모서리는 각진 채<br>상자 516 × 720, 타일에서는 면적 중심으로 가운데</div>`));
 }
 
-// 4 Sizes
+// 4 Sizes: the five fitted sizes magnified to one tile size (3 + 2), each with its true size and numbers under it; the big drawing beside
 {
-  const sizes = [16, 18, 20, 24, 32];
-  const k = { 16: 12, 18: 11, 20: 10, 24: 8, 32: 6 };
-  const cells = sizes.map((S) => `<div style="display:flex;flex-direction:column;gap:16px;align-items:flex-start"><div style="position:relative">${fitImg(S, k[S])}${grid(S, k[S])}</div><div style="display:flex;gap:14px;align-items:flex-end">${fitImg(S, 1)}<span class="cap mono">${S}px</span></div></div>`).join("");
+  const sizes = [16, 18, 20, 24, 32], D = 240;
+  const zoom = (S) => { const k = D / S; return `<div style="position:relative">${sv(D, D, `<g transform="scale(${n(k)})">${tileFitEls(S)}</g>`)}${grid(S, k)}</div>`; };
+  const spec = (S) => {
+    const f = SRC.fit[S], [t, m, b] = f.bars, h = f.heels[0];
+    if (S === 18) return `막대 ${t[2]}·${m[2]}·${b[2]} × ${t[3]}<br>16과 같은 그림, 여백 +1`;
+    return `막대 ${t[2]}·${m[2]}·${b[2]} × ${t[3]}<br>틈 ${m[1] - t[1] - t[3]}·${b[1] - m[1] - m[3]} · 뒤꿈치 ${h[2]}×${h[3]}`;
+  };
+  const col = (S) => `<div style="display:flex;flex-direction:column;align-items:flex-start;width:${D}px">${zoom(S)}<div style="display:flex;gap:12px;align-items:center;height:32px;margin-top:14px">${fitImg(S, 1)}<span class="cap mono" style="font-size:20px">${S}px</span></div><div class="cap mono" style="font-size:20px;line-height:27px;margin-top:8px">${spec(S)}</div></div>`;
   page("brand-04-sizes.html", "Brand · 4 Sizes", frame("04", `<h1>두 판: 큰 판과 맞춘 판</h1><p class="cap" style="margin:12px 0 0">48px 이상은 큰 판(윤곽 그대로). 16–32px는 픽셀에 맞춘 판이고 언제나 타일 안에 둔다.</p>
-<div style="position:absolute;left:120px;top:300px;display:flex;gap:40px;align-items:flex-start">${cells}</div>
-<div style="position:absolute;right:120px;top:300px;display:flex;flex-direction:column;align-items:flex-end;gap:20px">${tileD(240)}<span class="cap mono">240px · 큰 판</span></div>
-<div class="cap mono" style="position:absolute;left:120px;bottom:96px;font-size:20px">16: 막대 9·8·9 × 2, 틈 3·3, 뒤꿈치 2×1 · 18: 같은 그림, 여백 +1 · 20: 10·9·10 × 2, 틈 4·4 · 24: 11·10·11 × 2, 틈 5·5, 뒤꿈치 3×1 · 32: 14·13·14 × 3, 틈 5·6, 뒤꿈치 4×1</div>`));
+<div style="position:absolute;left:120px;top:252px;display:grid;grid-template-columns:repeat(3,${D}px);gap:28px 40px">${sizes.map(col).join("")}</div>
+<div style="position:absolute;right:120px;top:252px;display:flex;flex-direction:column;align-items:flex-end;gap:16px">${tileD(680)}<span class="cap mono" style="font-size:20px">680px · 큰 판</span></div>`));
 }
 
-// 5 Tile and icons
+// 5 Tile and icons: the tab pair at 2x and true size, the app icon and the maskable icon at one size, the tile sizes in a row
 {
   const tab = (dark) => {
     const bg = dark ? "#202124" : "#dee1e6", on = dark ? "#35363a" : "#ffffff", tx = dark ? "#e8eaed" : "#1f1f1f";
-    return `<div style="background:${bg};padding:8px 8px 0;border-radius:10px 10px 0 0;width:640px"><div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;background:${on};color:${tx};border-radius:8px 8px 0 0;width:300px;font:14px -apple-system,sans-serif">${sv(16, 16, tileFitEls(16, dark), "shape-rendering:crispEdges")}<span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Intercut No.14 — Easel</span><span style="opacity:.6">×</span></div></div>`;
+    return `<div style="background:${bg};padding:8px 8px 0;border-radius:10px 10px 0 0;width:284px"><div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;background:${on};color:${tx};border-radius:8px 8px 0 0;width:240px;box-sizing:border-box;font:14px -apple-system,sans-serif">${sv(16, 16, tileFitEls(16, dark), "shape-rendering:crispEdges")}<span style="flex:1;white-space:nowrap;overflow:hidden">Easel</span><span style="opacity:.6">×</span></div></div>`;
   };
-  const safe = `<div style="position:relative;width:384px;height:384px">${tileD(384, false, { square: true })}<svg width="384" height="384" style="position:absolute;inset:0"><circle cx="192" cy="192" r="${384 * 0.4}" fill="none" stroke="${PAPER}" stroke-width="2" stroke-dasharray="8 8" opacity=".7"/></svg></div>`;
+  const I = 440;
+  const safe = `<div style="position:relative;width:${I}px;height:${I}px">${tileD(I, false, { square: true })}<svg width="${I}" height="${I}" style="position:absolute;inset:0"><circle cx="${I / 2}" cy="${I / 2}" r="${I * 0.4}" fill="none" stroke="${PAPER}" stroke-width="2" stroke-dasharray="8 8" opacity=".7"/></svg></div>`;
+  const block = (x, el, label) => `<div style="position:absolute;left:${x}px;top:280px;display:flex;flex-direction:column;gap:20px"><div style="height:${I}px">${el}</div><span class="cap">${label}</span></div>`;
+  const tabs = `<div style="height:100%;display:flex;flex-direction:column;justify-content:space-between"><div style="display:flex;flex-direction:column;gap:16px;zoom:2">${tab(false)}${tab(true)}</div><div style="display:flex;gap:16px">${tab(false)}${tab(true)}</div></div>`;
+  const sizes = [16, 18, 20, 24, 32, 48, 64];
   page("brand-05-tile.html", "Brand · 5 Tile and icons", frame("05", `<h1>작은 자리는 타일</h1><p class="cap" style="margin:12px 0 0">반지름 = 변의 21.9% (32 격자에 7). 밝은 바탕에는 잉크 타일, 어두운 바탕에는 종이 타일. 마크는 면적 중심으로 가운데.</p>
-<div style="position:absolute;left:120px;top:300px;display:flex;flex-direction:column;gap:28px">${tab(false)}${tab(true)}<span class="cap">탭 16px, 실제 크기</span></div>
-<div style="position:absolute;left:880px;top:300px;display:flex;flex-direction:column;gap:20px;align-items:flex-start">${tileD(256)}<span class="cap">앱 아이콘 512 (256으로)</span></div>
-<div style="position:absolute;left:1280px;top:300px;display:flex;flex-direction:column;gap:20px;align-items:flex-start">${safe}<span class="cap">마스커블 512: 점선 원(지름 80%) 안에 마크</span></div>
-<div style="position:absolute;left:120px;bottom:96px;display:flex;gap:28px;align-items:flex-end">${[16, 18, 20, 24, 32].map((S) => sv(S, S, tileFitEls(S), "shape-rendering:crispEdges")).join("")}${tileD(48)}${tileD(64)}${sv(64, 64, tileDisplayEls(64, true))}<span class="cap mono">16 18 20 24 32 · 48 64</span></div>`));
+${block(120, tabs, "탭 16px: 위 2배, 아래 실제 크기")}${block(840, tileD(I), "앱 아이콘 512 (440으로)")}${block(1360, safe, "마스커블 512: 점선 원(지름 80%) 안에 마크")}
+<div style="position:absolute;left:120px;bottom:96px;display:flex;gap:40px;align-items:flex-end">${sizes.map((S) => `<div style="display:flex;flex-direction:column;align-items:center;gap:12px">${S <= 32 ? sv(S, S, tileFitEls(S), "shape-rendering:crispEdges") : tileD(S)}<span class="cap mono" style="font-size:20px">${S}</span></div>`).join("")}</div>`));
 }
 
 // 6 Wordmark and lockups
@@ -145,18 +151,18 @@ ${dimV(X(0) - 40, HEEL.y0, HEEL.y1, `뒤꿈치 ${HEEL.x1}×${HEEL.y1 - HEEL.y0}`
 
 // 9 In use (true scale)
 {
-  const head = `<div style="display:flex;align-items:center;gap:4px;height:36px;padding:0 8px;border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.06),0 0 0 1px rgba(0,0,0,.06);width:300px"><span style="width:28px;height:28px;display:grid;place-items:center">${sv(18, 18, tileFitEls(18), "shape-rendering:crispEdges")}</span><span style="flex:1;font:600 13px -apple-system,sans-serif">Intercut No.14 ⌄</span></div>`;
   const tabs = `<div style="background:#dee1e6;padding:8px 8px 0;border-radius:10px 10px 0 0;width:560px;display:flex;gap:2px"><div style="display:flex;align-items:center;gap:10px;height:34px;padding:0 12px;background:#fff;border-radius:8px 8px 0 0;width:240px;font:13px -apple-system,sans-serif">${sv(16, 16, tileFitEls(16), "shape-rendering:crispEdges")}<span style="flex:1">Intercut No.14 — Easel</span>×</div><div style="display:flex;align-items:center;gap:10px;height:34px;padding:0 12px;width:200px;font:13px -apple-system,sans-serif;color:#555">${sv(16, 16, tileFitEls(16), "shape-rendering:crispEdges")}<span>Easel</span></div></div>`;
   const site = `<div style="width:760px;height:64px;display:flex;align-items:center;gap:10px;padding:0 24px;background:${PAPER};border-bottom:1px solid #dddcd6">${lock(20)}<span class="mono" style="font-size:13px;color:#5c5c58">0.5.0</span><span style="flex:1"></span><span style="font:14px -apple-system,sans-serif">GitHub</span></div>`;
-  const readme = `<div style="width:760px;background:#fff;border:1px solid #d1d9e0;border-radius:6px;padding:40px 32px;display:flex;flex-direction:column;align-items:center;gap:14px">${wm(64)}<div style="font:600 16px -apple-system,sans-serif;color:#1f2328">A design canvas where your coding agents and you work on the same real HTML.</div></div>`;
+  const readme = `<div style="width:760px;background:#fff;border:1px solid #d1d9e0;border-radius:6px;padding:40px 32px;display:flex;flex-direction:column;align-items:center">${wm(64)}</div>`;
   const avatar = `<div style="display:flex;gap:20px;align-items:center"><div style="width:96px;height:96px;border-radius:50%;overflow:hidden">${tileD(96, false, { square: true })}</div><div style="width:40px;height:40px;border-radius:50%;overflow:hidden">${tileD(40, false, { square: true })}</div><div style="width:20px;height:20px;border-radius:50%;overflow:hidden">${tileD(20, false, { square: true })}</div></div>`;
   const cardW = 600, cardH = 315; const cfs = Math.round(1200 * 0.235) / 2, cw = wordmarkD(cfs);
   const tg = textD("An HTML design canvas for AI agents", Math.round(1200 * 0.027) / 2);
   const card = sv(cardW, cardH, `<rect width="${cardW}" height="${cardH}" fill="${PAPER}"/><path fill="${INK}" d="${wordmarkD(cfs, (cardW - cw.width) / 2, cardH * 0.44 - cw.height / 2).d}"/><path fill="${INK}" d="${textD("An HTML design canvas for AI agents", Math.round(1200 * 0.027) / 2, (cardW - tg.width) / 2, cardH * 0.44 + cw.height / 2 + cardH * 0.13).d}"/>`, "outline:1px solid #cfcdc6");
-  const item = (x, y, el, label) => `<div style="position:absolute;left:${x}px;top:${y}px;display:flex;flex-direction:column;gap:12px">${el}<span class="cap" style="font-size:20px">${label}</span></div>`;
+  const item = (el, label) => `<div style="display:flex;flex-direction:column;gap:12px">${el}<span class="cap" style="font-size:20px">${label}</span></div>`;
+  const column = (x, items) => `<div style="position:absolute;left:${x}px;top:220px;height:560px;display:flex;flex-direction:column;justify-content:space-between">${items}</div>`;
   page("brand-09-in-use.html", "Brand · 9 In use", frame("09", `<h1>쓰인 모습 · 실제 크기</h1>
-${item(120, 220, tabs, "브라우저 탭 (16px)")}${item(120, 380, head, "앱 머리 (18px 칸)")}${item(120, 530, site, "사이트 머리 (잠금 20px)")}${item(120, 680, readme, "README 맨 위 (워드마크 64px)")}
-${item(1000, 220, card, "소셜 카드 1200 × 630 (이것만 1/2 크기)")}${item(1000, 640, avatar, "npm · GitHub 아바타 96 · 40 · 20")}`));
+${column(120, item(tabs, "브라우저 탭 (16px)") + item(site, "사이트 머리 (잠금 20px)") + item(readme, "README 맨 위 (워드마크 64px)"))}
+${column(1000, item(card, "소셜 카드 1200 × 630 (이것만 1/2 크기)") + item(avatar, "npm · GitHub 아바타 96 · 40 · 20"))}`));
 }
 
 // 10 Don'ts
@@ -171,7 +177,7 @@ ${item(1000, 220, card, "소셜 카드 1200 × 630 (이것만 1/2 크기)")}${it
   const busyBg = `repeating-linear-gradient(35deg,#7d6a5a 0 14px,#c9b8a6 14px 30px,#4b5a63 30px 41px,#e0d3c3 41px 60px)`;
   page("brand-10-donts.html", "Brand · 10 Don'ts", frame("10", `<h1>하지 않는 것</h1>
 <div style="position:absolute;left:120px;right:120px;top:240px;display:grid;grid-template-columns:repeat(3,1fr);gap:40px 48px">
-${cell(stretch, "늘이거나 줄이지 않는다")}${cell(recolour, "다른 색을 칠하지 않는다")}${cell(tiny, "32px 아래에서 타일 없이 쓰지 않는다 (18px, ×3)")}
+${cell(stretch, "늘이거나 줄이지 않는다")}${cell(recolour, "다른 색을 칠하지 않는다")}${cell(tiny, "32px 아래에서 타일 없이 쓰지 않는다:<br>메뉴 아이콘으로 읽힌다")}
 ${cell(equal, "막대를 같은 길이로 고치지 않는다")}${cell(outline, "외곽선으로 바꾸지 않는다")}${cell(mark(180, PAPER), "복잡한 사진·무늬 위에 두지 않는다", busyBg)}</div>`));
 }
 
