@@ -56,7 +56,8 @@ img { display: block; max-width: 100%; }
 
 .wrap { width: var(--wrap); margin-inline: auto; }
 .nav { display: flex; align-items: center; gap: 12px; height: 60px; }
-.mark { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; text-decoration: none; }
+.mark { display: inline-flex; color: var(--text); }
+.mark svg { display: block; }
 .ver { font: 13px/16px var(--mono); color: var(--muted); }
 .links { margin-left: auto; display: flex; gap: 4px; margin-right: -12px; }
 .navlink { display: inline-flex; align-items: center; height: 44px; padding: 0 12px; border-radius: var(--r); font-size: 15px; text-decoration: none; }

@@ -8,6 +8,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { lockupEls, INK, PAPER } from "../brand/lib.mjs";
+
 const SITE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(SITE);
 const DIST = path.join(SITE, "dist");
@@ -194,12 +196,19 @@ const REC_NOSCRIPT = runAgents
   .map((a) => `<figure><img src="run/stills/${a.file.replace(".html", ".webp")}" width="390" height="844" loading="lazy" alt="${esc(a.name)}’s ${esc(a.title)} board as the run left it"><figcaption><b>${esc(a.name)}</b> · ${esc(a.file)} · ${a.done} s</figcaption></figure>`)
   .join("");
 for (const a of runAgents) if (!existsSync(path.join(RUN, "stills", a.file.replace(".html", ".webp")))) fail(`site/run/stills: no still for ${a.file}`);
-const ogImage = existsSync(path.join(SITE, "media", "og.png"));
+// The social card and the header lockup come from brand/ (node brand/build.mjs): the card is copied in as media/og.png
+const OG_SRC = path.join(ROOT, "brand", "png", "social-card.png");
+const ogImage = existsSync(OG_SRC);
+if (ogImage) await fs.copyFile(OG_SRC, path.join(DIST, "media", "og.png"));
+// Header: the lockup fitted for 20 px, its tile in the text colour and the mark cut out in the page colour (so it turns over in dark)
+const lock = lockupEls(20);
+const MARK = `<svg width="${Math.ceil(lock.width)}" height="20" viewBox="0 0 ${Math.ceil(lock.width)} 20" aria-hidden="true" focusable="false">${lock.els.replaceAll(`fill="${INK}"`, 'style="fill:currentColor"').replaceAll(`fill="${PAPER}"`, 'style="fill:var(--bg)"')}</svg>`;
 
 /* ---------- The page ---------- */
 
 const facts = {
   VERSION: esc(pkg.version),
+  MARK,
   ORIGIN,
   GH,
   NPM,
@@ -232,7 +241,7 @@ const facts = {
   LICENCE: esc(licence),
   NODE: node,
   OG_META: ogImage
-    ? `<meta property="og:image" content="${ORIGIN}media/og.png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="Easel: Claude Code, Codex and Cursor working on one design canvas">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="${ORIGIN}media/og.png">`
+    ? `<meta property="og:image" content="${ORIGIN}media/og.png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="Easel">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="${ORIGIN}media/og.png">`
     : `<meta name="twitter:card" content="summary">`,
 };
 let html = await read(path.join(SITE, "index.html"));
@@ -276,4 +285,4 @@ console.log(`  section 2 run boards (near viewport)  ${kb(await sum(rec))}  (${S
 console.log(`  canvas capture, section 5 (lazy)      ${kb(await sum(lazy))}  (dark: ${kb(await size("media/canvas-dark.webp"))})`);
 console.log(`  everything a light-mode visit loads   ${kb(total)}`);
 if (!heroStill) console.log("  no hero stills yet (JS-off fallback): run node site/stills.mjs, then npm run site again");
-if (!ogImage) console.log("  no media/og.png yet: run node site/stills.mjs, then npm run site again");
+if (!ogImage) console.log("  no brand/png/social-card.png: run node brand/build.mjs, then npm run site again");

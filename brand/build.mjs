@@ -1,7 +1,7 @@
 // AI-generated with Claude Code, 2026-12-05, for Hyun Park's review
 // Regenerates every file in brand/ from brand/src (mark.json + glyphs.json). Run: node brand/build.mjs
 // SVGs need nothing; PNGs are drawn by Chromium through Playwright (an optional dependency of this repo).
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { SRC, INK, PAPER, CAP, markD, wordmarkD, textD, tileFitEls, tileDisplayEls, lockupEls, svg, FIT_SIZES, contrast } from "./lib.mjs";
@@ -27,11 +27,15 @@ for (const [suffix, dark] of [["", false], ["-dark", true]]) {
   const l = lockupEls(100, dark); out(`lockup${suffix}.svg`, svg(l.width, l.height, l.els));
   const s = lockupEls(20, dark); out(`lockup-20${suffix}.svg`, svg(Math.ceil(s.width), 20, s.els));
 }
-// favicon.svg: the 16 px fit, ink tile on light, paper tile on dark (follows prefers-color-scheme, as the old one did)
+// favicon.svg: the 16 px fit, ink tile on light, paper tile on dark (follows prefers-color-scheme, as the old one did).
+// The same file is copied to the places that serve it: the site (site/favicon.svg) and the app (app/public, served at /_app/).
 {
   const f = SRC.fit[16], r = 16 * SRC.tile.radius;
   const cells = [...f.bars, ...f.heels].map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h${-w}z`).join("");
   out("favicon.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><style>.t{fill:${INK}}.m{fill:${PAPER}}@media (prefers-color-scheme:dark){.t{fill:${PAPER}}.m{fill:${INK}}}</style><rect class="t" width="16" height="16" rx="${r}"/><path class="m" shape-rendering="crispEdges" d="${cells}"/></svg>`);
+  const fav = readFileSync(path.join(DIR, "favicon.svg"));
+  mkdirSync(path.join(DIR, "..", "app", "public"), { recursive: true });
+  for (const to of ["site/favicon.svg", "app/public/favicon.svg"]) { writeFileSync(path.join(DIR, "..", to), fav); files.push(`../${to}`); }
 }
 
 // ---------------------------------------------------------------- PNGs
