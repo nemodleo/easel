@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="board-size" content="1440x900">
+<title>Built · Live share stage 1 · Guest</title>
+<link rel="stylesheet" href="../assets/easel.css">
+<style>
+/* Live share stage 1 as built, 2026-12-05: the guest's page (comment link), captured from a local relay run. */
+html,body{width:1440px;height:900px;margin:0;background:var(--canvas,#ebe9e4);color:var(--text);font-size:13px;line-height:18px;word-break:keep-all}
+body{padding:48px 56px;box-sizing:border-box;display:grid;grid-template-columns:800px 1fr;grid-template-rows:auto 1fr;gap:24px 40px}
+h1{grid-column:1/3;margin:0;font-size:28px;line-height:36px;font-weight:700}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+figcaption{font-size:13px;color:var(--muted)}
+figure img{display:block;border-radius:12px;box-shadow:var(--float)}
+.side{display:flex;flex-direction:column;gap:18px}
+ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+li{font-size:14px;line-height:21px}
+li b{font-weight:600}
+.small img{transform-origin:0 0}
+</style>
+</head>
+<body>
+<h1>실시간 공유 · 지금 버전 · 손님 (댓글 링크)</h1>
+<div style="display:flex;flex-direction:column;gap:18px">
+  <figure><img src="../assets/live-share/guest-full-ko-1280-light.webp" width="800" height="500" alt=""><figcaption>보드를 고르면 댓글 칸에 "My cut에 댓글". 소유자 커서와 이름이 보인다. 아래는 '실시간 · 소유자 이름'과 얼굴, 재생.</figcaption></figure>
+  <ol>
+    <li><b>제안과 다른 점 1.</b> 손님 화면은 앱 전체에서 소유자 기능을 뺀 것이 아니라 보기 전용 사본의 화면(왼쪽 보드 목록, 미니맵, 댓글 카드, 재생)에 실시간을 더한 것이다. 소유자 기능 코드가 손님 쪽 묶음에 아예 없다.</li>
+    <li><b>제안과 다른 점 2.</b> 댓글은 요소가 아니라 보드에 붙는다. 보드를 누르고 댓글 카드에서 쓴다. 요소에 붙이는 것은 2단계에서 고르기와 같이 들어온다.</li>
+    <li><b>제안과 다른 점 3.</b> 아래 막대에 도구 버튼이 없다. 보기·댓글의 차이는 댓글 칸이 있느냐 없느냐다.</li>
+  </ol>
+</div>
+<div class="side">
+  <figure><img src="../assets/live-share/guest-name-ko-835-light.webp" width="452" height="354" alt=""><figcaption>이름 묻기: 링크를 처음 열 때, 이름은 이 브라우저에만</figcaption></figure>
+  <figure><img src="../assets/live-share/guest-ended-ko-835-light.webp" width="452" height="165" alt=""><figcaption>소유자가 끝냄: 화면을 지우고 한 장만 (끊김은 옆 보드)</figcaption></figure>
+  <figure><img src="../assets/live-share/guest-dock-ko-835-light.webp" width="446" height="64" alt=""><figcaption>아래 막대: 실시간 · 소유자, 들어온 사람</figcaption></figure>
+</div>
+</body>
+</html>

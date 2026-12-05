@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { api } from "./api";
+import { GuestBadge } from "./live";
 import { Icon } from "./icons";
 import { describe } from "./editor";
 import { CommentFilter, ForAiBadge, isReq, RequestActions, RequestStatus, SayOnce, type Req, type StatusActions } from "./requests";
@@ -11,9 +12,10 @@ import type { Selection } from "./types";
 import { strings } from "./strings";
 import { snapWidths } from "./ui";
 
-export type Reply = { id: string; author: string; text: string; createdAt: string };
+/** guest: left through a live-share link (the author is the name the guest gave; server/live/dispatch.mjs) */
+export type Reply = { id: string; author: string; text: string; createdAt: string; guest?: true };
 /** forAgent and request: a comment marked For AI is a request for the agent the person is talking to (server/requests.mjs) */
-export type Comment = { id: string; file: string; path: string; text: string; author: string; createdAt: string; resolved: boolean; replies?: Reply[]; forAgent?: true | string; request?: Req };
+export type Comment = { id: string; file: string; path: string; text: string; author: string; createdAt: string; resolved: boolean; replies?: Reply[]; guest?: true; forAgent?: true | string; request?: Req };
 
 export function Inspector(props: {
   file: string | null;
@@ -130,6 +132,7 @@ export function Inspector(props: {
     <li key={c.id} ref={c.id === props.focusComment ? focusRef : undefined} className={`oc-cmt-item ${c.resolved ? "resolved" : ""} ${c.id === props.focusComment && !props.threadOnly ? "on" : ""}`} aria-current={c.id === props.focusComment ? "true" : undefined}>
       <div className="c-head">
         <span className="who">{c.author}</span>
+        {c.guest && <GuestBadge />}
         <ForAiBadge c={c} />
         {c.path && (
           <button className="btn oc-plain c-path" title={c.path} onClick={() => props.onSelectPath(c.path)}>
@@ -154,6 +157,7 @@ export function Inspector(props: {
             <li key={r.id}>
               <div className="c-head">
                 <span className="who">{r.author}</span>
+                {r.guest && <GuestBadge />}
                 <span className="when">{when(r.createdAt)}</span>
               </div>
               <div>{r.text}</div>
@@ -359,3 +363,4 @@ export function Inspector(props: {
     </div>
   );
 }
+

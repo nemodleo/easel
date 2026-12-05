@@ -29,6 +29,7 @@ import { pKey } from "./playKey";
 import { pngFailure, pngName, shortReason } from "./exportPng";
 import { Properties } from "./Properties";
 import { hasMarker, inClaudeDesktop, IntroCard, isReq, ReqCount, RequestComposer, RequestMarker, RequestsPanel, useDismissed, useRequests, waitingOn, WaitingTag, type ComposerTarget, type StatusActions } from "./requests";
+import { LiveCursors, refreshLive, useLivePeers, useLiveState, useOwnerCursor, liveEvent } from "./live";
 import { ShareButton } from "./share";
 import { FullView, type FullMode } from "./FullView";
 import { CommentComposer, PinCard } from "./CommentPop";
@@ -108,6 +109,11 @@ export function App() {
   const [board, setBoard] = useState<Board | null>(null);
   // The view lives in a store: a pan or zoom step re-renders the canvas, the minimap and the zoom row, not the whole app
   const viewStore = useViewStore({ x: 0, y: 0, zoom: 0.1 });
+  // Live share: guests' cursors on the canvas, and ours sent to them while a room is on
+  const liveOn = useLiveState().status === "on";
+  const livePeers = useLivePeers();
+  useOwnerCursor(viewStore, liveOn);
+  useEffect(() => void refreshLive(), []);
   const setView = viewStore.set;
   const [page, setPage] = useState<string | null>(null);
   const [tool, setTool] = useState<Tool>("select");
@@ -331,6 +337,17 @@ export function App() {
   const searchRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const ask = useDialog();
+  /** The one way to change your name: comments, and the name live-share guests see (saved on this computer, not in the folder) */
+  const renameAuthor = async () => {
+    const r = await ask.prompt({ title: strings.dialog.authorTitle, label: strings.dialog.name, value: author, ok: strings.dialog.save });
+    if (!r?.value.trim()) return;
+    setAuthor(r.value.trim());
+    try {
+      localStorage.setItem("design-canvas:author", r.value.trim());
+    } catch {
+      /* ignore */
+    }
+  };
   // New-version notice: a dot beside the project's name and a row on top of the project menu while a newer Easel exists (no toast at
   // launch). Asked when the page loads, every three hours, and when the server says the update moved on. The row updates in one click
   // where Easel can replace itself (npx's cache, a global install), else copies the command. Across the restart the page waits for the
@@ -808,6 +825,7 @@ export function App() {
   useEffect(
     () =>
       connectEvents((e: ServerEvent) => {
+        liveEvent(e);
         if (e.type === "file-changed") {
           setVersions(bump(e.file));
           if (e.stamp) setStamps((s) => (s[e.file] === e.stamp ? s : { ...s, [e.file]: e.stamp! }));
@@ -3441,6 +3459,7 @@ export function App() {
                   })
                 }
               />
+              {livePeers.length > 0 && <LiveCursors peers={livePeers} zoom={zoom} />}
               </>
             )}
             iframeRef={(f, el) => {
@@ -3622,7 +3641,7 @@ export function App() {
               <span className="ask-ai-short" aria-hidden="true">AI</span>
               {req.host && <ReqCount n={waitingOn(comments)} />}
             </button>
-            <ShareButton pages={pages} currentPage={currentPage} selected={selected} />
+            <ShareButton pages={pages} currentPage={currentPage} selected={selected} owner={author} onRename={() => void renameAuthor()} />
             {!focusFile && (
             <button
               className={`icon-btn oc-ib oc-play ${menu?.className?.startsWith("play-menu") ? "on" : ""}`}
@@ -3828,16 +3847,7 @@ export function App() {
         <Inspector
           section={cmtAll ? "comments" : "props"}
           author={author || strings.app.defaultAuthor}
-          onAuthor={async () => {
-            const r = await ask.prompt({ title: strings.dialog.authorTitle, label: strings.dialog.name, value: author, ok: strings.dialog.save });
-            if (!r?.value.trim()) return;
-            setAuthor(r.value.trim());
-            try {
-              localStorage.setItem("design-canvas:author", r.value.trim());
-            } catch {
-              /* ignore */
-            }
-          }}
+          onAuthor={renameAuthor}
           onAskAI={(c) => askAi(() => markComment(c), () => sendCommentToChat(c))}
           host={req.host}
           onAddForAi={async (text, path) => {

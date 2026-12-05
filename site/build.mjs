@@ -183,6 +183,17 @@ for (const f of SHOWN) await fs.copyFile(path.join(RUN, "screens", f), path.join
 await fs.cp(path.join(RUN, "assets"), path.join(DIST, "run", "assets"), { recursive: true });
 await fs.cp(path.join(RUN, "stills"), path.join(DIST, "run", "stills"), { recursive: true });
 await fs.cp(path.join(SITE, "media"), path.join(DIST, "media"), { recursive: true });
+// Live share: the link page goes under /live/ here; the board host is a second site (site/dist-room → room.easel.d-t-it.com, deployed with site/room.wrangler.toml).
+// Both come from npm run build (tools/live-build.mjs); docs/live-share-deploy.md says where each goes
+const LIVE = path.join(ROOT, "dist", "live");
+const ROOM_DIST = path.join(SITE, "dist-room");
+if (existsSync(path.join(LIVE, "shell", "index.html"))) {
+  await fs.mkdir(path.join(DIST, "live"), { recursive: true });
+  for (const f of await fs.readdir(path.join(LIVE, "shell"))) if (f !== "_headers") await fs.copyFile(path.join(LIVE, "shell", f), path.join(DIST, "live", f));
+  await fs.copyFile(path.join(LIVE, "shell", "_headers"), path.join(DIST, "_headers"));
+  await fs.rm(ROOM_DIST, { recursive: true, force: true });
+  await fs.cp(path.join(LIVE, "room"), ROOM_DIST, { recursive: true });
+} else console.warn("site: no dist/live (run npm run build first); the live-share pages are left out");
 for (const f of ["style.css", "main.js", "favicon.svg", "robots.txt"]) await fs.copyFile(path.join(SITE, f), path.join(DIST, f));
 // Icons from brand/png (made by node brand/build.mjs), and a manifest for home-screen icons only (no service worker, not an installable app)
 const ICONS = ["favicon-32.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];

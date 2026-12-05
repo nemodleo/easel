@@ -331,6 +331,9 @@ export async function createServer({ dir, port, dev = true, extraRoutes = [], au
     ...extraRoutes.map((r) => [r[0], r[1], (req, res, url) => (r[0] !== "GET" && LOCKED.test(r[1]) ? store.exclusive(() => r[2](req, res, url, ctx)) : r[2](req, res, url, ctx))]),
   ];
 
+  // Every "METHOD /path" this server answers: the live-share inventory test checks each one is classified (server/live/inventory.mjs)
+  ctx.routeTable = routes.map(([m, p]) => `${m} ${p}`);
+
   const server = http.createServer(async (req, res) => {
     // Reads too (board files, thumbnails, GET /api/*): a foreign Host name is a rebinding page, refused before anything is read
     if (!hostAllowed(req.headers)) {
@@ -394,6 +397,8 @@ export async function createServer({ dir, port, dev = true, extraRoutes = [], au
       } catch {
         return;
       }
+      // The owner's cursor on the canvas, for live-share guests (ignored when no room is on)
+      if (m?.type === "live-cursor") return ctx.live?.ownerCursor(m.at ?? null);
       if (m?.type !== "editing") return;
       const file = m.file == null ? null : isTrackedRel(`screens/${m.file}`) ? m.file : undefined;
       if (file === undefined) return;

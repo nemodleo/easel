@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="board-size" content="1440x900">
+<title>Built · Live share stage 1 · Owner</title>
+<link rel="stylesheet" href="../assets/easel.css">
+<style>
+/* Live share stage 1 as built, 2026-12-05: captures of the running app (Korean, 835 px window, light), next to what changed from the proposal boards. */
+html,body{width:1440px;height:900px;margin:0;background:var(--canvas,#ebe9e4);color:var(--text);font-size:13px;line-height:18px;word-break:keep-all}
+body{padding:40px 56px;box-sizing:border-box;display:grid;grid-template-columns:560px 1fr;grid-template-rows:auto 1fr;gap:28px 40px}
+h1{grid-column:1/3;margin:0;font-size:28px;line-height:36px;font-weight:700}
+.shots{display:flex;flex-direction:column;gap:14px}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+figcaption{font-size:13px;color:var(--muted)}
+figure img{display:block;border-radius:12px;box-shadow:var(--float)}
+.row{display:flex;flex-wrap:wrap;gap:14px 16px;align-items:flex-end}
+ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+li{display:grid;grid-template-columns:32px 1fr;gap:4px 14px;padding:16px 20px;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.n{grid-row:1/3;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:14px;background:var(--text);color:var(--panel);font-size:15px;font-weight:600}
+h2{margin:0;font-size:16px;line-height:22px;font-weight:600}
+p{margin:0;font-size:14px;line-height:21px}
+p .why{color:var(--muted)}
+</style>
+</head>
+<body>
+<h1>실시간 공유 · 지금 버전 (1단계: 같이 보기와 댓글) · 소유자</h1>
+<div class="shots">
+  <figure><img src="../assets/live-share/owner-off-ko-835-light.webp" width="384" height="132" alt=""><figcaption>꺼짐: 제목, 시작, 설명, 손님에게 보이는 이름</figcaption></figure>
+  <figure><img src="../assets/live-share/owner-on-ko-835-light.webp" width="384" height="236" alt=""><figcaption>켜짐: 보이는 이름과 바꾸기, 역할별 링크(편집은 흐리게), 들어온 사람, 끝내기, 링크 바꾸기</figcaption></figure>
+  <div class="row">
+    <figure><img src="../assets/live-share/presence-ko-835-light.webp" width="298" height="52" alt=""><figcaption>쉴 때 835: 점과 얼굴 둘까지</figcaption></figure>
+    <figure><img src="../assets/live-share/presence-ko-480-light.webp" width="221" height="52" alt=""><figcaption>아이콘 단계: 점과 사람 수</figcaption></figure>
+  </div>
+  <figure><img src="../assets/live-share/owner-cursor-ko-835-light.webp" width="160" height="70" alt=""><figcaption>소유자 캔버스 위 손님 커서와 이름</figcaption></figure>
+</div>
+<ol>
+  <li><span class="n">1</span><h2>공유 버튼은 넓어지지 않는다</h2><p>얼굴은 둘까지, 셋부터는 한 얼굴과 +n. 835 창에서 공유 버튼 폭은 59px에서 58px, 영어는 71px에서 58px. 아이콘만 남는 좁은 단계(28px)에서는 얼굴 대신 초록 점과 사람 수. <span class="why">제안 보드는 얼굴 셋이었다. 실제 폭에 넣어 보니 옆 버튼을 덮어서 줄였다.</span></p></li>
+  <li><span class="n">2</span><h2>편집 역할은 보이되 누를 수 없다</h2><p>보기·댓글·편집 셋을 그대로 두고 편집만 흐리게, 마우스를 올리면 "다음 버전에서 열려요". 처음 고른 역할은 댓글. <span class="why">2단계에서 같은 자리가 살아난다.</span></p></li>
+  <li><span class="n">3</span><h2>중계 서버에 닿지 않으면 같은 자리에서 말한다</h2><p>"실시간 공유를 아직 쓸 수 없어요"와 어느 주소에 닿지 않는지, 다시 시도. 아래 내보내기는 그대로 쓸 수 있다.</p></li>
+  <li><span class="n">4</span><h2>손님 댓글은 '손님' 표시가 붙고 AI 요청이 되지 않는다</h2><p>이름은 손님이 적은 것을 소유자 쪽이 붙인다. 손님 댓글·답글 옆에 '손님'. AI 요청으로 바꾸는 것은 소유자만 할 수 있다.</p></li>
+  <li><span class="n">5</span><h2>요소 테두리(제안 6번)는 2단계로</h2><p>다른 사람이 잡은 요소의 색 테두리는 고치기가 들어오는 2단계에 붙인다. 1단계에는 고치는 손님이 없어서 커서와 이름만 있다.</p></li>
+  <li><span class="n">6</span><h2>손님에게 보이는 이름은 그 자리에서 고친다</h2><p>기본은 git 이름. '바꾸기'는 댓글 작성자 이름을 바꾸는 기존 창을 그대로 열고, 이 컴퓨터(브라우저)에만 저장한다. 켜져 있을 때 바꾸면 손님 화면의 이름도 바로 바뀐다. <span class="why">디자인 폴더에는 쓰지 않아 저장소에 들어가지 않는다.</span></p></li>
+</ol>
+</body>
+</html>

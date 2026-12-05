@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { api } from "./api";
 import { Icon, type IconName } from "./icons";
+import { LiveFace, LiveSection, useLiveState } from "./live";
 import { strings } from "./strings";
 import type { Page } from "./types";
 import { snapWidths, useToast } from "./ui";
@@ -31,8 +32,10 @@ export function cliLine(o: { dirFlag?: string; scope: Scope; page?: Page; pages:
   return parts.join(" ");
 }
 
-export function ShareButton({ pages, currentPage, selected }: { pages: Page[]; currentPage: string | null; selected: string[] }) {
+export function ShareButton({ pages, currentPage, selected, owner = "", onRename }: { pages: Page[]; currentPage: string | null; selected: string[]; owner?: string; onRename?: () => void }) {
   const toast = useToast();
+  const live = useLiveState();
+  const isLive = live.status === "on";
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState<Scope>("all");
   const [single, setSingle] = useState(false);
@@ -79,7 +82,7 @@ export function ShareButton({ pages, currentPage, selected }: { pages: Page[]; c
   // Focus moves into the popover; a press outside closes it
   useEffect(() => {
     if (!open) return;
-    popRef.current?.querySelector<HTMLElement>(".oc-seg [aria-checked='true']")?.focus();
+    popRef.current?.querySelector<HTMLElement>(".live-sec .btn, .oc-seg [aria-checked='true']")?.focus();
     const down = (e: PointerEvent) => {
       const t = e.target as Node;
       if (!popRef.current?.contains(t) && !btnRef.current?.contains(t)) close(false);
@@ -187,8 +190,22 @@ export function ShareButton({ pages, currentPage, selected }: { pages: Page[]; c
 
   return (
     <div className="share-wrap">
-      <button ref={btnRef} className={`share-btn ${open ? "on" : ""}`} aria-haspopup="dialog" aria-expanded={open} aria-label={strings.share.button} title={strings.share.buttonTitle} onClick={toggle}>
-        <Icon name="share" size={16} /> <span className="share-label">{strings.share.button}</span>
+      <button
+        ref={btnRef}
+        className={`share-btn ${open ? "on" : ""} ${isLive ? "is-live" : ""}`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={isLive ? `${strings.share.button}, ${live.reconnecting ? strings.live.ownerReconnecting : strings.live.on}${live.guests.length ? `, ${strings.live.presence(live.guests.map((g) => g.name).join(", "))}` : ""}` : strings.share.button}
+        title={isLive && live.reconnecting ? strings.live.ownerReconnectingHint : isLive && live.guests.length ? strings.live.presence(live.guests.map((g) => g.name).join(", ")) : strings.share.buttonTitle}
+        onClick={toggle}
+      >
+        {isLive ? (
+          <LiveFace live={live} />
+        ) : (
+          <>
+            <Icon name="share" size={16} /> <span className="share-label">{strings.share.button}</span>
+          </>
+        )}
       </button>
       {open && (
         <div
@@ -202,6 +219,7 @@ export function ShareButton({ pages, currentPage, selected }: { pages: Page[]; c
             e.stopPropagation();
           }}
         >
+          <LiveSection owner={owner} onRename={onRename} />
           <h4>{strings.share.title}</h4>
           <div className="oc-seg" role="radiogroup" aria-label={strings.share.scope}>
             <button role="radio" aria-checked={sc === "all"} className={sc === "all" ? "on" : ""} onClick={() => setScope("all")}>

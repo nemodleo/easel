@@ -1,0 +1,11 @@
+# Live-share board host (site/dist-room) as a static-assets Worker. NOT deployed by this repo; see docs/live-share-deploy.md.
+# Deploy from this folder after npm run build && npm run site: npx wrangler deploy -c room.wrangler.toml
+name = "easel-room"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+# A custom domain (not a zone route): Cloudflare creates the DNS record and a certificate for this second-level name
+routes = [{ pattern = "room.easel.d-t-it.com", custom_domain = true }]
+
+[assets]
+directory = "./dist-room"
