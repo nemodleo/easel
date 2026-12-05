@@ -18,6 +18,8 @@ import { contentHash, livePatch } from "./livePatch.mjs";
 import { readBody, safeJoin, sendJson } from "./index.mjs";
 import { requestRoutes, undoState } from "./requests.mjs";
 import { watchDesign } from "./watch.mjs";
+import { createLive, DEFAULT_RELAY } from "./live/live.mjs";
+import { liveRoutes } from "./live/routes.mjs";
 
 const OUTER_LIMIT = 4096;
 let selection = null;
@@ -38,7 +40,7 @@ async function readScreen(ctx, file) {
 }
 
 /* ---------- Comments (docs/design/comments.json) ---------- */
-async function readComments(ctx) {
+export async function readComments(ctx) {
   try {
     const d = JSON.parse(await fs.readFile(path.join(ctx.dir, "comments.json"), "utf8"));
     return Array.isArray(d.comments) ? d.comments : [];
@@ -46,7 +48,7 @@ async function readComments(ctx) {
     return [];
   }
 }
-async function writeComments(ctx, comments) {
+export async function writeComments(ctx, comments) {
   await writeAtomic(path.join(ctx.dir, "comments.json"), JSON.stringify({ comments }, null, 1) + "\n");
   ctx.broadcast({ type: "comments-changed" });
 }
@@ -234,6 +236,7 @@ export const extraRoutes = [
   ],
   ...snapshotRoutes(),
   ...exportRoutes(),
+  ...liveRoutes(),
   // Assets: list and upload docs/design/assets/ (images, fonts). Screens reference them as ../assets/<name>
   [
     "GET",
@@ -458,11 +461,21 @@ export const extraRoutes = [
 ];
 
 /** Things to attach after the server starts (file watching etc.) */
-export async function attach(app) {
+export async function attach(app, { relay } = {}) {
   app.ctx.busy = chat.busy; // the one-click update waits while an Easel AI run is going
+  // Live share: off until the owner turns it on. Every app event also goes to the connector, which
+  // passes only the guest-safe ones (dispatch.mjs guestEvent) to the room.
+  const live = createLive(app.ctx, { relay: relay || process.env.EASEL_RELAY || DEFAULT_RELAY });
+  app.ctx.live = live;
+  const broadcast = app.ctx.broadcast;
+  app.ctx.broadcast = (msg) => {
+    broadcast(msg);
+    live.forward(msg);
+  };
   const stop = watchDesign(app.ctx);
   const close = app.close;
   app.close = async () => {
+    live.close(); // closing Easel ends the room
     chat.close(); // open permission requests are denied, so a waiting agent does not hang
     await stop();
     await closeBrowser();

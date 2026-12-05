@@ -1,7 +1,7 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
 // Command-line args: [connect|export|up|status] [--dir <design folder>] [--port 4317] [--open] [--demo] [--init] [--help] [--version],
 // plus --agents a,b and --dry-run for connect, --json for up and status, --out, --page, --boards a,b, --single-file, --pdf, --png for export,
-// and --chat / --permission for easel-mcp (the server of an in-app chat run: canvas tools and its permission tool / that tool only).
+// --relay <wss url> for live share, and --chat / --permission for easel-mcp (the server of an in-app chat run: canvas tools and its permission tool / that tool only).
 // Default design folder: <repo>/docs/design when Easel lives in <repo>/tools/<name> (submodule); otherwise
 // ./docs/design or the current folder if it has screens/ (npx).
 import { existsSync } from "node:fs";
@@ -25,7 +25,7 @@ export const DEFAULT_DIR = defaultDir();
 const expand = (p) => path.resolve(p.replace(/^~(?=\/)/, process.env.HOME ?? "~"));
 
 export function parseArgs(argv = process.argv.slice(2)) {
-  const out = { command: null, dir: null, port: DEFAULT_PORT, portGiven: false, dirGiven: false, agents: null, dryRun: false, json: false, out: null, page: null, boards: null, singleFile: false, pdf: false, png: false, permission: false, chat: false, open: false, noOpen: false, demo: false, init: false, help: false, version: false, prod: false };
+  const out = { command: null, dir: null, port: DEFAULT_PORT, portGiven: false, dirGiven: false, agents: null, dryRun: false, json: false, out: null, page: null, boards: null, singleFile: false, pdf: false, png: false, permission: false, chat: false, open: false, noOpen: false, demo: false, init: false, help: false, version: false, prod: false, relay: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => argv[++i];
@@ -33,6 +33,8 @@ export function parseArgs(argv = process.argv.slice(2)) {
     else if (a.startsWith("--dir=")) out.dir = expand(a.slice(6));
     else if (a === "--port") out.port = Number(next());
     else if (a.startsWith("--port=")) out.port = Number(a.slice(7));
+    else if (a === "--relay") out.relay = next() ?? null;
+    else if (a.startsWith("--relay=")) out.relay = a.slice(8);
     else if (a === "--agents") out.agents = next();
     else if (a.startsWith("--agents=")) out.agents = a.slice(9);
     else if (a === "--dry-run") out.dryRun = true;
