@@ -59,12 +59,21 @@ export async function readBody(req, limit = 4 * 1024 * 1024) {
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\]|[a-z0-9.-]+\.localhost)(:\d+)?$/i;
 
 /**
+ * Every request and the WebSocket: the Host must be a loopback name (localhost, 127.0.0.1, [::1], *.localhost). A page on another
+ * name that resolves to 127.0.0.1 (DNS rebinding) is its own origin, so the browser would let it read our answers; refusing its Host
+ * stops that for reads as well as writes. The port is not compared: a port forward (ssh -L) keeps the name but changes the port.
+ */
+export function hostAllowed(headers) {
+  return LOCAL_HOST.test(String(headers.host ?? ""));
+}
+
+/**
  * State-changing requests and the WebSocket: refused when they come from another web page in the user's browser.
  * No Origin header (CLI, MCP server, curl) or the page's own origin is allowed; the Host must be a local name.
  */
 export function originAllowed(headers) {
   const host = String(headers.host ?? "");
-  if (!LOCAL_HOST.test(host)) return false;
+  if (!hostAllowed(headers)) return false;
   const o = headers.origin;
   if (o == null) return true;
   try {
@@ -323,6 +332,11 @@ export async function createServer({ dir, port, dev = true, extraRoutes = [], au
   ];
 
   const server = http.createServer(async (req, res) => {
+    // Reads too (board files, thumbnails, GET /api/*): a foreign Host name is a rebinding page, refused before anything is read
+    if (!hostAllowed(req.headers)) {
+      res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+      return res.end("Easel answers on localhost only");
+    }
     const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
     try {
       // Design folder: static files like /screens/*, /assets/* (same origin, so iframes can access contentDocument)
