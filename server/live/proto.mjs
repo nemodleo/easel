@@ -23,6 +23,8 @@ export const MAX_FRAME = 1 << 20;
 export const CHUNK = 256 * 1024;
 /** How long a room waits for an owner whose connection dropped without BYE */
 export const GRACE_MS = 30000;
+/** How long the relay remembers that a room was ended (its id and when, nothing else), so a guest who was away at the time gets ENDED */
+export const ENDED_MS = 24 * 60 * 60 * 1000;
 export const MAX_GUESTS = 20;
 /** Room ids: 12 random bytes, base64url (16 characters) */
 export const ROOM_RE = /^[A-Za-z0-9_-]{16}$/;

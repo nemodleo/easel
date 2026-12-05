@@ -2,10 +2,11 @@
 // Live-share relay on Cloudflare: a Worker routes /live/ws/<room> to one Durable Object per room, which uses the WebSocket
 // Hibernation API (no duration billed while nobody sends). Same protocol and decisions as relay/node.mjs (both use relay/core.mjs).
 // Not deployed by this repo: see docs/live-share-deploy.md. Sockets carry their role in tags and attachments, so a woken object
-// rebuilds everything from ctx.getWebSockets(); the owner token's hash and the next guest number are kept in storage.
+// rebuilds everything from ctx.getWebSockets(); the owner token's hash and the next guest number are kept in storage. After Stop,
+// storage holds only { endedAt } for ENDED_MS, so a guest who was away then is told it ended; an alarm clears it.
 import { DurableObject } from "cloudflare:workers";
 
-import { CLOSE, GRACE_MS, MAX_GUESTS } from "../server/live/proto.mjs";
+import { CLOSE, ENDED_MS, GRACE_MS, MAX_GUESTS } from "../server/live/proto.mjs";
 import { away, back, fromGuest, fromOwner, hashToken, join, leave, parseConnect, welcome } from "./core.mjs";
 
 export default {
@@ -53,6 +54,11 @@ export class Room extends DurableObject {
     if (!c) {
       this.ctx.acceptWebSocket(server, ["refused"]);
       server.close(CLOSE.NO_ROOM, "bad address");
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    if (await this.ctx.storage.get("endedAt")) {
+      this.ctx.acceptWebSocket(server, ["refused"]);
+      server.close(CLOSE.ENDED, "room ended");
       return new Response(null, { status: 101, webSocket: client });
     }
     if (c.as === "owner") {
@@ -105,7 +111,7 @@ export class Room extends DurableObject {
     if (a?.as === "owner") {
       const act = fromOwner(data);
       if (!act) return;
-      if (act.bye) return this.end(CLOSE.ENDED, "owner ended");
+      if (act.bye) return this.end(CLOSE.ENDED, "owner ended", true);
       const g = this.guest(act.send ?? act.kick);
       if (!g) return;
       if (act.kick) g.close(CLOSE.LINK, "link changed");
@@ -124,7 +130,7 @@ export class Room extends DurableObject {
     if (a?.as === "guest") {
       const o = this.owner();
       if (o) this.send(o, leave(a.conn));
-    } else if (a?.as === "owner" && !this.owner()) {
+    } else if (a?.as === "owner" && !this.owner() && !(await this.ctx.storage.get("endedAt"))) {
       for (const g of this.guests()) this.send(g, away());
       await this.ctx.storage.setAlarm(Date.now() + GRACE_MS);
     }
@@ -134,12 +140,19 @@ export class Room extends DurableObject {
     await this.webSocketClose(ws);
   }
 
-  /** The owner did not come back in time */
+  /** The owner did not come back in time, or an ended room's memory ran out */
   async alarm() {
+    const endedAt = await this.ctx.storage.get("endedAt");
+    if (endedAt) {
+      if (Date.now() >= endedAt + ENDED_MS) await this.ctx.storage.deleteAll();
+      else await this.ctx.storage.setAlarm(endedAt + ENDED_MS);
+      return;
+    }
     if (!this.owner()) await this.end(CLOSE.GONE, "owner gone");
   }
 
-  async end(code, reason) {
+  /** remember: the owner ended it (Stop), so late guests get ENDED instead of "no such room" */
+  async end(code, reason, remember = false) {
     for (const ws of this.ctx.getWebSockets()) {
       try {
         ws.close(code, reason);
@@ -148,5 +161,10 @@ export class Room extends DurableObject {
       }
     }
     await this.ctx.storage.deleteAll();
+    if (remember) {
+      const endedAt = Date.now();
+      await this.ctx.storage.put("endedAt", endedAt);
+      await this.ctx.storage.setAlarm(endedAt + ENDED_MS);
+    }
   }
 }

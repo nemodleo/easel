@@ -13,15 +13,23 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { WebSocketServer } from "ws";
 
-import { CLOSE, GRACE_MS, MAX_GUESTS } from "../server/live/proto.mjs";
+import { CLOSE, ENDED_MS, GRACE_MS, MAX_GUESTS } from "../server/live/proto.mjs";
 import { MAX_FRAME, SLOW_BYTES, away, back, fromGuest, fromOwner, hashToken, join, leave, parseConnect, welcome } from "./core.mjs";
 
 /**
  * Starts a relay on host:port. guestUrl: what owners are told guests open (the shell page). Returns { port, close, stats }.
- * graceMs: how long a room waits for an owner that dropped without BYE.
+ * graceMs: how long a room waits for an owner that dropped without BYE. endedMs: how long an ended room's id is remembered.
  */
-export async function startRelay({ port = 4480, host = "127.0.0.1", guestUrl = "", graceMs = GRACE_MS, server: given, delay = 0, rate = 0 } = {}) {
+export async function startRelay({ port = 4480, host = "127.0.0.1", guestUrl = "", graceMs = GRACE_MS, endedMs = ENDED_MS, server: given, delay = 0, rate = 0 } = {}) {
   const rooms = new Map(); // id → { owner, tokenHash, guests: Map<conn, ws>, next, timer }
+  // Rooms the owner ended (Stop): id → when. A guest who was away then (laptop asleep, train) is told it ended when it comes back,
+  // instead of retrying a room that is not coming back. Only the id and the time; dropped after endedMs.
+  const ended = new Map();
+  const wasEnded = (id) => {
+    const now = Date.now();
+    for (const [k, at] of ended) if (now - at > endedMs) ended.delete(k);
+    return ended.has(id);
+  };
   const stats = { rooms: 0, framesIn: 0, bytesIn: 0, framesOut: 0, bytesOut: 0, toGuests: 0, toOwners: 0, framesToGuests: 0 };
   // Test shaping (--delay, --rate): every frame waits `delay` ms and each socket's frames leave at most `rate` bytes a second, one
   // after another, so a local run behaves a little like a real connection
@@ -61,6 +69,7 @@ export async function startRelay({ port = 4480, host = "127.0.0.1", guestUrl = "
       stats.framesIn++;
       stats.bytesIn += data.length;
     };
+    if (wasEnded(c.room)) return ws.close(CLOSE.ENDED, "room ended");
     if (c.as === "owner") {
       const h = await hashToken(c.token);
       let room = rooms.get(c.room);
@@ -83,7 +92,7 @@ export async function startRelay({ port = 4480, host = "127.0.0.1", guestUrl = "
         count(data);
         const a = fromOwner(new Uint8Array(data));
         if (!a) return;
-        if (a.bye) return end(c.room, CLOSE.ENDED, "owner ended");
+        if (a.bye) return ended.set(c.room, Date.now()), end(c.room, CLOSE.ENDED, "owner ended");
         const g = room.guests.get(a.send ?? a.kick);
         if (!g) return;
         if (a.kick) g.close(CLOSE.LINK, "link changed");
@@ -120,6 +129,7 @@ export async function startRelay({ port = 4480, host = "127.0.0.1", guestUrl = "
     port: given ? null : server.address().port,
     stats,
     rooms,
+    ended,
     async close() {
       for (const id of [...rooms.keys()]) end(id, 1001, "relay closing");
       for (const c of wss.clients) c.terminate();
@@ -183,13 +193,13 @@ export async function serveStatic({ dir, port, host = "127.0.0.1", base = "/", c
 }
 
 /** The relay plus both guest hosts on loopback ports, as the README's local try-out runs them */
-export async function startLocal({ port = 4480, shellPort = 4481, roomPort = 4482, dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist/live"), delay = 0, rate = 0 } = {}) {
+export async function startLocal({ port = 4480, shellPort = 4481, roomPort = 4482, dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist/live"), delay = 0, rate = 0, staleMs, endedMs, graceMs } = {}) {
   if (!fs.existsSync(path.join(dist, "shell", "index.html"))) throw new Error(`No guest build in ${dist} (run npm run build first)`);
   const shellOrigin = `http://localhost:${shellPort}`;
   const roomOrigin = `http://127.0.0.1:${roomPort}`;
-  const relay = await startRelay({ port, guestUrl: `${shellOrigin}/live/`, delay, rate });
+  const relay = await startRelay({ port, guestUrl: `${shellOrigin}/live/`, delay, rate, ...(endedMs ? { endedMs } : {}), ...(graceMs ? { graceMs } : {}) });
   const relayUrl = `ws://127.0.0.1:${relay.port}/live/ws`;
-  const shell = await serveStatic({ dir: path.join(dist, "shell"), port: shellPort, base: "/live/", config: { relay: relayUrl, room: roomOrigin }, delay, rate });
+  const shell = await serveStatic({ dir: path.join(dist, "shell"), port: shellPort, base: "/live/", config: { relay: relayUrl, room: roomOrigin, ...(staleMs ? { staleMs } : {}) }, delay, rate });
   const room = await serveStatic({
     dir: path.join(dist, "room"),
     port: roomPort,
