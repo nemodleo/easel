@@ -48,7 +48,7 @@ For a public server:
 - Put it behind a TLS proxy (Caddy, nginx) that forwards `/live/ws/*` with WebSocket upgrade.
 - Use `startRelay({ port, guestUrl })` from `relay/node.mjs` in a few lines of your own if you want only the relay.
 
-Rooms live in memory, so a restart ends every room. Guests see that as "ended", and owners start again.
+Rooms live in memory. A restart drops them: guests keep their last view as *Disconnected* (cleared after 10 minutes), and owners reconnect by themselves into a fresh room. Ended rooms are remembered (id and time only) for 24 hours so late guests see "ended"; a restart forgets that list too, so such a guest sees *Disconnected* instead.
 
 ## 4. Link page (on the existing site)
 
@@ -83,8 +83,8 @@ Check:
 2. Open the comment link in a private window, give a name, and check that the boards show.
 3. Edit a board file and check that the change appears in the guest window.
 4. Leave a comment from the guest window and check that it appears with the *Guest* badge.
-5. **New link**: the guest window shows "This link can't be opened".
-6. Start again, open a link, then **Stop**: the guest sees "ended".
+5. **New link**: the guest window shows "This link was changed".
+6. Start again, open a link, then **Stop**: the guest sees "The share has ended". Open the same link again: it still says "ended" (the relay remembers ended rooms for 24 hours).
 
 ## Turning it off
 
