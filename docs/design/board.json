@@ -22,6 +22,28 @@
 
     "board-print-korean.html": {"x":20935,"y":0,"w":1440,"h":900,"title":"Board print and background · Korean"},
 
+    "brand-01-cover.html": {"x":0,"y":35970,"w":1920,"h":1080,"title":"Brand · 1 Cover","autoPlaced":true},
+
+    "brand-02-idea.html": {"x":2000,"y":35970,"w":1920,"h":1080,"title":"Brand · 2 The idea","autoPlaced":true},
+
+    "brand-03-construction.html": {"x":4000,"y":35970,"w":1920,"h":1080,"title":"Brand · 3 Construction","autoPlaced":true},
+
+    "brand-04-sizes.html": {"x":6000,"y":35970,"w":1920,"h":1080,"title":"Brand · 4 Sizes","autoPlaced":true},
+
+    "brand-05-tile.html": {"x":8000,"y":35970,"w":1920,"h":1080,"title":"Brand · 5 Tile and icons","autoPlaced":true},
+
+    "brand-06-wordmark.html": {"x":10000,"y":35970,"w":1920,"h":1080,"title":"Brand · 6 Wordmark and lockups","autoPlaced":true},
+
+    "brand-07-clearspace.html": {"x":12000,"y":35970,"w":1920,"h":1080,"title":"Brand · 7 Clear space and minimum sizes","autoPlaced":true},
+
+    "brand-08-colour.html": {"x":14000,"y":35970,"w":1920,"h":1080,"title":"Brand · 8 Colour","autoPlaced":true},
+
+    "brand-09-in-use.html": {"x":16000,"y":35970,"w":1920,"h":1080,"title":"Brand · 9 In use","autoPlaced":true},
+
+    "brand-10-donts.html": {"x":18000,"y":35970,"w":1920,"h":1080,"title":"Brand · 10 Don'ts","autoPlaced":true},
+
+    "brand-11-assets.html": {"x":20000,"y":35970,"w":1920,"h":1080,"title":"Brand · 11 Asset index","autoPlaced":true},
+
     "canvas-dark.html": {"x":1520,"y":0,"w":1440,"h":900,"title":"Canvas · dark"},
 
     "canvas-light.html": {"x":0,"y":0,"w":1440,"h":900,"title":"Canvas · light"},
@@ -66,15 +88,33 @@
 
     "inline-ask-korean.html": {"x":23975,"y":0,"w":1440,"h":900,"title":"AI at the element · Korean"},
 
-    "logo-c-refine-dark.html": {"x":0,"y":31465,"w":390,"h":844,"title":"Logo · C refine · dark","autoPlaced":true},
+    "logo-c-refine-dark.html": {"x":2888,"y":31800,"w":2808,"h":4050,"title":"Logo · C refine · dark (proposal)"},
 
-    "logo-c-refine.html": {"x":470,"y":31465,"w":390,"h":844,"title":"Logo · C refine","autoPlaced":true},
+    "brand-01-cover.html": {"x":0,"y":36300,"w":1920,"h":1080,"title":"Brand · 1 Cover"},
 
-    "logo-three-strokes-dark.html": {"x":3568,"y":28400,"w":3488,"h":2945,"title":"Logo · three strokes · dark (proposal)"},
+    "brand-02-idea.html": {"x":2000,"y":36300,"w":1920,"h":1080,"title":"Brand · 2 The idea"},
+
+    "brand-03-construction.html": {"x":4000,"y":36300,"w":1920,"h":1080,"title":"Brand · 3 Construction"},
+
+    "brand-04-sizes.html": {"x":6000,"y":36300,"w":1920,"h":1080,"title":"Brand · 4 Sizes"},
+
+    "brand-05-tile.html": {"x":8000,"y":36300,"w":1920,"h":1080,"title":"Brand · 5 Tile and icons"},
+
+    "brand-06-wordmark.html": {"x":10000,"y":36300,"w":1920,"h":1080,"title":"Brand · 6 Wordmark and lockups"},
+
+    "brand-07-clearspace.html": {"x":12000,"y":36300,"w":1920,"h":1080,"title":"Brand · 7 Clear space and minimum sizes"},
+
+    "brand-08-colour.html": {"x":14000,"y":36300,"w":1920,"h":1080,"title":"Brand · 8 Colour"},
+
+    "brand-09-in-use.html": {"x":16000,"y":36300,"w":1920,"h":1080,"title":"Brand · 9 In use"},
+
+    "brand-10-donts.html": {"x":18000,"y":36300,"w":1920,"h":1080,"title":"Brand · 10 Don’ts"},
+
+    "brand-11-assets.html": {"x":20000,"y":36300,"w":1920,"h":1080,"title":"Brand · 11 Asset index"},
 
     "logo-c-refine.html": {"x":0,"y":31800,"w":2808,"h":4050,"title":"Logo · C refine (proposal)"},
 
-    "logo-c-refine-dark.html": {"x":2888,"y":31800,"w":2808,"h":4050,"title":"Logo · C refine · dark (proposal)"},
+    "logo-three-strokes-dark.html": {"x":3568,"y":28400,"w":3488,"h":2945,"title":"Logo · three strokes · dark (proposal)"},
 
     "logo-three-strokes.html": {"x":0,"y":28400,"w":3488,"h":2945,"title":"Logo · three strokes (proposal)"},
 
@@ -170,7 +210,18 @@
     "logo-three-strokes.html",
     "logo-three-strokes-dark.html",
     "logo-c-refine-dark.html",
-    "logo-c-refine.html"
+    "logo-c-refine.html",
+    "brand-01-cover.html",
+    "brand-02-idea.html",
+    "brand-03-construction.html",
+    "brand-04-sizes.html",
+    "brand-05-tile.html",
+    "brand-06-wordmark.html",
+    "brand-07-clearspace.html",
+    "brand-08-colour.html",
+    "brand-09-in-use.html",
+    "brand-10-donts.html",
+    "brand-11-assets.html"
   ],
   "notes": {
     "a0": {"kind":"sticky","x":4240,"y":0,"w":760,"text":"Built 2026-11-15 · direction A, Open canvas\nRule: the work reaches all four edges of the window. Tools sit on top of it: two cards, one dock.\nThree decisions came with it:\na. The context line. One slot 8px above the dock holds the hint or the element toolbar, never both; nothing floats next to a selection.\nb. A card is as tall as what it has to say. At rest the inspector is its 48px header; a card grows in height only and the boards never move.\nc. Boards run under the cards. Fit all and zoom to selection keep to the clear area between them.\nEvery board on this canvas except the live link proposal is drawn from the running app.","color":"blue"},
@@ -194,6 +245,8 @@
     "lg0": {"kind":"title","x":0,"y":28000,"maxW":6000,"text":"Proposal 2026-12-05 · Logo: three strokes (三) — not built"},
 
     "lg1": {"kind":"title","x":0,"y":31400,"maxW":6000,"text":"Proposal 2026-12-05 · Logo: refining C — three strokes first, E second (not built)"},
+
+    "lg2": {"kind":"title","x":0,"y":35900,"maxW":8000,"text":"Brand guidelines 2026-12-05 · the mark is C3 (heels on the top and bottom strokes); small places use the tile"},
 
     "n1": {"kind":"title","x":0,"y":-200,"maxW":1400,"text":"Easel UI"},
 
