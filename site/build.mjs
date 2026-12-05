@@ -184,6 +184,25 @@ await fs.cp(path.join(RUN, "assets"), path.join(DIST, "run", "assets"), { recurs
 await fs.cp(path.join(RUN, "stills"), path.join(DIST, "run", "stills"), { recursive: true });
 await fs.cp(path.join(SITE, "media"), path.join(DIST, "media"), { recursive: true });
 for (const f of ["style.css", "main.js", "favicon.svg", "robots.txt"]) await fs.copyFile(path.join(SITE, f), path.join(DIST, f));
+// Icons from brand/png (made by node brand/build.mjs), and a manifest for home-screen icons only (no service worker, not an installable app)
+const ICONS = ["favicon-32.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
+for (const f of ICONS) {
+  if (!existsSync(path.join(ROOT, "brand", "png", f))) fail(`brand/png/${f} is missing: run node brand/build.mjs`);
+  await fs.copyFile(path.join(ROOT, "brand", "png", f), path.join(DIST, f));
+}
+const MANIFEST = {
+  name: "Easel",
+  short_name: "Easel",
+  icons: [
+    { src: "icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+  ],
+  theme_color: "#ebeae6",
+  background_color: "#ebeae6",
+  display: "browser",
+};
+await fs.writeFile(path.join(DIST, "site.webmanifest"), JSON.stringify(MANIFEST, null, 2) + "\n");
 
 /* ---------- Stills with JS off: the hero (made by site/stills.mjs) and the run's three results ---------- */
 
@@ -262,6 +281,8 @@ const js = await read(path.join(SITE, "main.js"));
 for (const [, ref] of js.matchAll(/["`]((?:demo|run|media)\/[a-z0-9./_-]+\.(?:html|webp|png))["`]/g)) local.add(ref);
 for (const ref of RUN2_FILES) local.add(ref);
 for (const ref of local) if (!existsSync(path.join(DIST, ref))) problems.push(`${ref} is named but not in dist`);
+for (const icon of MANIFEST.icons) if (!existsSync(path.join(DIST, icon.src))) problems.push(`site.webmanifest names ${icon.src}, not in dist`);
+for (const f of ICONS) if (!html.includes(`"${f}"`) && !MANIFEST.icons.some((i) => i.src === f)) problems.push(`${f} is copied but never used`);
 for (const [, url] of html.matchAll(/\shref="(https?:[^"]+)"/g)) if (!url.startsWith(GH) && !url.startsWith(NPM) && !url.startsWith(ORIGIN)) problems.push(`external link outside the project: ${url}`);
 if (!/rel="canonical" href="https:\/\/easel\.d-t-it\.com\/"/.test(html)) problems.push("canonical link missing");
 for (const f of await fs.readdir(path.join(DIST, "media"))) if (!html.includes(`media/${f}`) && !js.includes(`media/${f}`)) problems.push(`media/${f} is copied but never used`);
