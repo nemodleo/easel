@@ -6,9 +6,9 @@ Live share needs three public pieces. Nothing in this repo deploys them; these a
 | --- | --- | --- | --- |
 | Relay | Passes encrypted frames between an owner's Easel and its guests | `relay/worker.mjs` (Cloudflare) or `relay/node.mjs` (any Node host) | `wss://easel.d-t-it.com/live/ws` |
 | Link page (shell) | Holds the key from the link's `#`, talks to the relay | `dist/live/shell/` | `https://easel.d-t-it.com/live/` |
-| Board host | Runs the guest canvas and the boards, framed by the link page | `dist/live/room/` | `https://easel-room.d-t-it.com/` |
+| Board host | Runs the guest canvas and the boards, framed by the link page | `dist/live/room/` | `https://room.easel.d-t-it.com/` |
 
-The board host must be a different origin from the link page (that is what keeps a board's scripts away from the key). It must be its own host name, not a path. Use a first-level subdomain (`easel-room.d-t-it.com`, not `room.easel.d-t-it.com`): Cloudflare's free Universal SSL covers one level only.
+The board host must be a different origin from the link page (that is what keeps a board's scripts away from the key). It must be its own host name, not a path. A second-level name (`room.easel.d-t-it.com`) is outside Cloudflare's free Universal SSL, which covers one level only, so it is served as a Worker custom domain: that issues its own certificate for the name at no cost.
 
 ## 1. Build
 
@@ -57,7 +57,7 @@ Rooms live in memory. A restart drops them: guests keep their last view as *Disc
 On another static host, serve `/live/*` with these headers:
 
 ```
-Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src wss://easel.d-t-it.com; frame-src https://easel-room.d-t-it.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src wss://easel.d-t-it.com; frame-src https://room.easel.d-t-it.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 Referrer-Policy: no-referrer
 X-Content-Type-Options: nosniff
 ```
@@ -68,14 +68,14 @@ Check:
 
 ## 5. Board host (new site)
 
-1. Create a second static site (for example a Cloudflare Pages project) from `site/dist-room/` (or `dist/live/room/`). Its `_headers` file sets:
+1. Deploy `site/dist-room/` as a static-assets Worker: `cd site && npx wrangler deploy -c room.wrangler.toml` (after `npm run build && npm run site`). Its `_headers` file sets:
    - `Content-Security-Policy: frame-ancestors https://easel.d-t-it.com 'self'`, so only the link page can frame it.
    - `no-referrer` and `nosniff`.
-2. Add the custom domain `easel-room.d-t-it.com` to that site. With Pages on the same Cloudflare account this creates the proxied CNAME. Elsewhere, add `CNAME easel-room → <the host's target>` in the `d-t-it.com` zone.
+2. `room.wrangler.toml` names the custom domain `room.easel.d-t-it.com`; the deploy creates the DNS record and the certificate (the first request can fail for a minute or two while it is issued). On another host, serve the folder at its own host name with a certificate for it, and build with `EASEL_LIVE_ROOM`.
 3. No rewrites are needed:
    - The page is `/?room=…`.
    - Board files under `/b/<room>/…` never reach the host; the service worker (registered for `/b/` only) answers them.
-4. Check that `https://easel-room.d-t-it.com/` opened directly says to open a live-share link instead.
+4. Check that `https://room.easel.d-t-it.com/` opened directly says to open a live-share link instead.
 
 ## 6. End-to-end check
 

@@ -183,7 +183,7 @@ for (const f of SHOWN) await fs.copyFile(path.join(RUN, "screens", f), path.join
 await fs.cp(path.join(RUN, "assets"), path.join(DIST, "run", "assets"), { recursive: true });
 await fs.cp(path.join(RUN, "stills"), path.join(DIST, "run", "stills"), { recursive: true });
 await fs.cp(path.join(SITE, "media"), path.join(DIST, "media"), { recursive: true });
-// Live share: the link page goes under /live/ here; the board host is a second site (site/dist-room → easel-room.d-t-it.com).
+// Live share: the link page goes under /live/ here; the board host is a second site (site/dist-room → room.easel.d-t-it.com, deployed with site/room.wrangler.toml).
 // Both come from npm run build (tools/live-build.mjs); docs/live-share-deploy.md says where each goes
 const LIVE = path.join(ROOT, "dist", "live");
 const ROOM_DIST = path.join(SITE, "dist-room");

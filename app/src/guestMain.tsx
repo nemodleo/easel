@@ -1,5 +1,5 @@
 // AI-generated with Claude Code, 2026-12-05, reviewed by Hyun Park
-// The live-share guest page (vite --mode guest), on the board host (easel-room…), inside the shell page that holds the key
+// The live-share guest page (vite --mode guest), on the board host (room.easel…), inside the shell page that holds the key
 // (app/live/shell). It never talks to the network: every request goes up to the shell by postMessage, and the shell seals it to the
 // owner. Boards are frames under /b/<room>/…, which the service worker (app/live/room/sw.js) answers through this page.
 // window.EASEL_LIVE = { shell: "<shell origin>" } comes from config.js next to it.

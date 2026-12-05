@@ -10,7 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "dist", "live");
 /** Production hosts; override with EASEL_LIVE_SHELL / EASEL_LIVE_ROOM / EASEL_LIVE_RELAY when building for your own */
 const SHELL = process.env.EASEL_LIVE_SHELL ?? "https://easel.d-t-it.com";
-const ROOM = process.env.EASEL_LIVE_ROOM ?? "https://easel-room.d-t-it.com";
+const ROOM = process.env.EASEL_LIVE_ROOM ?? "https://room.easel.d-t-it.com";
 const RELAY = process.env.EASEL_LIVE_RELAY ?? "wss://easel.d-t-it.com/live/ws";
 
 const room = path.join(OUT, "room");
