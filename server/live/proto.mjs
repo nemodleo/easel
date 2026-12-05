@@ -7,7 +7,8 @@
 //   JOIN     2  relay→owner: a guest connected (no payload)
 //   LEAVE    3  relay→owner: a guest left
 //   HELLO    4  guest→relay→owner: payload = link id (ascii, clear): which link key opens this guest's frames
-//   BYE      5  owner→relay: the owner ended the room; every guest is closed with CLOSE.ENDED
+//   BYE      5  owner→relay: the owner ended the room; every guest is closed with CLOSE.ENDED (and drops what it saw)
+//   (an owner that stays away past the grace period closes guests with CLOSE.GONE instead: they keep the last view and retry)
 //   KICK     6  owner→relay: close guest `conn` with CLOSE.LINK (unknown or rotated link)
 //   WELCOME  7  relay→owner: payload = JSON {guestUrl}: where guests open links on this relay
 //   AWAY     8  relay→guest: the owner's connection dropped; the room waits GRACE_MS for it
@@ -15,7 +16,7 @@
 // Plaintext inside DATA: [header length u32][header JSON][body bytes]
 export const KIND = { DATA: 1, JOIN: 2, LEAVE: 3, HELLO: 4, BYE: 5, KICK: 6, WELCOME: 7, AWAY: 8, BACK: 9 };
 /** WebSocket close codes the guest page tells apart */
-export const CLOSE = { ENDED: 4001, LINK: 4003, NO_ROOM: 4004, FULL: 4005, SLOW: 4008 };
+export const CLOSE = { ENDED: 4001, GONE: 4002, LINK: 4003, NO_ROOM: 4004, FULL: 4005, SLOW: 4008 };
 /** Largest wire frame either side accepts (Cloudflare takes up to 32 MiB; we stay far below) */
 export const MAX_FRAME = 1 << 20;
 /** Body bytes per DATA frame */

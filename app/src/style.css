@@ -1644,8 +1644,17 @@ button.danger { color: var(--warn); }
 .live-form .live-send { align-self: flex-end; height: 28px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--text); color: var(--panel); font-size: 13px; font-weight: 600; }
 .live-form .live-send:disabled { opacity: 0.4; }
 .live-err { font-size: 13px; color: var(--warn); }
+/* Disconnected: the last state stays; a hollow grey dot and a quiet line instead of "Live" */
+/* Owner: the relay connection dropped and is being retried */
+.live-dot.wait { background: var(--muted); box-shadow: 0 0 0 3px color-mix(in srgb, var(--muted) 22%, transparent); animation: live-wait 1.2s ease-in-out infinite alternate; }
+@keyframes live-wait { to { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .live-dot.wait { animation: none; } }
+.live-dot.off { background: transparent; box-shadow: inset 0 0 0 2px var(--muted); }
+.oc-vdock .live-stamp.live-off { color: var(--muted); font-weight: 500; }
+.live-off .live-off-at { font-variant-numeric: tabular-nums; }
+.live-form textarea:disabled { opacity: 0.6; cursor: not-allowed; }
+.live-off-why { font-size: 13px; line-height: 18px; color: var(--muted); }
 .thread .live-form { margin-top: 8px; }
-.live-banner { position: fixed; z-index: 400; top: 12px; left: 50%; transform: translateX(-50%); height: 32px; display: flex; align-items: center; padding: 0 14px; border-radius: 16px; background: var(--panel); box-shadow: var(--float); font-size: 13px; font-weight: 600; }
 .live-modal-back { position: fixed; z-index: 500; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(17, 17, 17, 0.32); }
 .live-modal { width: min(420px, 100%); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 28px; border-radius: 16px; background: var(--panel); box-shadow: var(--shadow-2); color: var(--text); }
 .live-modal h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; word-break: keep-all; }

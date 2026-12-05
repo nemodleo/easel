@@ -195,8 +195,8 @@ export function ShareButton({ pages, currentPage, selected, owner = "" }: { page
         className={`share-btn ${open ? "on" : ""} ${isLive ? "is-live" : ""}`}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={isLive ? `${strings.share.button}, ${strings.live.on}${live.guests.length ? `, ${strings.live.presence(live.guests.map((g) => g.name).join(", "))}` : ""}` : strings.share.button}
-        title={isLive && live.guests.length ? strings.live.presence(live.guests.map((g) => g.name).join(", ")) : strings.share.buttonTitle}
+        aria-label={isLive ? `${strings.share.button}, ${live.reconnecting ? strings.live.ownerReconnecting : strings.live.on}${live.guests.length ? `, ${strings.live.presence(live.guests.map((g) => g.name).join(", "))}` : ""}` : strings.share.button}
+        title={isLive && live.reconnecting ? strings.live.ownerReconnectingHint : isLive && live.guests.length ? strings.live.presence(live.guests.map((g) => g.name).join(", ")) : strings.share.buttonTitle}
         onClick={toggle}
       >
         {isLive ? (

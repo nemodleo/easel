@@ -64,12 +64,13 @@ export class Room extends DurableObject {
         return new Response(null, { status: 101, webSocket: client });
       }
       if (!known) await this.ctx.storage.put({ tokenHash: h, next: 1 });
+      const fresh = !known;
       const returning = !!(await this.ctx.storage.getAlarm());
       await this.ctx.storage.deleteAlarm();
       this.owner()?.close(1000, "replaced");
       this.ctx.acceptWebSocket(server, ["owner"]);
       server.serializeAttachment({ as: "owner" });
-      this.send(server, welcome(this.env.GUEST_URL ?? ""));
+      this.send(server, welcome(this.env.GUEST_URL ?? "", fresh));
       for (const g of this.guests()) {
         this.send(server, join(g.deserializeAttachment().conn));
         if (returning) this.send(g, back());
@@ -135,7 +136,7 @@ export class Room extends DurableObject {
 
   /** The owner did not come back in time */
   async alarm() {
-    if (!this.owner()) await this.end(CLOSE.ENDED, "owner gone");
+    if (!this.owner()) await this.end(CLOSE.GONE, "owner gone");
   }
 
   async end(code, reason) {

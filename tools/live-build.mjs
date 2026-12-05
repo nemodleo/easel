@@ -30,9 +30,9 @@ await fs.writeFile(
   path.join(shell, "_headers"),
   `/live/*\n  Content-Security-Policy: ${shellCsp}\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  Cache-Control: no-cache\n`,
 );
-// The board host runs the owner's boards: only the shell may frame its page; the service worker may control the whole host
+// The board host runs the owner's boards: only the shell may frame its page (the service worker controls /b/ only, no header needed)
 await fs.writeFile(
   path.join(room, "_headers"),
-  `/*\n  Content-Security-Policy: frame-ancestors ${SHELL} 'self'\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  Cache-Control: no-cache\n/sw.js\n  Service-Worker-Allowed: /\n`,
+  `/*\n  Content-Security-Policy: frame-ancestors ${SHELL} 'self'\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  Cache-Control: no-cache\n`,
 );
 console.log(`live share: ${path.relative(ROOT, shell)} (link page, ${SHELL}/live/) and ${path.relative(ROOT, room)} (board host, ${ROOM})`);

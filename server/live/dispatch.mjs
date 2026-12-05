@@ -158,8 +158,9 @@ export async function dispatch(ctx, guest, req) {
 export function guestEvent(msg) {
   if (!msg || typeof msg !== "object") return null;
   if (msg.type === "file-changed") {
-    const { type, file, kind, hash, stamp } = msg;
-    return { type, file, kind, ...(hash ? { hash } : {}), ...(stamp ? { stamp } : {}) };
+    const { type, file, kind, hash, stamp, via } = msg;
+    // via: the stylesheet, image or page that changed under this board, so the guest drops just that one from its cache
+    return { type, file, kind, ...(hash ? { hash } : {}), ...(stamp ? { stamp } : {}), ...(typeof via === "string" ? { via } : {}) };
   }
   if (msg.type === "board-changed") return { type: "board-changed", source: null };
   if (msg.type === "comments-changed") return { type: "comments-changed" };

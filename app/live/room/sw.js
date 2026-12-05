@@ -1,7 +1,9 @@
 // AI-generated with Claude Code, 2026-12-05, reviewed by Hyun Park
 // Live-share board host service worker. Boards are frames under /b/<room>/…; every request they make (the board, its CSS, fonts,
 // images, root paths like "/x.css") is answered by the guest page of that room, which asks the owner through the shell. Nothing a
-// board asks for reaches this host's server or the network. The guest page's own files (/, /guest.js, …) pass through.
+// board asks for reaches this host's server or the network. Registered for /b/ only: the guest page (/) is not controlled, so opening
+// it never waits for this worker to start; a board frame is, and so is every request it makes, root paths included.
+// It keeps nothing: no Cache Storage, no IndexedDB, answers marked no-store. What a guest has seen lives in the guest page's memory.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 

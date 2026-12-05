@@ -55,6 +55,7 @@ export const join = (conn) => frame(KIND.JOIN, conn);
 export const leave = (conn) => frame(KIND.LEAVE, conn);
 export const away = () => frame(KIND.AWAY);
 export const back = () => frame(KIND.BACK);
-export const welcome = (guestUrl) => frame(KIND.WELCOME, 0, new TextEncoder().encode(JSON.stringify({ guestUrl })));
+/** fresh: the relay had no room for this owner (it restarted, or the room timed out), so none of the owner's earlier guests are here */
+export const welcome = (guestUrl, fresh = false) => frame(KIND.WELCOME, 0, new TextEncoder().encode(JSON.stringify({ guestUrl, fresh })));
 /** A guest whose socket has more than this queued is too slow: it is closed rather than letting the relay buffer without bound */
 export const SLOW_BYTES = 8 * MAX_FRAME;

@@ -35,6 +35,8 @@ export type ViewerLive = {
   peers: LivePeer[];
   reloadKeys: Record<string, number>;
   screens: ScreenSource;
+  /** Disconnected: what is shown is the last state, as of this time ("14:02"); null while connected */
+  offline?: string | null;
   /** Your cursor, world coordinates (null off the canvas) */
   onCursor: (at: { x: number; y: number } | null) => void;
   onComment: (file: string, text: string) => Promise<void>;
@@ -407,7 +409,7 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
                       <CommentBody c={r} />
                     </div>
                   ))}
-                  {canComment && <Compose key={open.id} placeholder={strings.live.replyPlaceholder} label={strings.live.reply} onSend={(t) => live!.onReply(open.id, t)} />}
+                  {canComment && <Compose key={open.id} placeholder={strings.live.replyPlaceholder} label={strings.live.reply} off={live?.offline ? strings.live.commentOffline : null} onSend={(t) => live!.onReply(open.id, t)} />}
                 </div>
               )}
             </>
@@ -501,7 +503,7 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
           {rightOpen && canComment && (
             <div className="live-compose">
               <span className="live-compose-on">{target ? strings.live.commentOn(board.boards[target]?.title ?? target) : strings.live.pickBoard}</span>
-              {target && <Compose key={target} placeholder={strings.live.commentPlaceholder} label={strings.live.send} onSend={(t) => live!.onComment(target, t)} />}
+              {target && <Compose key={target} placeholder={strings.live.commentPlaceholder} label={strings.live.send} off={live?.offline ? strings.live.commentOffline : null} onSend={(t) => live!.onComment(target, t)} />}
             </div>
           )}
         </aside>
@@ -543,7 +545,16 @@ function ViewerDock(p: { live?: ViewerLive; align: DockAlign; win: number; narro
       aria-label={strings.viewer.bar}
       style={p.align === "left" ? { left: 12 } : p.align === "right" ? { right: 12 } : { left: left ?? undefined, visibility: left == null ? "hidden" : undefined }}
     >
-      {p.live ? (
+      {p.live?.offline ? (
+        // Disconnected: a quiet, lasting note in place of "Live"; no dialog, it goes back by itself once the owner is reachable
+        <span className="oc-stamp live-stamp live-off" role="status" aria-label={strings.live.offlineFull(p.live.offline)} title={`${strings.live.offlineFull(p.live.offline)}. ${strings.live.offlineTitle}`}>
+          <span className="live-dot off" aria-hidden="true" />
+          {/* Narrow windows keep it short, but never drop the words: a lone grey dot would not say what happened */}
+          <span className="stamp-text">
+            {short ? strings.live.offlineShort : strings.live.offline} <span className="live-off-at">· {p.live.offline}</span>
+          </span>
+        </span>
+      ) : p.live ? (
         <span className="oc-stamp live-stamp" role="note" title={strings.live.liveTitle}>
           <span className="live-dot" aria-hidden="true" />
           {!short && <span className="stamp-text">{strings.live.liveWith(p.live.owner)}</span>}
@@ -581,13 +592,13 @@ function ViewerDock(p: { live?: ViewerLive; align: DockAlign; win: number; narro
 }
 
 /** Live, comment link: a text box and its button; Enter with ⌘/Ctrl sends */
-function Compose({ placeholder, label, onSend }: { placeholder: string; label: string; onSend: (text: string) => Promise<void> }) {
+function Compose({ placeholder, label, off, onSend }: { placeholder: string; label: string; off?: string | null; onSend: (text: string) => Promise<void> }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
   const send = async () => {
     const t = text.trim();
-    if (!t || busy) return;
+    if (!t || busy || off) return;
     setBusy(true);
     setErr(false);
     try {
@@ -611,6 +622,7 @@ function Compose({ placeholder, label, onSend }: { placeholder: string; label: s
         value={text}
         rows={2}
         maxLength={4000}
+        disabled={!!off}
         placeholder={placeholder}
         aria-label={placeholder}
         onChange={(e) => setText(e.target.value)}
@@ -619,12 +631,18 @@ function Compose({ placeholder, label, onSend }: { placeholder: string; label: s
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
         }}
       />
-      {err && (
-        <span className="live-err" role="alert">
-          {strings.live.sendFailed}
+      {off ? (
+        <span className="live-off-why" role="note">
+          {off}
         </span>
+      ) : (
+        err && (
+          <span className="live-err" role="alert">
+            {strings.live.sendFailed}
+          </span>
+        )
       )}
-      <button className="btn live-send" type="submit" disabled={!text.trim()} aria-busy={busy}>
+      <button className="btn live-send" type="submit" disabled={!text.trim() || !!off} aria-busy={busy}>
         {label}
       </button>
     </form>

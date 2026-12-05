@@ -6,6 +6,7 @@ import fs from "node:fs/promises";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import zlib from "node:zlib";
 import { after, before, test } from "node:test";
 
 import { WebSocket } from "ws";
@@ -207,6 +208,8 @@ test("dispatch: roles, and a guest comment is the owner side's guest comment", a
 test("guest events: only file, board and comment changes, without local details", () => {
   assert.deepEqual(guestEvent({ type: "file-changed", file: "a.html", kind: "change", hash: "h", stamp: "s", path: "/Users/x" }), { type: "file-changed", file: "a.html", kind: "change", hash: "h", stamp: "s" });
   assert.deepEqual(guestEvent({ type: "board-changed", source: "agent:claude" }), { type: "board-changed", source: null });
+  // via (the stylesheet or image that changed under a board) passes, so a guest drops just that file from its cache
+  assert.deepEqual(guestEvent({ type: "file-changed", file: "a.html", kind: "change", via: "assets/x.css" }), { type: "file-changed", file: "a.html", kind: "change", via: "assets/x.css" });
   for (const t of ["chat", "selection", "occupancy", "update-state", "live", "live-presence", "errors", "requests-changed", "agents"]) assert.equal(guestEvent({ type: t }), null, t);
 });
 
@@ -231,7 +234,8 @@ async function guest(link, { name = "Guest" } = {}) {
       if (m.hdr.last) {
         g.waiting.delete(m.hdr.id);
         const all = Buffer.concat(w.parts);
-        w.resolve({ status: m.hdr.status, type: m.hdr.type, body: all });
+        // Text comes deflated before sealing; the shell page inflates it the same way
+        w.resolve({ status: m.hdr.status, type: m.hdr.type, z: m.hdr.z, body: m.hdr.z === "deflate-raw" ? zlib.inflateRawSync(all) : all });
       }
     }
   });
@@ -313,6 +317,49 @@ test("connector: links per role, guests see boards, roles hold, events and prese
   assert.deepEqual(live.state().links, {});
 });
 
+test("connector: text is deflated before sealing, packed formats go as they are", async () => {
+  const live = app.ctx.live;
+  const s = live.state().status === "on" ? live.state() : await live.start({ owner: "Hyun" });
+  const big = `<!doctype html><title>Big</title>${"<p>the same line again and again</p>\n".repeat(200)}`;
+  await fs.writeFile(path.join(dir, "screens/big.html"), big);
+  await fs.mkdir(path.join(dir, "assets"), { recursive: true });
+  const png = randomBytes(4096);
+  await fs.writeFile(path.join(dir, "assets/noise.png"), png);
+  const v = await guest(s.links.view);
+  const html = await v.req("GET", "/screens/big.html");
+  assert.equal(html.z, "deflate-raw");
+  assert.ok(html.body.toString().includes("the same line again"));
+  const sent = v.msgs.filter((m) => m.t === "res" && m.type?.startsWith("text/html")).reduce((n, m) => Math.max(n, m.size), 0);
+  assert.ok(sent < big.length / 5, `deflated on the wire (${sent} of ${big.length} bytes)`);
+  const img = await v.req("GET", "/assets/noise.png");
+  assert.equal(img.z, undefined);
+  assert.ok(Buffer.from(img.body).equals(Buffer.from(png)));
+  v.ws.close();
+  live.stop();
+});
+
+test("connector: a dropped relay socket shows as reconnecting; a relay that lost the room drops the old guests", async () => {
+  const live = app.ctx.live;
+  const s = await live.start({ owner: "Hyun" });
+  const v = await guest(s.links.view, { name: "Mina" });
+  await until(() => live.state().guests.length === 1);
+  const [room] = [...relay.rooms.keys()];
+  // The relay forgets the room (as a restarted relay would) and drops the owner: the owner retries, says so, and comes back
+  relay.rooms.get(room).owner.terminate();
+  await until(() => live.state().reconnecting === true, 2000);
+  v.ws.terminate();
+  clearTimeout(relay.rooms.get(room).timer);
+  relay.rooms.delete(room);
+  await until(() => live.state().reconnecting === false, 6000);
+  assert.equal(live.state().status, "on");
+  assert.deepEqual(live.state().guests, [], "nobody from before the relay lost the room");
+  // The same link works on the new room
+  const again = await guest(s.links.view, { name: "Mina" });
+  await until(() => live.state().guests.length === 1);
+  again.ws.close();
+  live.stop();
+});
+
 test("connector: a request flood gets 429 instead of piling up", async () => {
   const live = app.ctx.live;
   const s = await live.start({ owner: "Hyun" });
@@ -358,7 +405,7 @@ test("live routes: links only for the local canvas page", async () => {
   assert.equal(r.status, 200);
 });
 
-test("relay: a room ends when its owner stays away past the grace time; another token cannot take a room", async () => {
+test("relay: a room closes as gone when its owner stays away past the grace time; another token cannot take a room", async () => {
   const r = await startRelay({ port: 0, guestUrl: "https://x/live/", graceMs: 100 });
   const url = `ws://127.0.0.1:${r.port}/live/ws`;
   const room = b64u(randomBytes(12));
@@ -375,7 +422,8 @@ test("relay: a room ends when its owner stays away past the grace time; another 
   assert.equal(owner.closed, null);
   const g = await connect("as=guest");
   owner.terminate();
-  await until(() => g.closed === CLOSE.ENDED);
+  // Gone, not ended: the guest keeps its last view and tries again (only Stop, a BYE, ends it with ENDED)
+  await until(() => g.closed === CLOSE.GONE);
   const late = await connect("as=guest");
   await until(() => late.closed === CLOSE.NO_ROOM);
   await r.close();

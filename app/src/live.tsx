@@ -15,6 +15,8 @@ export type LivePeer = { id: number; name: string; color: string; x: number; y: 
 export type LivePerson = { id: number; name: string; color: string; role?: LiveRole; owner?: boolean };
 export type LiveState = {
   status: "off" | "connecting" | "on" | "unavailable";
+  /** On, but the relay connection dropped and is being retried (guests keep the last state meanwhile) */
+  reconnecting?: boolean;
   error: string | null;
   relay: string;
   links: Partial<Record<LiveRole, string | null>>;
@@ -128,7 +130,7 @@ export function Avatars({ people, max = 3, size = 24 }: { people: { id: number; 
 export function LiveFace({ live }: { live: LiveState }) {
   return (
     <>
-      <span className="live-dot" aria-hidden="true" />
+      <span className={`live-dot ${live.reconnecting ? "wait" : ""}`} aria-hidden="true" title={live.reconnecting ? strings.live.ownerReconnectingHint : undefined} />
       {live.guests.length ? <Avatars people={live.guests} max={2} size={20} /> : <span className="share-label">{strings.share.button}</span>}
       {/* Icon-only steps of the card: the dot and how many are here */}
       <span className="live-n">{live.guests.length || ""}</span>
@@ -184,14 +186,19 @@ export function LiveSection({ owner }: { owner: string }) {
     <section className="live-sec on" aria-label={strings.live.title}>
       <div className="live-head">
         <h4>
-          <span className="live-dot" aria-hidden="true" />
-          {strings.live.on}
+          <span className={`live-dot ${live.reconnecting ? "wait" : ""}`} aria-hidden="true" />
+          {live.reconnecting ? strings.live.ownerReconnecting : strings.live.on}
         </h4>
         <span className="live-count">{strings.live.people(live.guests.length)}</span>
         <button className="btn" onClick={() => void stop()}>
           {strings.live.stop}
         </button>
       </div>
+      {live.reconnecting && (
+        <p className="live-note live-wait" role="status">
+          {strings.live.ownerReconnectingHint}
+        </p>
+      )}
       <div className="live-role">
         <span>{strings.live.linkRole}</span>
         <div className="oc-seg" role="radiogroup" aria-label={strings.live.linkRole}>

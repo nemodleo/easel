@@ -25,8 +25,8 @@ type FromShell =
   | ({ t: "hello" } & Hello)
   | { t: "people"; people: LivePerson[] }
   | { t: "pres"; peers: LivePeer[] }
-  | { t: "ev"; ev: { type: string; file?: string; kind?: string } }
-  | { t: "state"; s: "away" | "back" | "ended" | "reconnecting" }
+  | { t: "ev"; ev: { type: string; file?: string; kind?: string; via?: string; stamp?: string } }
+  | { t: "state"; s: "off" | "back" }
   | ({ t: "res"; id: number } & Res);
 
 const SHELL = window.EASEL_LIVE?.shell ?? "";
@@ -35,22 +35,59 @@ const NAME_KEY = "easel-live:name";
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-// ---- transport: requests to the shell, and a cache for files that only change with a file-changed event ----
+// ---- transport: requests to the shell, at most a few at a time, and what was already received ----
+// Everything a guest has seen is kept in this page's memory, keyed by path: the board list, comments, board pages and the files they
+// load. It goes when the tab (or the shell's frame, on Stop or a changed link) goes; nothing is written to disk. Paths are versions
+// here: the owner says which file changed (file-changed: the board, or `via` the stylesheet or image under it), only that entry
+// stops being fresh, and a board edit costs its page alone. While disconnected, the last answer for a path is served as it is.
 let nextId = 0;
+let online = false;
+let lastAt = 0; // when the owner last sent something
 const waiting = new Map<number, (r: Res) => void>();
 const cache = new Map<string, Res>();
-const cacheable = (m: string, p: string) => m === "GET" && !p.startsWith("/api/") && !/\.html?(\?|$)/i.test(p);
+const fresh = new Set<string>();
+const keepable = (m: string, p: string) => m === "GET" && !p.startsWith("/api/");
+const unavailable = (): Res => ({ status: 503, type: "text/plain", body: new ArrayBuffer(0) });
+/** At most this many requests travel at once (a 40-board canvas must not flood the tunnel); the canvas asks in view order */
+const MAX_INFLIGHT = 6;
+let inflight = 0;
+const queue: (() => void)[] = [];
+const pump = () => {
+  while (inflight < MAX_INFLIGHT && queue.length) queue.shift()!();
+};
 function request(m: string, p: string, body?: unknown): Promise<Res> {
-  if (cacheable(m, p) && cache.has(p)) return Promise.resolve(cache.get(p)!);
-  const id = ++nextId;
+  const keep = keepable(m, p);
+  if (keep && cache.has(p) && (fresh.has(p) || !online)) return Promise.resolve(cache.get(p)!);
+  if (!online) return Promise.resolve(unavailable());
   const buf = body === undefined ? undefined : enc.encode(JSON.stringify(body)).buffer;
   return new Promise((resolve) => {
-    waiting.set(id, (r) => {
-      if (cacheable(m, p) && r.status === 200) cache.set(p, r);
-      resolve(r);
-    });
-    window.parent.postMessage({ t: "req", id, m, p, body: buf }, SHELL, buf ? [buf] : []);
+    const go = () => {
+      inflight++;
+      const id = ++nextId;
+      waiting.set(id, (r) => {
+        inflight--;
+        pump();
+        if (keep && r.status === 200) cache.set(p, r), fresh.add(p);
+        // Dropped mid-way: what we had before is still the best answer
+        resolve(r.status >= 500 && keep && cache.has(p) ? cache.get(p)! : r);
+      });
+      window.parent.postMessage({ t: "req", id, m, p, body: buf }, SHELL, buf ? [buf] : []);
+    };
+    // The board list and comments go first: they decide what the canvas shows
+    if (p.startsWith("/api/")) queue.unshift(go);
+    else queue.push(go);
+    pump();
   });
+}
+/** No longer current: asked again on next use (the last answer stays for when the connection drops) */
+function stale(test: (path: string) => boolean) {
+  for (const k of [...fresh]) {
+    let path = k.split("?")[0];
+    try {
+      path = decodeURIComponent(path);
+    } catch {}
+    if (test(path)) fresh.delete(k);
+  }
 }
 async function getJson<T>(p: string): Promise<T> {
   const r = await request("GET", p);
@@ -59,18 +96,29 @@ async function getJson<T>(p: string): Promise<T> {
 }
 const post = (msg: object) => window.parent.postMessage(msg, SHELL);
 
+/** A board the guest never received, asked while disconnected: a quiet page in its frame instead of an error */
+const notLoaded = () =>
+  enc.encode(
+    `<!doctype html><meta charset="utf-8"><style>html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#f4f3f0;color:#6b6b66;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Noto Sans KR",sans-serif}@media (prefers-color-scheme:dark){body{background:#232322;color:#a9a9a3}}</style><p>${strings.live.notLoaded}</p>`,
+  ).buffer;
+
 // The service worker asks for board files; answered with the same transport (and cache), the bytes handed over, not copied
 navigator.serviceWorker?.addEventListener("message", (e) => {
   if (e.data?.t !== "fetch" || !e.ports[0]) return;
   const port = e.ports[0];
-  void request("GET", String(e.data.p)).then((r) => {
+  const p = String(e.data.p);
+  void request("GET", p).then((r) => {
+    const doc = /\.html?(\?|$)/i.test(p) || p.split("?")[0].endsWith("/");
+    if (r.status >= 500 && doc) return port.postMessage({ status: 200, type: "text/html; charset=utf-8", body: notLoaded() });
     const body = r.body.slice(0);
     port.postMessage({ status: r.status, type: r.type, body }, [body]);
   });
 });
 
 async function serviceWorker() {
-  const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  // Only board frames (/b/…) are the worker's; an earlier build registered it for the whole host, which made this page wait for it
+  for (const r of await navigator.serviceWorker.getRegistrations()) if (!new URL(r.scope).pathname.startsWith("/b/")) void r.unregister();
+  const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/b/" });
   const sw = reg.installing || reg.waiting || reg.active;
   if (sw && sw.state !== "activated") await new Promise<void>((r) => sw.addEventListener("statechange", () => sw.state === "activated" && r()));
 }
@@ -82,10 +130,12 @@ window.addEventListener("message", (e) => {
   if (e.origin !== SHELL || e.source !== window.parent) return;
   const m = e.data as FromShell;
   if (m?.t === "res") {
+    if (m.status < 500) lastAt = Date.now();
     waiting.get(m.id)?.(m);
     waiting.delete(m.id);
     return;
   }
+  if (m?.t === "ev" || m?.t === "hello" || m?.t === "people") lastAt = Date.now();
   for (const f of listeners) f(m);
 });
 
@@ -95,32 +145,64 @@ function Guest() {
   const [hello, setHello] = useState<Hello | null>(null);
   const [people, setPeople] = useState<LivePerson[]>([]);
   const [peers, setPeers] = useState<LivePeer[]>([]);
-  const [conn, setConn] = useState<"on" | "away" | "ended">("on");
+  // off: the connection dropped (the owner's laptop slept, Easel quit without Stop, the network): the last state stays, read-only
+  const [conn, setConn] = useState<"wait" | "on" | "off">("wait");
+  const [offAt, setOffAt] = useState(0);
   const [joined, setJoined] = useState<string | null>(null);
   const [data, setData] = useState<{ board: Board; files: string[] } | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [reloadKeys, setReloadKeys] = useState<Record<string, number>>({});
   const [ready, setReady] = useState(false);
   const joinedRef = useRef<string | null>(null);
+  const stampsRef = useRef<Record<string, string> | null>(null);
+  const youRef = useRef<number | null>(null);
 
-  const loadBoard = () => getJson<{ board: Board; files: string[] }>("/api/board").then((d) => setData({ board: d.board, files: d.files }), () => {});
+  const bump = (files: string[]) => files.length && setReloadKeys((k) => Object.fromEntries([...Object.entries(k), ...files.map((f) => [f, (k[f] ?? 0) + 1])]));
+  /** The board list; after a reconnect, boards whose render stamp moved meanwhile are redrawn (and what they load asked again) */
+  const loadBoard = async (resume = false) => {
+    try {
+      const d = await getJson<{ board: Board; files: string[]; stamps?: Record<string, string> }>("/api/board");
+      const before = stampsRef.current;
+      stampsRef.current = d.stamps ?? {};
+      if (resume && before) {
+        const moved = d.files.filter((f) => before[f] !== stampsRef.current![f]);
+        if (moved.length) {
+          const pages = new Set(moved.map((f) => `/screens/${f}`));
+          stale((p) => pages.has(p) || !/\.html?$/i.test(p));
+          bump(moved);
+        }
+      }
+      setData({ board: d.board, files: d.files });
+    } catch {}
+  };
   const loadComments = () => getJson<{ comments: Comment[] }>("/api/comments").then((d) => setComments(d.comments), () => {});
 
   useEffect(() => {
     const on = (m: FromShell) => {
-      if (m.t === "hello") {
-        setHello(m);
+      if (m.t === "hello" || (m.t === "state" && m.s === "back")) {
+        if (m.t === "hello") setHello(m), (youRef.current = m.you.id);
+        const resume = !online && stampsRef.current != null;
+        online = true;
         setConn("on");
-        // After a reconnect the shell is a new guest to the owner: say who we are again
-        if (joinedRef.current) post({ t: "join", name: joinedRef.current });
-      } else if (m.t === "people") setPeople(m.people.filter((p) => p.id !== hello?.you.id));
+        // After a reconnect the shell is a new guest to the owner: say who we are again, then catch up on what changed
+        if (m.t === "hello" && joinedRef.current) post({ t: "join", name: joinedRef.current });
+        void loadBoard(resume);
+        void loadComments();
+      } else if (m.t === "state") {
+        online = false;
+        setConn("off");
+        setOffAt(lastAt || Date.now());
+        setPeers([]);
+      } else if (m.t === "people") setPeople(m.people.filter((p) => p.id !== youRef.current));
       else if (m.t === "pres") setPeers(m.peers);
-      else if (m.t === "state") setConn(m.s === "ended" ? "ended" : m.s === "back" ? "on" : "away");
       else if (m.t === "ev") {
         const ev = m.ev;
         if (ev.type === "file-changed" && ev.file) {
-          if (!/\.html?$/i.test(ev.file)) cache.clear();
-          if (ev.kind === "change") setReloadKeys((k) => ({ ...k, [ev.file!]: (k[ev.file!] ?? 0) + 1 }));
+          const page = `/screens/${ev.file}`;
+          const via = ev.via ? `/${ev.via}` : null;
+          stale((p) => p === page || p === via || (via != null && p === `/screens/${ev.via}`));
+          if (ev.stamp && stampsRef.current) stampsRef.current[ev.file] = ev.stamp;
+          if (ev.kind === "change") bump([ev.file]);
           else void loadBoard();
         } else if (ev.type === "board-changed") void loadBoard();
         else if (ev.type === "comments-changed") void loadComments();
@@ -128,7 +210,7 @@ function Guest() {
     };
     listeners.add(on);
     return () => void listeners.delete(on);
-  }, [hello]);
+  }, []);
 
   useEffect(() => {
     void serviceWorker().then(
@@ -137,11 +219,6 @@ function Guest() {
     );
     post({ t: "ready" });
   }, []);
-  useEffect(() => {
-    if (!hello || !ready) return;
-    void loadBoard();
-    void loadComments();
-  }, [hello, ready]);
 
   const join = (name: string) => {
     joinedRef.current = name;
@@ -154,6 +231,7 @@ function Guest() {
 
   const screens = useMemo<ScreenSource>(() => ({ url: (f) => `/b/${room}/screens/${encodePath(f)}`, thumbs: false }), []);
   const exportData = useMemo<ExportData | null>(() => (data ? { version: 1, title: data.board.title, stamp: { at: new Date().toISOString() }, board: data.board, files: data.files, comments } : null), [data, comments]);
+  const offline = conn === "off" ? new Date(offAt).toLocaleTimeString(lang === "ko" ? "ko-KR" : "en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : null;
 
   const send = async (body: object) => {
     const r = await request("POST", "/api/comments", body);
@@ -163,16 +241,18 @@ function Guest() {
 
   return (
     <>
-      {exportData && hello ? (
+      {/* The board list shows as soon as it arrives; boards mount once the service worker can answer their frames */}
+      {exportData && hello && ready ? (
         <Viewer
           data={exportData}
           live={{
             role: hello.role,
             owner: hello.owner,
-            people,
+            people: conn === "on" ? people : [],
             peers: conn === "on" ? peers : [],
             reloadKeys,
             screens,
+            offline,
             onCursor: (at) => joined && conn === "on" && post({ t: "pres", at }),
             onComment: (file, text) => send({ file, path: "", text }),
             onReply: (id, text) => send({ action: "reply", id, text }),
@@ -180,26 +260,10 @@ function Guest() {
         />
       ) : (
         <div className="loading" role="status">
-          {strings.live.connecting}
+          {conn === "off" ? strings.live.reconnecting : strings.live.connecting}
         </div>
       )}
-      {conn === "away" && (
-        <div className="live-banner" role="status">
-          {strings.live.reconnecting}
-        </div>
-      )}
-      {hello && !joined && conn !== "ended" && <NamePrompt hello={hello} onJoin={join} />}
-      {conn === "ended" && (
-        <div className="live-modal-back">
-          <div className="live-modal" role="alertdialog" aria-labelledby="live-ended">
-            <h2 id="live-ended">{strings.live.ended(hello?.owner ?? "")}</h2>
-            <p>{strings.live.endedHint}</p>
-            <button className="btn live-wide quiet" onClick={() => post({ t: "close" })}>
-              {strings.live.closeWindow}
-            </button>
-          </div>
-        </div>
-      )}
+      {hello && !joined && <NamePrompt hello={hello} onJoin={join} />}
     </>
   );
 }

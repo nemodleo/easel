@@ -2,6 +2,9 @@
 // Live share, the owner's side: one outbound WebSocket to the relay, one link (and key) per role, guests' frames opened with the
 // key of the link they came by, their requests answered by the allow-list dispatcher (dispatch.mjs), a few canvas events and the
 // people's cursors passed on. Everything here is in memory: closing Easel or pressing Stop ends the room; links never touch disk.
+import { promisify } from "node:util";
+import zlib from "node:zlib";
+
 import { WebSocket } from "ws";
 
 import { dispatch, guestEvent } from "./dispatch.mjs";
@@ -32,6 +35,12 @@ export const LIMITS = {
 /** Guest cursor and avatar colours, by order of arrival (the owner is the selection blue) */
 export const COLORS = ["#7a5af8", "#0e9384", "#c11574", "#b54708", "#155eef", "#4e5ba6", "#099250", "#dd2590"];
 
+/** Text the owner deflates before sealing (images, fonts and other packed formats go as they are) */
+const COMPRESSIBLE = /^(text\/|application\/(json|javascript|xml|manifest\+json)|image\/svg\+xml)/i;
+/** Smaller bodies are not worth a compressed frame */
+const COMPRESS_MIN = 1024;
+const deflate = promisify(zlib.deflateRaw);
+
 const cleanName = (s) =>
   String(s ?? "")
     .replace(/[\u0000-\u001f\u007f‎‏‪-‮⁦-⁩]/g, "")
@@ -45,7 +54,7 @@ const cleanName = (s) =>
 export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits = LIMITS } = {}) {
   let st = fresh();
   function fresh() {
-    return { status: "off", error: null, room: null, token: null, links: {}, guestUrl: null, guests: new Map(), owner: "", sock: null, retry: 0, timer: null, ownerCursor: null };
+    return { status: "off", error: null, room: null, token: null, links: {}, guestUrl: null, guests: new Map(), owner: "", sock: null, retry: 0, timer: null, ownerCursor: null, reconnecting: false };
   }
   const notify = () => ctx.broadcast({ type: "live" });
 
@@ -62,6 +71,8 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
     return {
       status: st.status,
       error: st.error,
+      /** On, but the relay connection dropped: guests see the last state until it is back */
+      reconnecting: st.status === "on" && st.reconnecting,
       relay,
       links: st.status === "on" ? Object.fromEntries(ROLES.map((r) => [r, linkUrl(r)])) : {},
       guests: [...st.guests.values()].filter((g) => g.link && g.name).map((g) => ({ id: g.conn, name: g.name, role: g.link.role, color: g.color })),
@@ -132,9 +143,15 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
     }
   }
   async function reply(g, id, res) {
-    const body = res.body ?? new Uint8Array(0);
+    let body = res.body ?? new Uint8Array(0);
+    // Text is deflated before it is sealed (sealed bytes do not compress): the guest shell inflates it once all chunks are in
+    let z;
+    if (body.length >= COMPRESS_MIN && COMPRESSIBLE.test(res.type ?? "")) {
+      const packed = await deflate(body);
+      if (packed.length < body.length) (body = new Uint8Array(packed.buffer, packed.byteOffset, packed.length)), (z = "deflate-raw");
+    }
     for (let off = 0, seq = 0; off < body.length || seq === 0; off += CHUNK, seq++) {
-      await sendTo(g, { t: "res", id, status: res.status, type: res.type, size: body.length, seq, last: off + CHUNK >= body.length }, body.subarray(off, off + CHUNK));
+      await sendTo(g, { t: "res", id, status: res.status, type: res.type, size: body.length, ...(z && { z }), seq, last: off + CHUNK >= body.length }, body.subarray(off, off + CHUNK));
     }
   }
 
@@ -222,10 +239,21 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
         if (!f) return;
         if (f.kind === KIND.WELCOME) {
           let url = "";
+          let freshRoom = false;
           try {
-            url = JSON.parse(untext(f.payload)).guestUrl ?? "";
+            const w = JSON.parse(untext(f.payload));
+            url = w.guestUrl ?? "";
+            freshRoom = w.fresh === true;
           } catch {
             /* none */
+          }
+          // Back on a relay that had to make the room anew (it restarted, or we were away past the grace period): the guests we knew
+          // are not on it; they come back as new connections, and their old entries would be ghosts in the people list
+          if (freshRoom && st.guests.size) {
+            for (const g of st.guests.values()) clearTimeout(g.helloTimer);
+            st.guests.clear();
+            sendPeople();
+            schedulePresence();
           }
           // Links must point at https, or at a loopback page for a local relay
           st.guestUrl = /^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\//.test(url) ? url : null;
@@ -242,14 +270,17 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
       sock.on("close", (code) => {
         if (!settled) return fail(`The live share relay closed the connection (${code})`);
         if (st.sock !== sock || st.status !== "on") return;
-        // Dropped: try again (the relay keeps the room for 30 s and tells guests to wait)
+        // Dropped: try again (the relay keeps the room for 30 s and tells guests to wait; after that they keep the last state and retry)
         st.sock = null;
+        if (!st.reconnecting) (st.reconnecting = true), notify();
         const wait = Math.min(30000, 1000 * 2 ** st.retry++);
         st.timer = setTimeout(() => {
           if (st.status !== "on") return;
           connect().then(
             () => {
               st.retry = 0;
+              st.reconnecting = false;
+              notify();
             },
             () => {},
           );

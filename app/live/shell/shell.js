@@ -14,7 +14,10 @@ const T = ko
       badLinkHint: "공유가 끝났거나, 링크가 바뀌었거나, 주소 끝(# 뒤)이 잘렸어요. 보낸 사람에게 새 링크를 받아요.",
       full: "이 캔버스에 들어올 수 있는 사람이 꽉 찼어요. 나중에 다시 해 봐요.",
       down: "지금은 실시간 공유를 쓸 수 없어요. 나중에 다시 해 봐요.",
-      ended: "공유가 끝났어요.",
+      ended: "공유가 끝났어요",
+      endedBy: (o) => `${o ? `${o} 님이` : "소유자가"} 공유를 끝냈어요. 보던 내용은 이 탭에서 지웠어요.`,
+      linkChanged: "링크가 바뀌었어요",
+      linkChangedHint: "이 링크는 더 쓸 수 없어서 보던 내용을 이 탭에서 지웠어요. 보낸 사람에게 새 링크를 받아요.",
     }
   : {
       connecting: "Connecting…",
@@ -22,7 +25,10 @@ const T = ko
       badLinkHint: "The share ended, the link was changed, or the end of the address (after #) was cut off. Ask for a new link.",
       full: "This canvas has as many guests as it can take. Try again later.",
       down: "Live share isn't available right now. Try again later.",
-      ended: "The share has ended.",
+      ended: "The share has ended",
+      endedBy: (o) => `${o || "The owner"} ended the share. What you were looking at has been cleared from this tab.`,
+      linkChanged: "This link was changed",
+      linkChangedHint: "This link no longer works, so what you were looking at has been cleared from this tab. Ask for a new link.",
     };
 const msgBox = document.getElementById("msg");
 const msgText = document.getElementById("msg-text");
@@ -36,6 +42,7 @@ function show(title, hint = "") {
     msgText.before(h);
     msgText.textContent = hint;
   } else msgText.textContent = title;
+  // Dropping the frame drops everything the guest canvas held (its board files live in that page's memory only)
   frameEl?.remove();
   frameEl = null;
 }
@@ -60,12 +67,15 @@ let hello = null; // the owner's hello (role, owner, title, you)
 let roomReady = false; // the guest canvas said it is listening
 let everOpen = false;
 let tries = 0;
+let done = false; // ended, link changed or refused: no more reconnecting
 const pending = new Map(); // shell request id → { rid, parts }
 let nextId = 0;
 
 if (!link || !cfg.relay || !cfg.room) show(T.badLink, T.badLinkHint);
 else {
   msgText.textContent = T.connecting;
+  // The guest canvas starts loading now, while the key is derived and the relay answers: it shows "Connecting…" until hello
+  openRoom();
   const { key, linkId } = await deriveLink(link.secret, link.room);
   const toRoom = (m, transfer = []) => frameEl?.contentWindow?.postMessage(m, cfg.room, transfer);
   const sendSealed = async (hdr, body) => {
@@ -73,6 +83,7 @@ else {
   };
 
   function openRoom() {
+    if (done) return;
     if (frameEl) return;
     frameEl = document.createElement("iframe");
     frameEl.src = `${cfg.room}/?room=${link.room}`;
@@ -90,6 +101,8 @@ else {
       roomReady = true;
       if (hello) toRoom({ t: "hello", ...hello });
     } else if (m.t === "req" && Number.isInteger(m.id) && (m.m === "GET" || m.m === "POST") && typeof m.p === "string" && m.p.startsWith("/")) {
+      // Not connected: answered at once, so the canvas shows what it already has (and a placeholder for the rest)
+      if (ws?.readyState !== 1) return toRoom({ t: "res", id: m.id, status: 503, type: "text/plain", body: new ArrayBuffer(0) });
       const id = ++nextId;
       pending.set(id, { rid: m.id, parts: [] });
       await sendSealed({ t: "req", id, m: m.m, p: m.p }, m.body instanceof ArrayBuffer ? new Uint8Array(m.body) : new Uint8Array(0));
@@ -102,14 +115,14 @@ else {
     ws = new WebSocket(`${cfg.relay}/${link.room}?as=guest`);
     ws.binaryType = "arraybuffer";
     ws.onopen = () => {
+      if (done) return ws.close();
       everOpen = true;
-      tries = 0;
       ws.send(frame(KIND.HELLO, 0, text(linkId)));
     };
     ws.onmessage = async (e) => {
       const f = unframe(new Uint8Array(e.data));
       if (!f) return;
-      if (f.kind === KIND.AWAY) return toRoom({ t: "state", s: "away" });
+      if (f.kind === KIND.AWAY) return toRoom({ t: "state", s: "off" });
       if (f.kind === KIND.BACK) return toRoom({ t: "state", s: "back" });
       if (f.kind !== KIND.DATA) return;
       let msg;
@@ -120,8 +133,8 @@ else {
       }
       const h = msg.hdr;
       if (h.t === "hello") {
+        tries = 0; // reset only once the owner answered (a relay that closes at once must not be retried in a tight loop)
         hello = { role: h.role, owner: String(h.owner ?? ""), title: String(h.title ?? ""), you: h.you };
-        openRoom();
         if (roomReady) toRoom({ t: "hello", ...hello });
       } else if (h.t === "res") {
         const p = pending.get(h.id);
@@ -129,33 +142,38 @@ else {
         p.parts.push(msg.body.slice());
         if (!h.last) return;
         pending.delete(h.id);
-        const all = new Uint8Array(p.parts.reduce((n, x) => n + x.length, 0));
+        let all = new Uint8Array(p.parts.reduce((n, x) => n + x.length, 0));
         let o = 0;
         for (const x of p.parts) all.set(x, o), (o += x.length);
+        // Text comes deflated (the owner packs it before sealing; sealed bytes do not compress on the way)
+        if (h.z === "deflate-raw") {
+          try {
+            all = new Uint8Array(await new Response(new Blob([all]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+          } catch {
+            return toRoom({ t: "res", id: p.rid, status: 502, type: "text/plain", body: new ArrayBuffer(0) });
+          }
+        }
         toRoom({ t: "res", id: p.rid, status: h.status, type: h.type, body: all.buffer }, [all.buffer]);
       } else if (h.t === "ev" || h.t === "people" || h.t === "pres") toRoom(h);
     };
     ws.onclose = (e) => {
-      if (e.code === CLOSE.ENDED) {
-        try {
-          sessionStorage.removeItem(KEY);
-        } catch {}
-        return frameEl ? toRoom({ t: "state", s: "ended" }) : show(T.ended);
-      }
-      if (e.code === CLOSE.LINK || e.code === CLOSE.NO_ROOM) {
-        try {
-          sessionStorage.removeItem(KEY);
-        } catch {}
-        // The owner's room is gone (Easel closed long ago, or the relay restarted) after we were in: it ended for us
-        if (e.code === CLOSE.NO_ROOM && hello) return toRoom({ t: "state", s: "ended" });
-        return show(T.badLink, T.badLinkHint);
-      }
-      if (e.code === CLOSE.FULL) return show(T.full);
-      if (!everOpen && tries >= 2) return show(T.down);
-      // A dropped connection (network, a slow socket): try again; the canvas says "Reconnecting…" meanwhile
-      toRoom({ t: "state", s: "away" });
       for (const [, p] of pending) toRoom({ t: "res", id: p.rid, status: 503, type: "text/plain", body: new ArrayBuffer(0) });
       pending.clear();
+      const forget = () => {
+        done = true;
+        try {
+          sessionStorage.removeItem(KEY);
+        } catch {}
+      };
+      // Two ways it is over for good, and both clear what this tab was showing: the owner pressed Stop, or the link was replaced
+      if (e.code === CLOSE.ENDED) return forget(), show(T.ended, T.endedBy(hello?.owner ?? ""));
+      if (e.code === CLOSE.LINK) return forget(), hello ? show(T.linkChanged, T.linkChangedHint) : show(T.badLink, T.badLinkHint);
+      if (e.code === CLOSE.NO_ROOM && !hello) return forget(), show(T.badLink, T.badLinkHint);
+      if (e.code === CLOSE.FULL && !hello) return (done = true), show(T.full);
+      if (!everOpen && tries >= 2) return show(T.down);
+      // Anything else is the connection, not the share: the owner's laptop slept, Easel quit without Stop, the network or the relay
+      // dropped (GONE, NO_ROOM after we were in, a plain close). The canvas keeps the last state and says so; we keep trying.
+      toRoom({ t: "state", s: "off" });
       setTimeout(connect, Math.min(15000, 500 * 2 ** tries++));
     };
   }

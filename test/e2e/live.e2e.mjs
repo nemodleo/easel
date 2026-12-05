@@ -1,7 +1,8 @@
 // AI-generated with Claude Code, 2026-12-05, reviewed by Hyun Park
 // Live share, stage 1, end to end: a local relay with both guest hosts (relay/node.mjs startLocal), the owner's canvas started with
 // --relay, and guests in their own browser contexts opening the links the Share popover gives. Covers what the guest sees, live
-// updates, cursors both ways, guest comments, the view link, Stop, a new link, and requests the allow-list refuses.
+// updates, cursors both ways, guest comments, the view link, what an edit costs, a dropped connection (last view kept, then caught
+// up), Stop and a new link (both clear the view), and requests the allow-list refuses.
 import assert from "node:assert/strict";
 import net from "node:net";
 import { after, before, test } from "node:test";
@@ -27,12 +28,17 @@ async function until(fn, ms = 10000, what = "condition") {
   }
 }
 
-let env, local, links;
+let env, local, links, ports;
 const guests = [];
 before(async () => {
-  local = await startLocal({ port: await freePort(), shellPort: await freePort(), roomPort: await freePort() });
+  ports = { port: await freePort(), shellPort: await freePort(), roomPort: await freePort() };
+  local = await startLocal(ports);
   env = await startEnv({ env: { EASEL_RELAY: local.relayUrl } });
   env.page.setDefaultTimeout(15000);
+  // A board that loads a stylesheet: an edit to the board must not send the stylesheet again, an edit to the stylesheet must
+  await env.write("screens/live.css", "#live-css { color: rgb(1, 2, 3); }");
+  const s32 = await env.read("screens/scr-32.html");
+  await env.write("screens/scr-32.html", s32.replace(/<head([^>]*)>/i, `<head$1><link rel="stylesheet" href="live.css">`).replace(/<body([^>]*)>/i, `<body$1><p id="live-css">styled</p>`));
   await env.page.goto(env.url);
   await env.page.waitForSelector(".board iframe");
   await env.api("POST", "/api/comments", { file: "scr-02.html", path: "", text: "Owner note", author: "Hyun" });
@@ -50,6 +56,12 @@ after(async () => {
 /** A guest in a fresh browser context (its own storage), opening a link and joining under `name` */
 async function guest(url, name) {
   const ctx = await env.page.context().browser().newContext({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
+  // Every request the guest canvas sends up the tunnel, as the link page sees it
+  await ctx.addInitScript(() => {
+    if (!location.pathname.startsWith("/live/")) return;
+    window.__tunnel = [];
+    addEventListener("message", (e) => e.data?.t === "req" && window.__tunnel.push(e.data.p));
+  });
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -196,7 +208,78 @@ test("a view-link guest has no way to comment", async () => {
   assert.ok(!(await env.read("comments.json")).includes("from view"));
 });
 
-test("a new link closes the old one; Stop ends every guest's view", async () => {
+/** Requests the guest canvas sent through the tunnel so far */
+const tunnel = (g) => g.page.evaluate(() => window.__tunnel.slice());
+const frameOf = (g, file) => g.page.frames().find((x) => x.url().includes(`/screens/${file}`) && !x.url().includes("?"));
+
+test("an edit sends the board alone; a stylesheet is sent again only when it changes", async () => {
+  const g = guests[0];
+  const colour = async () => frameOf(g, "scr-32.html")?.evaluate(() => getComputedStyle(document.getElementById("live-css")).color);
+  await until(async () => (await colour()) === "rgb(1, 2, 3)", 15000, "the stylesheet applied in the guest's board");
+  assert.ok((await tunnel(g)).includes("/screens/live.css"));
+  const n = (await tunnel(g)).length;
+  const before = await env.read("screens/scr-32.html");
+  await env.write("screens/scr-32.html", before.replace("styled", "styled EDIT-7"));
+  await until(async () => (await boardText(g, "scr-32.html")).includes("EDIT-7"), 15000, "the edit in the guest's board");
+  await wait(500);
+  const after = (await tunnel(g)).slice(n);
+  assert.ok(after.some((p) => p.startsWith("/screens/scr-32.html")), `the board page itself (${after})`);
+  assert.ok(!after.includes("/screens/live.css"), `the stylesheet was not sent again (${after})`);
+  assert.equal(await colour(), "rgb(1, 2, 3)");
+  // The stylesheet itself changes: that one file goes again
+  const m = (await tunnel(g)).length;
+  await env.write("screens/live.css", "#live-css { color: rgb(4, 5, 6); }");
+  await until(async () => (await colour()) === "rgb(4, 5, 6)", 15000, "the new stylesheet in the guest's board");
+  assert.ok((await tunnel(g)).slice(m).includes("/screens/live.css"));
+});
+
+test("a dropped connection keeps the last view, read-only, and catches up when the owner is back", async () => {
+  const g = guests[0]; // Mina, comment link
+  const room = g.room();
+  await room.locator(".board").first().click({ position: { x: 20, y: 20 }, force: true });
+  await room.waitForSelector(".live-compose textarea:not([disabled])");
+  const shown = await boardText(g, "scr-02.html");
+  assert.ok(shown.length > 0);
+  // The relay goes away (as when it restarts, or the owner's laptop sleeps: the guest cannot tell, and need not)
+  await local.close();
+  await room.waitForSelector(".oc-vdock .live-stamp.live-off");
+  assert.match(await room.locator(".oc-vdock .live-stamp").innerText(), /Disconnected · showing the last state you saw · \d\d:\d\d/);
+  // Nothing went away: the boards, the comments list; writing waits, and says why
+  assert.equal(await boardText(g, "scr-02.html"), shown);
+  assert.ok((await room.locator(".oc-clist .c-item").count()) > 0);
+  assert.ok(await room.isDisabled(".live-compose textarea"));
+  assert.match(await room.locator(".live-compose .live-off-why").innerText(), /once the connection is back/);
+  assert.equal(await room.locator(".live-modal").count(), 0, "no dialog");
+  // A board page the guest never received: a quiet placeholder, not an error
+  const placeholder = await room.evaluate(async () => {
+    const f = document.createElement("iframe");
+    f.src = `/b/${new URLSearchParams(location.search).get("room")}/screens/scr-15.html?never=1`;
+    document.body.append(f);
+    await new Promise((r) => (f.onload = r));
+    const t = f.contentDocument.body.innerText;
+    f.remove();
+    return t;
+  });
+  assert.equal(placeholder.trim(), "Shows once connected");
+  // The owner's share pill says it is reconnecting
+  await until(async () => (await env.api("GET", "/api/live")).body.reconnecting === true, 5000, "the owner reconnecting");
+  await env.page.waitForSelector(".share-btn .live-dot.wait");
+  // Meanwhile a board changes on the owner's side
+  const before = await env.read("screens/scr-02.html");
+  await env.write("screens/scr-02.html", before.replace(/<body([^>]*)>/, "<body$1><p>WHILE-AWAY-7</p>"));
+  // The relay is back: both sides reconnect by themselves, and the guest catches up on what changed
+  local = await startLocal(ports);
+  await until(async () => (await boardText(g, "scr-02.html")).includes("WHILE-AWAY-7"), 40000, "the change made while away");
+  await room.waitForSelector(".oc-vdock .live-stamp:not(.live-off)");
+  await room.waitForSelector(".live-compose textarea:not([disabled])");
+  await until(async () => (await env.api("GET", "/api/live")).body.guests.some((x) => x.name === "Mina"), 10000, "Mina back in the owner's list");
+  assert.equal((await env.api("GET", "/api/live")).body.reconnecting, false);
+  // Joon (view link) came back too
+  await until(async () => (await env.api("GET", "/api/live")).body.guests.some((x) => x.name === "Joon"), 20000, "Joon back");
+  assert.deepEqual(g.errors, []);
+});
+
+test("a new link clears the old one's view; Stop clears every guest's view", async () => {
   const [mina, joon] = guests;
   const oldComment = links.comment;
   await env.page.click(".share-btn");
@@ -207,9 +290,10 @@ test("a new link closes the old one; Stop ends every guest's view", async () => 
     return s.links.comment !== oldComment && s.links.comment;
   }, 5000, "a new comment link");
   links.comment = fresh;
-  // Mina came by the old comment link: her view is replaced by the bad-link page; Joon (view link) stays
+  // Mina came by the old comment link: her view is cleared and replaced by "link changed"; Joon (view link) stays
   await mina.page.waitForSelector("#msg:not([hidden]) h1");
-  assert.equal(mina.room(), undefined);
+  assert.equal(await mina.page.locator("#msg h1").innerText(), "This link was changed");
+  assert.equal(mina.room(), undefined, "the board host frame (and all it held) is gone");
   // The old link no longer opens
   const late = await guest(oldComment, null);
   await late.page.waitForSelector("#msg:not([hidden]) h1");
@@ -219,8 +303,14 @@ test("a new link closes the old one; Stop ends every guest's view", async () => 
   assert.ok(joon.room(), "the view guest is still in");
 
   await env.page.click(".live-sec.on .live-head .btn");
-  await joon.room().waitForSelector(".live-modal[role=alertdialog]");
-  await fresh2.room().waitForSelector(".live-modal[role=alertdialog]");
+  for (const g of [joon, fresh2]) {
+    await g.page.waitForSelector("#msg:not([hidden]) h1");
+    assert.equal(await g.page.locator("#msg h1").innerText(), "The share has ended");
+    assert.match(await g.page.locator("#msg-text").innerText(), /cleared from this tab/);
+    assert.equal(g.room(), undefined, "the board host frame (and all it held) is gone");
+    // Nothing to resume: a reload does not come back in
+    assert.equal(await g.page.evaluate(() => sessionStorage.getItem("easel-live:link")), null);
+  }
   assert.equal((await env.api("GET", "/api/live")).body.status, "off");
 });
 
