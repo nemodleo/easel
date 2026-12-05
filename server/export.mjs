@@ -305,10 +305,17 @@ const scriptJson = (v) => JSON.stringify(v).replace(/</g, "\\u003c");
 async function viewerBuild() {
   const d = path.join(TOOL_ROOT, "dist", "viewer");
   try {
-    return { js: await fs.readFile(path.join(d, "viewer.js"), "utf8"), css: await fs.readFile(path.join(d, "viewer.css"), "utf8") };
+    return { js: await fs.readFile(path.join(d, "viewer.js"), "utf8"), css: await fs.readFile(path.join(d, "viewer.css"), "utf8"), icon: await faviconLink() };
   } catch {
     throw fail(500, "No viewer build found (run npm run build)");
   }
+}
+
+/** The app's favicon (app/public/favicon.svg, copied into dist/ by the build) as an inline data: URI, so an exported copy asks
+ * nothing of the network. Empty when the build has no favicon. */
+async function faviconLink() {
+  const svg = await fs.readFile(path.join(TOOL_ROOT, "dist", "favicon.svg"), "utf8").catch(() => "");
+  return svg ? `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${Buffer.from(svg.trim()).toString("base64")}">\n` : "";
 }
 
 const page = ({ title, head, body }) =>
@@ -521,7 +528,7 @@ export async function exportDesign({ dir, out, store, format = "web", singleFile
       main = singleName(dir);
       const html = page({
         title: board.title,
-        head: `<style>${viewer.css.replace(/<\/style/gi, "<\\/style")}</style>`,
+        head: `${viewer.icon}<style>${viewer.css.replace(/<\/style/gi, "<\\/style")}</style>`,
         body: `<script>window.EASEL_EXPORT=${scriptJson(data)};</script>\n<script>${viewer.js.replace(/<\/script/gi, "<\\/script")}</script>`,
       });
       entries.push({ rel: main, data: html });
@@ -534,7 +541,7 @@ export async function exportDesign({ dir, out, store, format = "web", singleFile
       const ours = new Set(["index.html", ".nojekyll"]);
       for (const e of entries) if (ours.has(e.rel) || e.rel.startsWith(VIEWER + "/")) throw fail(409, `The design folder has ${e.rel}, which the viewer needs for itself`);
       entries.push(
-        { rel: "index.html", data: page({ title: board.title, head: `<link rel="stylesheet" href="${VIEWER}/viewer.css">`, body: `<script src="${VIEWER}/data.js"></script>\n<script src="${VIEWER}/viewer.js"></script>` }) },
+        { rel: "index.html", data: page({ title: board.title, head: `${viewer.icon}<link rel="stylesheet" href="${VIEWER}/viewer.css">`, body: `<script src="${VIEWER}/data.js"></script>\n<script src="${VIEWER}/viewer.js"></script>` }) },
         { rel: `${VIEWER}/viewer.js`, data: viewer.js },
         { rel: `${VIEWER}/viewer.css`, data: viewer.css },
         { rel: `${VIEWER}/data.js`, data: `window.EASEL_EXPORT=${scriptJson(data)};\n` },
