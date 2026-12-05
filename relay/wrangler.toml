@@ -3,6 +3,11 @@
 name = "easel-live-relay"
 main = "worker.mjs"
 compatibility_date = "2026-12-01"
+workers_dev = false
+
+# Route: only the relay path on the site's host; the static site keeps everything else.
+# Top-level keys must stay above the first [table], or TOML reads them as part of that table
+routes = [{ pattern = "easel.d-t-it.com/live/ws/*", zone_name = "d-t-it.com" }]
 
 # The guest page owners' links point at (the shell on the static site)
 [vars]
@@ -16,6 +21,3 @@ class_name = "Room"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
-
-# Route: only the relay path on the site's host; the static site keeps everything else
-routes = [{ pattern = "easel.d-t-it.com/live/ws/*", zone_name = "d-t-it.com" }]
