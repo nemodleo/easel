@@ -108,7 +108,8 @@ export function LiveCursors({ peers, zoom }: { peers: LivePeer[]; zoom: number }
 
 /** Up to `max` round initials, then +n; each one's full name in its title */
 export function Avatars({ people, max = 3, size = 24 }: { people: { id: number; name: string; color: string }[]; max?: number; size?: number }) {
-  const shown = people.slice(0, max);
+  // More people than places: the last place says +n (so the stack never grows past `max` circles)
+  const shown = people.length > max ? people.slice(0, Math.max(1, max - 1)) : people;
   const more = people.length - shown.length;
   return (
     <span className="live-avatars" style={{ ["--av" as string]: `${size}px` }}>
@@ -122,12 +123,15 @@ export function Avatars({ people, max = 3, size = 24 }: { people: { id: number; 
   );
 }
 
-/** The share button's face while a room is on: the live dot and who is here, in the same 32px pill (no wider than "Share") */
+/** The share button's face while a room is on: the live dot and who is here (two circles at most), in the same pill and no wider
+ * than "Share" with its icon; in the card's icon-only steps, the dot and the number of guests */
 export function LiveFace({ live }: { live: LiveState }) {
   return (
     <>
       <span className="live-dot" aria-hidden="true" />
-      {live.guests.length ? <Avatars people={live.guests} max={3} size={22} /> : <span className="share-label">{strings.live.on}</span>}
+      {live.guests.length ? <Avatars people={live.guests} max={2} size={20} /> : <span className="share-label">{strings.share.button}</span>}
+      {/* Icon-only steps of the card: the dot and how many are here */}
+      <span className="live-n">{live.guests.length || ""}</span>
     </>
   );
 }

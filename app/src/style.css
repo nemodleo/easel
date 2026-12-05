@@ -1005,7 +1005,13 @@ button.danger { color: var(--warn); }
 .oc-share .live-rotate:hover:not(:disabled) { background: transparent; }
 .live-dot { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
 /* Presence in the top-right card: the share pill shows the dot and who is here, never wider than "Share" with its icon */
-.share-btn.is-live { gap: 6px; }
+.share-btn.is-live { gap: 6px; padding: 0 7px 0 8px; }
+.oc.oc-cd .oc-rhead .share-btn.is-live { gap: 4px; }
+.share-btn .live-n { display: none; }
+.oc.oc-cd:not(.rs-0) .oc-rhead .share-btn.is-live, .oc.narrow:not(.oc-cd) .oc-rhead .share-btn.is-live { gap: 3px; }
+.oc.oc-cd:not(.rs-0) .oc-rhead .share-btn.is-live .live-avatars, .oc.narrow:not(.oc-cd) .oc-rhead .share-btn.is-live .live-avatars { display: none; }
+.oc.oc-cd:not(.rs-0) .oc-rhead .share-btn.is-live .live-n, .oc.narrow:not(.oc-cd) .oc-rhead .share-btn.is-live .live-n { display: inline; font-size: 13px; font-weight: 600; }
+.oc.oc-cd:not(.rs-0) .oc-rhead .share-btn.is-live .live-dot, .oc.narrow:not(.oc-cd) .oc-rhead .share-btn.is-live .live-dot { box-shadow: none; }
 .live-avatars { display: inline-flex; align-items: center; }
 .live-av { display: inline-flex; align-items: center; justify-content: center; width: var(--av, 24px); height: var(--av, 24px); border-radius: 50%; box-shadow: 0 0 0 2px var(--panel); color: #fff; font-size: 13px; line-height: 1; font-weight: 600; }
 .live-av + .live-av { margin-left: -6px; }
