@@ -428,3 +428,48 @@ test("relay: a room closes as gone when its owner stays away past the grace time
   await until(() => late.closed === CLOSE.NO_ROOM);
   await r.close();
 });
+
+test("relay: an ended room is remembered (id and time only), so a guest back late hears it ended; the memory runs out", async () => {
+  const r = await startRelay({ port: 0, guestUrl: "https://x/live/", endedMs: 300 });
+  const url = `ws://127.0.0.1:${r.port}/live/ws`;
+  const room = b64u(randomBytes(12));
+  const connect = (q) =>
+    new Promise((res, rej) => {
+      const ws = new WebSocket(`${url}/${room}?${q}`);
+      ws.closed = null;
+      ws.on("close", (c) => (ws.closed = c));
+      ws.once("open", () => res(ws)).once("error", rej);
+    });
+  const owner = await connect(`as=owner&token=${b64u(randomBytes(16))}`);
+  const g = await connect("as=guest");
+  owner.send(frame(KIND.BYE));
+  await until(() => g.closed === CLOSE.ENDED);
+  assert.equal(r.rooms.size, 0, "nothing of the room is kept");
+  assert.deepEqual([...r.ended.keys()], [room]);
+  // A guest whose laptop slept through Stop: ENDED, not "no such room" (which it would retry)
+  const late = await connect("as=guest");
+  await until(() => late.closed === CLOSE.ENDED);
+  const owner2 = await connect(`as=owner&token=${b64u(randomBytes(16))}`);
+  await until(() => owner2.closed === CLOSE.ENDED, 3000);
+  await wait(350);
+  const later = await connect("as=guest");
+  await until(() => later.closed === CLOSE.NO_ROOM);
+  assert.equal(r.ended.size, 0);
+  await r.close();
+});
+
+test("connector: renaming while on sends guests the new owner name", async () => {
+  const live = app.ctx.live;
+  const s = await live.start({ owner: "Hyun" });
+  const v = await guest(s.links.view, { name: "Mina" });
+  assert.equal(v.msgs.find((m) => m.t === "hello").owner, "Hyun");
+  live.rename("  Alex‮ ");
+  const p = await until(() => v.msgs.findLast((m) => m.t === "people" && m.people.some((x) => x.owner && x.name === "Alex")));
+  assert.ok(p);
+  const n = v.msgs.length;
+  live.rename("Alex");
+  await wait(100);
+  assert.equal(v.msgs.length, n, "the same name sends nothing");
+  live.stop();
+  await until(() => v.closed === CLOSE.ENDED);
+});

@@ -7,6 +7,8 @@ import assert from "node:assert/strict";
 import net from "node:net";
 import { after, before, test } from "node:test";
 
+import { devices, webkit } from "playwright";
+
 import { startLocal } from "../../relay/node.mjs";
 import { startEnv, wait } from "./helpers.mjs";
 
@@ -30,6 +32,29 @@ async function until(fn, ms = 10000, what = "condition") {
 
 let env, local, links, ports;
 const guests = [];
+// Guests in Safari's engine: LIVE_GUEST=webkit (desktop) or webkit-iphone (an iPhone's screen, touch and user agent). The owner stays
+// in Chromium (the canvas app); guests are who open links on phones and in Safari.
+const GUEST = process.env.LIVE_GUEST ?? "";
+let guestBrowser = null;
+async function guestContext() {
+  if (!GUEST) return env.page.context().browser().newContext({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
+  guestBrowser ??= await webkit.launch();
+  return guestBrowser.newContext(GUEST === "webkit-iphone" ? { ...devices["iPhone 13"], locale: "en-US" } : { viewport: { width: 1280, height: 800 }, locale: "en-US" });
+}
+const phone = GUEST === "webkit-iphone";
+/** The comments card: a panel behind a button on a phone */
+async function openComments(room) {
+  if (phone && !(await room.locator(".oc-clist").isVisible())) await room.click("[aria-label='Comments panel']");
+}
+/** Picks SCR-02 to comment on. A phone picks from the Boards list (Playwright's WebKit taps send no pointer events into frames, and
+ * the canvas selects on pointerdown); a desktop clicks the board */
+async function pickBoard(room) {
+  if (!phone) return room.locator(".board").first().click({ position: { x: 20, y: 20 }, force: true });
+  if (await room.locator(".oc-clist").isVisible()) await room.click("[aria-label='Comments panel']");
+  await room.click("[aria-label='Boards']");
+  await room.locator(".oc-left li, .oc-left button").filter({ hasText: "SCR-02" }).first().click();
+  await openComments(room);
+}
 before(async () => {
   ports = { port: await freePort(), shellPort: await freePort(), roomPort: await freePort() };
   local = await startLocal(ports);
@@ -51,11 +76,12 @@ after(async () => {
   for (const g of guests) await g.ctx.close().catch(() => {});
   await env?.close();
   await local?.close();
+  await guestBrowser?.close();
 });
 
 /** A guest in a fresh browser context (its own storage), opening a link and joining under `name` */
 async function guest(url, name) {
-  const ctx = await env.page.context().browser().newContext({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
+  const ctx = await guestContext();
   // Every request the guest canvas sends up the tunnel, as the link page sees it
   await ctx.addInitScript(() => {
     if (!location.pathname.startsWith("/live/")) return;
@@ -127,14 +153,32 @@ test("a guest names themself, sees the boards, and the owner sees them", async (
   // Owner-only things are absent, not disabled
   for (const sel of [".ask-ai", ".share-btn", ".oc-dock .tool", "[aria-label='New board']"]) assert.equal(await room.locator(sel).count(), 0, sel);
   // The owner's request for AI is not shown to guests; the plain comment is
+  await openComments(room);
   await room.waitForSelector(".oc-clist .c-item");
-  const listed = await room.locator(".oc-clist").innerText();
+  const listed = await room.locator(".oc-clist").textContent();
   assert.match(listed, /Owner note/);
   assert.doesNotMatch(listed, /tighten/);
   await until(async () => (await env.api("GET", "/api/live")).body.guests.some((x) => x.name === "Mina" && x.role === "comment"), 5000, "Mina in the owner's list");
   await env.page.waitForSelector(".live-people li");
   assert.match(await env.page.locator(".live-people").innerText(), /Mina/);
   assert.deepEqual(g.errors, []);
+});
+
+test("the popover shows the name guests see and changes it in place; guests get the new name", async () => {
+  const { page } = env;
+  const before = await page.locator(".live-me-name").innerText();
+  assert.ok(before.length > 0, "the git name (or the saved one) by default");
+  await page.click(".live-rename");
+  await page.waitForSelector("[role=dialog] input:not([readonly])");
+  await page.fill("[role=dialog] input:not([readonly])", "Alex");
+  await page.keyboard.press("Enter");
+  // The popover may close for the dialog; the name is the comment author name, kept on this computer (localStorage), not in the folder
+  if (!(await page.locator(".live-sec").count())) await page.click(".share-btn");
+  await until(async () => (await page.locator(".live-me-name").innerText()) === "Alex", 5000, "the new name in the popover");
+  assert.equal(await page.evaluate(() => localStorage.getItem("design-canvas:author")), "Alex");
+  assert.doesNotMatch(await env.read("board.json"), /Alex/);
+  // The owner among the people in the guest's dock, under the new name
+  await guests[0].room().waitForSelector(".oc-vdock .live-av[title='Alex']", { timeout: 10000 });
 });
 
 test("a change to a board file shows in the guest's view", async () => {
@@ -146,11 +190,13 @@ test("a change to a board file shows in the guest's view", async () => {
 
 test("cursors and presence go both ways", async () => {
   const g = guests[0];
-  // The guest's pointer on its canvas → a named cursor on the owner's canvas
-  const gbox = await g.page.locator("iframe").boundingBox();
-  await g.page.mouse.move(gbox.x + 400, gbox.y + 400);
-  await g.page.mouse.move(gbox.x + 420, gbox.y + 410);
-  await env.page.waitForSelector(".live-cursor .live-cursor-name:has-text('Mina')");
+  // The guest's pointer on its canvas → a named cursor on the owner's canvas (a phone has no pointer to show)
+  if (!phone) {
+    const gbox = await g.page.locator("iframe").boundingBox();
+    await g.page.mouse.move(gbox.x + 400, gbox.y + 400);
+    await g.page.mouse.move(gbox.x + 420, gbox.y + 410);
+    await env.page.waitForSelector(".live-cursor .live-cursor-name:has-text('Mina')");
+  }
   // The share pill shows who is here
   await env.page.keyboard.press("Escape");
   await env.page.waitForSelector(".share-btn.is-live .live-av");
@@ -165,7 +211,7 @@ test("a guest comment reaches the owner as a guest comment, never a request for 
   const g = guests[0];
   const room = g.room();
   // Pick a board, write in the comments card
-  await room.locator(".board").first().click({ position: { x: 20, y: 20 }, force: true });
+  await pickBoard(room);
   await room.waitForSelector(".live-compose textarea");
   await room.fill(".live-compose textarea", "Can the title be bigger?");
   await room.click(".live-compose .live-send");
@@ -201,7 +247,7 @@ test("a view-link guest has no way to comment", async () => {
   const g = await guest(links.view, "Joon");
   await until(async () => (await boardText(g, "scr-02.html")).length > 0, 15000, "a board in the view guest's view");
   const room = g.room();
-  await room.locator(".board").first().click({ position: { x: 20, y: 20 }, force: true });
+  await pickBoard(room);
   await wait(300);
   assert.equal(await room.locator(".live-compose").count(), 0);
   assert.equal(await guestRequest(g, "POST", "/api/comments", { file: "scr-02.html", text: "from view" }), 403);
@@ -214,6 +260,8 @@ const frameOf = (g, file) => g.page.frames().find((x) => x.url().includes(`/scre
 
 test("an edit sends the board alone; a stylesheet is sent again only when it changes", async () => {
   const g = guests[0];
+  // Every board in view (a phone picked one and zoomed to it; boards far out of view are not loaded)
+  if (phone) await g.room().click("[aria-label='Fit all']");
   const colour = async () => frameOf(g, "scr-32.html")?.evaluate(() => getComputedStyle(document.getElementById("live-css")).color);
   await until(async () => (await colour()) === "rgb(1, 2, 3)", 15000, "the stylesheet applied in the guest's board");
   assert.ok((await tunnel(g)).includes("/screens/live.css"));
@@ -236,14 +284,14 @@ test("an edit sends the board alone; a stylesheet is sent again only when it cha
 test("a dropped connection keeps the last view, read-only, and catches up when the owner is back", async () => {
   const g = guests[0]; // Mina, comment link
   const room = g.room();
-  await room.locator(".board").first().click({ position: { x: 20, y: 20 }, force: true });
+  await pickBoard(room);
   await room.waitForSelector(".live-compose textarea:not([disabled])");
   const shown = await boardText(g, "scr-02.html");
   assert.ok(shown.length > 0);
   // The relay goes away (as when it restarts, or the owner's laptop sleeps: the guest cannot tell, and need not)
   await local.close();
   await room.waitForSelector(".oc-vdock .live-stamp.live-off");
-  assert.match(await room.locator(".oc-vdock .live-stamp").innerText(), /Disconnected · showing the last state you saw · \d\d:\d\d/);
+  assert.match(await room.locator(".oc-vdock .live-stamp").innerText(), phone ? /Disconnected · \d\d:\d\d/ : /Disconnected · showing the last state you saw · \d\d:\d\d/);
   // Nothing went away: the boards, the comments list; writing waits, and says why
   assert.equal(await boardText(g, "scr-02.html"), shown);
   assert.ok((await room.locator(".oc-clist .c-item").count()) > 0);
@@ -312,6 +360,55 @@ test("a new link clears the old one's view; Stop clears every guest's view", asy
     assert.equal(await g.page.evaluate(() => sessionStorage.getItem("easel-live:link")), null);
   }
   assert.equal((await env.api("GET", "/api/live")).body.status, "off");
+  // Someone away during Stop (asleep, offline) who comes back later is told it ended, not that the link is broken
+  const late2 = await guest(fresh, null);
+  await late2.page.waitForSelector("#msg:not([hidden]) h1");
+  assert.equal(await late2.page.locator("#msg h1").innerText(), "The share has ended");
+  assert.match(await late2.page.locator("#msg-text").innerText(), /Alex ended the share|The owner ended the share/);
+});
+
+test("cut off for long, the guest's view is cleared but it keeps trying, and comes back in by itself", async () => {
+  const p2 = { port: await freePort(), shellPort: await freePort(), roomPort: await freePort(), staleMs: 2500 };
+  let l2 = await startLocal(p2);
+  const other = await startEnv({ env: { EASEL_RELAY: l2.relayUrl } });
+  try {
+    other.page.setDefaultTimeout(15000);
+    await other.page.goto(other.url);
+    await other.page.click(".share-btn");
+    await other.page.click(".live-sec .live-start");
+    await other.page.waitForSelector(".live-sec.on .live-link input");
+    const link = (await other.api("GET", "/api/live")).body.links.comment;
+    const ctx = await guestContext();
+    guests.push({ ctx });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.goto(link);
+    const room = () => page.frames().find((f) => f.url().startsWith(l2.roomOrigin));
+    await (await until(async () => room(), 10000, "the board host frame")).waitForSelector(".live-modal input");
+    await room().fill(".live-modal input", "Mina");
+    await room().click(".live-modal button[type=submit]");
+    await until(async () => (await other.api("GET", "/api/live")).body.guests.some((x) => x.name === "Mina"), 10000, "Mina in");
+    await l2.close();
+    // First the last view, read-only; past staleMs it is cleared, with a note that it comes back
+    await room().waitForSelector(".oc-vdock .live-stamp.live-off");
+    await page.waitForSelector("#msg:not([hidden]) h1", { timeout: 10000 });
+    assert.equal(await page.locator("#msg h1").innerText(), "Disconnected for a while, so the view was cleared");
+    assert.match(await page.locator("#msg-text").innerText(), /keeps trying/);
+    assert.equal(room(), undefined, "the board host frame (and all it held) is gone");
+    assert.ok(await page.evaluate(() => sessionStorage.getItem("easel-live:link")), "the link is kept: not over");
+    // Back: a fresh canvas, joined under the same name without asking
+    l2 = await startLocal(p2);
+    await until(async () => (await other.api("GET", "/api/live")).body.guests.some((x) => x.name === "Mina"), 45000, "Mina back by herself");
+    await page.waitForSelector("#msg", { state: "hidden" });
+    const r = await until(async () => room(), 10000, "the board host frame again");
+    await r.waitForSelector(".oc-vdock .live-stamp:not(.live-off)");
+    assert.equal(await r.locator(".live-modal").count(), 0, "no name prompt");
+    assert.deepEqual(errors, []);
+  } finally {
+    await other.close();
+    await l2.close();
+  }
 });
 
 test("an unreachable relay shows 'not available yet' in the popover", async () => {
