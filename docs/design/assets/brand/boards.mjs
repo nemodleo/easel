@@ -79,7 +79,7 @@ ${dimV(X(0) - 40, HEEL.y0, HEEL.y1, `뒤꿈치 ${HEEL.x1}×${HEEL.y1 - HEEL.y0}`
   page("brand-03-construction.html", "Brand · 3 Construction", frame("03", `<h1>짜임</h1><p class="cap" style="margin:12px 0 0">단위 1/1000 em, 대문자 높이 720. 회색 점선은 비교 판의 C3, 칠한 것이 최종.</p>
 <div style="position:absolute;left:0;top:0">${sv(1920, 1080, body)}</div>
 <div class="cap" style="position:absolute;right:120px;bottom:96px;width:520px;font-size:21px;line-height:1.55">
-막대 굵기 98 · 93 · 99 (C3: 103 · 101 · 103)<br>가운데 길이 468 (C3: 483)<br>뒤꿈치 높이 20 (C3: 18), 안쪽 모서리는 각진 채<br>상자 516 × 720, 타일에서는 면적 중심으로 가운데</div>`));
+막대 굵기 98 · 93 · 99 (C3: 103 · 101 · 103)<br>가운데 길이 468 (C3: 483)<br>뒤꿈치 높이 33 = 막대 굵기의 1/3 (C3: 18)<br>뒤꿈치 가로 130 = E 기둥 굵기, 안쪽 모서리는 각진 채<br>상자 516 × 720, 타일에서는 면적 중심으로 가운데</div>`));
 }
 
 // 4 Sizes: the five fitted sizes magnified to one tile size (3 + 2), each with its true size and numbers under it; the big drawing beside
@@ -137,7 +137,7 @@ ${block(120, tabs, "탭 16px: 위 2배, 아래 실제 크기")}${block(840, tile
 <div style="display:flex;flex-direction:column;gap:18px">${box(w.width, w.height, wcs, wm(fs))}<span class="cap">워드마크 둘레: 대문자 높이의 1/2</span></div></div>
 <div style="position:absolute;left:120px;bottom:96px;display:flex;gap:96px;align-items:flex-end">
 <div style="display:flex;flex-direction:column;gap:14px">${sv(16, 16, tileFitEls(16), "shape-rendering:crispEdges")}<span class="cap">타일 16px</span></div>
-<div style="display:flex;flex-direction:column;gap:14px">${mark(36)}<span class="cap">마크만: 대문자 높이 36px</span></div>
+<div style="display:flex;flex-direction:column;gap:14px">${mark(24)}<span class="cap">마크만: 대문자 높이 24px</span></div>
 <div style="display:flex;flex-direction:column;gap:14px">${wm(50)}<span class="cap">워드마크: 글자 크기 50px</span></div>
 <div style="display:flex;flex-direction:column;gap:14px">${lock(16)}<span class="cap">잠금: 글자 크기 16px</span></div></div>`));
 }
@@ -177,14 +177,14 @@ ${column(1000, item(card, "소셜 카드 1200 × 630 (이것만 1/2 크기)") + 
   const busyBg = `repeating-linear-gradient(35deg,#7d6a5a 0 14px,#c9b8a6 14px 30px,#4b5a63 30px 41px,#e0d3c3 41px 60px)`;
   page("brand-10-donts.html", "Brand · 10 Don'ts", frame("10", `<h1>하지 않는 것</h1>
 <div style="position:absolute;left:120px;right:120px;top:240px;display:grid;grid-template-columns:repeat(3,1fr);gap:40px 48px">
-${cell(stretch, "늘이거나 줄이지 않는다")}${cell(recolour, "다른 색을 칠하지 않는다")}${cell(tiny, "32px 아래에서 타일 없이 쓰지 않는다:<br>메뉴 아이콘으로 읽힌다")}
+${cell(stretch, "늘이거나 줄이지 않는다")}${cell(recolour, "다른 색을 칠하지 않는다")}${cell(tiny, "24px 아래에서 타일 없이 쓰지 않는다:<br>메뉴 아이콘으로 읽힌다")}
 ${cell(equal, "막대를 같은 길이로 고치지 않는다")}${cell(outline, "외곽선으로 바꾸지 않는다")}${cell(mark(180, PAPER), "복잡한 사진·무늬 위에 두지 않는다", busyBg)}</div>`));
 }
 
 // 11 Asset index
 {
   const rows = [
-    ["mark.svg · mark-dark.svg", "마크, 큰 판. 대문자 높이 36px 이상"],
+    ["mark.svg · mark-dark.svg", "마크, 큰 판. 대문자 높이 24px 이상"],
     ["mark-small-{16,18,20,24,32}.svg (+ -dark)", "픽셀에 맞춘 타일. 그 크기 그대로만"],
     ["tile.svg · tile-dark.svg", "큰 판 타일. 48px 이상"],
     ["wordmark.svg · wordmark-dark.svg", "워드마크. 글자 크기 50px 이상"],

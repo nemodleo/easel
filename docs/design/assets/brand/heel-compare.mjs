@@ -21,8 +21,8 @@ const upperGap = T.y0 - MID.y1; // 205.5
 
 const COLS = [
   { k: "A", h: 0, label: "h 0 · 뒤꿈치 없음" },
-  { k: "B", h: 20, label: "h 20 · 굵기의 1/5", now: true },
-  { k: "C", h: 33, label: "h 33 · 굵기의 1/3" },
+  { k: "B", h: 20, label: "h 20 · 굵기의 1/5" },
+  { k: "C", h: 33, label: "h 33 · 굵기의 1/3", pick: true },
   { k: "D", h: 49, label: "h 49 · 굵기의 1/2" },
   { k: "E", h: THICK, label: `h ${THICK} · 굵기와 같음` },
   { k: "F", h: upperGap / 2, label: `h ${n(upperGap / 2)} · 위 틈의 1/2` },
@@ -55,7 +55,7 @@ const ROWS = { head: 236, big: 330, m64: 620, wm: 730, tile: 836 };
 const cell = (i, top, inner, align = "flex-end", height) => `<div style="position:absolute;left:${n(X0 + i * COLW)}px;top:${top}px;width:${n(COLW - 40)}px;${height ? `height:${height}px;` : ""}display:flex;flex-direction:column;justify-content:${align}">${inner}</div>`;
 let body = "";
 COLS.forEach((c, i) => {
-  body += cell(i, ROWS.head, `<div style="display:flex;align-items:baseline;gap:12px"><b style="font-size:40px;line-height:1">${c.k}</b>${c.now ? `<span class="cap" style="font-size:16px">지금</span>` : ""}</div><div class="cap mono" style="font-size:18px;margin-top:10px">${c.label}</div>`, "flex-start");
+  body += cell(i, ROWS.head, `<div style="display:flex;align-items:baseline;gap:12px"><b style="font-size:40px;line-height:1">${c.k}</b>${c.pick ? `<span class="cap" style="font-size:16px">선택</span>` : ""}</div><div class="cap mono" style="font-size:18px;margin-top:10px">${c.label}</div>`, "flex-start");
   body += cell(i, ROWS.big, mark(c.h, 240), "flex-end", 240);
   body += cell(i, ROWS.m64, mark(c.h, 64), "flex-end", 64);
   body += cell(i, ROWS.wm, wordmark(c.h, 64), "flex-end", 48);
