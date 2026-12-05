@@ -195,6 +195,30 @@ To show the copy inside another page, frame its `index.html` with `?embed`: the 
 
 Exporting again replaces what the previous export of the same kind wrote there (a small `.easel-export.json` lists it) and leaves anything else in the folder alone; a non-empty folder Easel did not create is never cleared. Dot folders (`.easel/`, `.thumbs/`…) and files outside the design folder are never copied. A single file inlines the screens' images, fonts, CSS and scripts but not HTML embedded with `<iframe>`; the export lists what it skipped.
 
+## Live share
+
+**Share › Live share › Start** gives you a link that lets other people watch your canvas with you while Easel is open: they see your boards as they change, everyone's cursor and name, and the comments. Pick what the link opens as: **View**, or **Comment** (guests can add comments and replies, marked *Guest* on your canvas). Editing is not part of this version. The share pill in the top-right card shows who is there; **Stop** ends it for everyone, **New link** replaces the link for that role and closes the guests who came by the old one, and closing Easel ends it too. Links do not survive a restart, and there are no accounts.
+
+How it is kept safe, in plain words:
+
+- **Your computer stays the source.** Easel opens one outgoing connection to a relay; nothing on your machine starts listening to the internet. Guests' requests are answered inside Easel by a short allow-list written for guests (the board list, comments without your AI requests, and the files your boards load). Anything else — AI runs, edits, history, settings, your file paths — is refused before any of Easel's own routes run. A test fails if a new route is added without deciding whether guests may have it.
+- **The relay cannot read anything.** The key is in the link's `#` part, which browsers never send to a server. Every message is encrypted end to end (AES-GCM, a key per link role), so the relay only passes along bytes it cannot open. Whoever has the link has the key: share it like you would share the screen.
+- **Guests cannot pretend.** The role comes from which link's key opens a guest's messages; the name on a comment is the one the guest typed (shown as *Guest*), and a guest comment is never a request for your AI agent.
+- **Boards run apart from the key.** The link page that holds the key shows the canvas in a frame on a second site (the board host), so a board's own scripts cannot reach the key or the connection. Boards are your own files and are treated as such.
+- **Limits.** Up to 20 guests per room, a request rate and queue per guest (more get "slow down"), 1 MB per message, 32 MB per file, and a guest whose connection cannot keep up is dropped rather than buffered.
+
+Easel connects to `wss://easel.d-t-it.com/live/ws` unless you pass `--relay <url>` (or set `EASEL_RELAY`). If the relay cannot be reached, the popover says live share is not available and nothing else changes. The relay is open source in [`relay/`](relay/): a small Node server (`node relay/node.mjs`) and a Cloudflare Worker with a Durable Object (`relay/worker.mjs`) speaking the same protocol, so you can run your own; [docs/live-share-deploy.md](docs/live-share-deploy.md) has the steps.
+
+Try it on one machine (two origins on loopback ports, the Node relay in between):
+
+```bash
+npm run build                                   # also builds dist/live (the link page and the board host)
+node relay/node.mjs                             # relay :4480, link page :4481, board host :4482
+npx easel-canvas --relay ws://127.0.0.1:4480/live/ws   # or: node bin/server.mjs --relay ws://127.0.0.1:4480/live/ws
+```
+
+Then **Share › Live share › Start**, copy the link and open it in another browser profile.
+
 ## Pin it in your project
 
 `npx easel-canvas@latest` is all most projects need. To pin an exact version for your team, add it as a dev dependency (`npm i -D easel-canvas`, then `"design": "easel-canvas"` in your scripts) or as a git submodule. With your designs in `<project>/docs/design/screens/`:
