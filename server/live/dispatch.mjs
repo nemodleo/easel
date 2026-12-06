@@ -10,6 +10,7 @@ import path from "node:path";
 import { MIME, injectProbe, safeJoin } from "../index.mjs";
 import { readComments, writeComments } from "../routes.mjs";
 import { EDIT_LIMITS } from "./guestEdit.mjs";
+import { cleanViewport } from "./viewport.mjs";
 
 const enc = new TextEncoder();
 const json = (status, body) => ({ status, type: MIME[".json"], body: enc.encode(JSON.stringify(body)) });
@@ -136,6 +137,29 @@ GUEST_ROUTES.push(
   ],
 );
 
+// What a guest is looking at, for following (any role: it writes nothing and shows only where on the canvas they are). Checked by
+// cleanViewport against board.json's pages; an empty body clears it
+GUEST_ROUTES.push([
+  "POST",
+  "/api/guest/view",
+  "view",
+  async (ctx, guest, body) => {
+    if (!guest.name || !guest.view) return deny(403, "name first");
+    if ((body?.length ?? 0) > 1024) return deny(413, "request too large");
+    let b;
+    try {
+      b = JSON.parse(new TextDecoder().decode(body ?? new Uint8Array(0)) || "null");
+    } catch {
+      return deny(400, "bad body");
+    }
+    const clear = b == null || (typeof b === "object" && !Array.isArray(b) && !Object.keys(b).length);
+    const v = clear ? null : cleanViewport(b, await guest.pages?.());
+    if (!clear && !v) return deny(400, "bad viewport");
+    if (!guest.view(v)) return deny(429, "slow down");
+    return json(200, { ok: true });
+  },
+]);
+
 /** "/screens/a b.html?x" → ["screens", "a b.html"], or null for anything with an empty, "." or ".." segment or a dot-name */
 export function splitPath(p) {
   let s;
@@ -186,7 +210,7 @@ async function staticFile(ctx, parts) {
 export const GUEST_ONLY = (p) => p.startsWith("/api/guest/");
 
 /**
- * One guest request. guest: { role, name, key, color, editing, edits, select } decided by the owner's side (the link the guest came by); req: { m, p, body }.
+ * One guest request. guest: { role, name, key, color, editing, edits, select, pages, view } decided by the owner's side (the link the guest came by); req: { m, p, body }.
  * Resolves to { status, type, body: Uint8Array }
  */
 export async function dispatch(ctx, guest, req) {

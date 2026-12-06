@@ -9,7 +9,8 @@ import { createRoot } from "react-dom/client";
 import type { Tokens } from "./ds";
 import type { ViewerEdit } from "./guestEdit";
 import type { Comment } from "./Inspector";
-import type { LivePeer, LivePerson, LiveRole, LiveSel } from "./live";
+import type { SharedView } from "./follow";
+import { createSource, type LivePeer, type LivePerson, type LiveRole, type LiveSel, type LiveViewport } from "./live";
 import { lang, strings } from "./strings";
 import type { Board, ExportData, ScreenSource } from "./types";
 import { ToastHost, useToast } from "./ui";
@@ -27,7 +28,7 @@ type Hello = { role: LiveRole; owner: string; title: string; you: { id: number; 
 type FromShell =
   | ({ t: "hello" } & Hello)
   | { t: "people"; people: LivePerson[] }
-  | { t: "pres"; peers: LivePeer[]; sels?: LiveSel[] }
+  | { t: "pres"; peers: LivePeer[]; sels?: LiveSel[]; vps?: LiveViewport[] }
   | { t: "ev"; ev: { type: string; file?: string; kind?: string; via?: string; stamp?: string; editing?: boolean; path?: string; name?: string } }
   | { t: "state"; s: "off" | "back" }
   | ({ t: "res"; id: number } & Res);
@@ -144,12 +145,31 @@ window.addEventListener("message", (e) => {
 
 const encodePath = (f: string) => f.split("/").map(encodeURIComponent).join("/");
 
+// Others' cursors and viewports: kept outside React state, so 20 updates a second render the cursor layer and nothing else
+const peerSource = createSource<LivePeer[]>([]);
+const viewSource = createSource<LiveViewport[]>([]);
+const same = <T,>(a: T, b: T) => JSON.stringify(a) === JSON.stringify(b);
+
+/** What this guest looks at goes to the owner as a small request (the link page passes requests on as they are): one at a time,
+ *  the newest waiting while one travels, so a slow connection sends fewer, never a queue of old ones */
+let viewBusy = false;
+let viewNext: { v: SharedView | null } | null = null;
+function sendView(v: SharedView | null) {
+  if (viewBusy) return void (viewNext = { v });
+  viewBusy = true;
+  void request("POST", "/api/guest/view", v ?? {}).finally(() => {
+    viewBusy = false;
+    const n = viewNext;
+    viewNext = null;
+    if (n) sendView(n.v);
+  });
+}
+
 function Guest() {
   const [hello, setHello] = useState<Hello | null>(null);
   const helloRef = useRef<Hello | null>(null);
   helloRef.current = hello;
   const [people, setPeople] = useState<LivePerson[]>([]);
-  const [peers, setPeers] = useState<LivePeer[]>([]);
   // off: the connection dropped (the owner's laptop slept, Easel quit without Stop, the network): the last state stays, read-only
   const [conn, setConn] = useState<"wait" | "on" | "off">("wait");
   const [offAt, setOffAt] = useState(0);
@@ -220,15 +240,18 @@ function Guest() {
         online = false;
         setConn("off");
         setOffAt(lastAt || Date.now());
-        setPeers([]);
+        peerSource.set([]);
+        viewSource.set([]);
       } else if (m.t === "people") {
         setPeople(m.people.filter((p) => p.id !== youRef.current));
         const o = m.people.find((p) => p.owner);
         if (o) setHello((h) => (h && h.owner !== o.name ? { ...h, owner: o.name } : h));
       }
       else if (m.t === "pres") {
-        setPeers(m.peers);
-        setSels(m.sels ?? []);
+        if (!same(peerSource.get(), m.peers ?? [])) peerSource.set(m.peers ?? []);
+        if (!same(viewSource.get(), m.vps ?? [])) viewSource.set(m.vps ?? []);
+        // A new array only when the selections changed: the viewer renders for these
+        setSels((old) => (same(old, m.sels ?? []) ? old : (m.sels ?? [])));
       }
       else if (m.t === "ev") {
         const ev = m.ev;
@@ -334,7 +357,10 @@ function Guest() {
             role: hello.role,
             owner: hello.owner,
             people: conn === "on" ? people : [],
-            peers: conn === "on" ? peers : [],
+            peers: peerSource,
+            views: viewSource,
+            sharing: !!joined && conn === "on",
+            onView: sendView,
             reloadKeys,
             screens,
             offline,

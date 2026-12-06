@@ -419,6 +419,14 @@ const en = {
     shownAs: "Guests see you as",
     rename: "Change",
     renameTitle: "Change the name guests see (also your comment name). Saved on this computer only.",
+    follow: (name: string) => `Follow ${name}`,
+    unfollow: (name: string) => `Stop following ${name}`,
+    followShort: "Follow",
+    following: (name: string) => `Following ${name}`,
+    stopFollowing: "Stop",
+    stopFollowingTitle: "Stop following (Esc, or pan or zoom yourself)",
+    followGone: (name: string) => `${name} left, so following stopped`,
+    morePeople: (n: number) => `${n} more`,
   },
 
   /** The exported, view-only canvas */
@@ -1875,6 +1883,14 @@ const ko: Strings = {
     shownAs: "다른 사람에게 보이는 이름",
     rename: "바꾸기",
     renameTitle: "다른 사람에게 보이는 이름(댓글 이름과 같아요)을 바꿔요. 이 컴퓨터에만 저장돼요.",
+    follow: (name: string) => `${name} 님 따라가기`,
+    unfollow: (name: string) => `${name} 님 따라가기 멈추기`,
+    followShort: "따라가기",
+    following: (name: string) => `${name} 님을 따라가는 중`,
+    stopFollowing: "멈추기",
+    stopFollowingTitle: "따라가기를 멈춰요 (Esc, 또는 직접 움직이거나 확대·축소)",
+    followGone: (name: string) => `${name} 님이 나가서 따라가기를 멈췄어요`,
+    morePeople: (n: number) => `${n}명 더`,
   },
 
   viewer: {

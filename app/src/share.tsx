@@ -221,7 +221,7 @@ export function ShareButton({ pages, currentPage, selected, owner = "", onRename
             e.stopPropagation();
           }}
         >
-          <LiveSection owner={owner} onRename={onRename} />
+          <LiveSection owner={owner} onRename={onRename} onFollowed={() => setOpen(false)} />
           <h4>{strings.share.title}</h4>
           <div className="oc-seg" role="radiogroup" aria-label={strings.share.scope}>
             <button role="radio" aria-checked={sc === "all"} className={sc === "all" ? "on" : ""} onClick={() => setScope("all")}>

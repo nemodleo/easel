@@ -181,7 +181,7 @@ test("the popover shows the name guests see and changes it in place; guests get 
   assert.equal(await page.evaluate(() => localStorage.getItem("design-canvas:author")), "Alex");
   assert.doesNotMatch(await env.read("board.json"), /Alex/);
   // The owner among the people in the guest's dock, under the new name
-  await guests[0].room().waitForSelector(".oc-vdock .live-av[title='Alex']", { timeout: 10000 });
+  await guests[0].room().waitForSelector(".oc-vdock .live-av[aria-label='Follow Alex']", { timeout: 10000 }); // the avatar is a follow button
 });
 
 test("a change to a board file shows in the guest's view", async () => {
