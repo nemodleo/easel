@@ -62,7 +62,11 @@ export function configStore(home = easelHome()) {
  * ctx: the app server's context. api: the cloud's address. open: how a URL is opened in the browser (tests pass their own).
  * The app reads GET /api/cloud and hears { type: "cloud" } when it changes.
  */
-export function createCloud(ctx, { api = DEFAULT_CLOUD, home, open = openBrowser, quietMs = QUIET_MS, fetchImpl = (...a) => fetch(...a) } = {}) {
+// Tests that run Easel as its own process: EASEL_CLOUD_NO_OPEN keeps sign-in from opening the system browser (the popover's
+// "open the sign-in page again" link and GET /api/cloud carry the address), EASEL_CLOUD_QUIET_MS shortens the 30 s re-upload wait
+const envOpen = process.env.EASEL_CLOUD_NO_OPEN ? () => {} : openBrowser;
+const envQuiet = Number(process.env.EASEL_CLOUD_QUIET_MS) > 0 ? Number(process.env.EASEL_CLOUD_QUIET_MS) : QUIET_MS;
+export function createCloud(ctx, { api = DEFAULT_CLOUD, home, open = envOpen, quietMs = envQuiet, fetchImpl = (...a) => fetch(...a) } = {}) {
   api = api.replace(/\/+$/, "");
   const cfg = configStore(home);
   const notify = () => ctx.broadcast({ type: "cloud" });

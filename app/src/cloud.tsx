@@ -66,7 +66,7 @@ export function cloudEvent(e: { type: string }) {
 const useCloud = () => useSyncExternalStore(subscribe, () => state, () => state);
 
 /** Sizes as the boards write them: 156 KB, 18.4 MB, 2 GB */
-const formatBytes = (n: number) => (n >= 1073741824 ? `${+(n / 1073741824).toFixed(1)} GB` : n >= 1048576 ? `${+(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+const formatBytes = (n: number) => (n >= 1073741824 ? `${+(n / 1073741824).toFixed(1)} GB` : n >= 1048576 ? `${+(n / 1048576).toFixed(1)} MB` : n <= 0 ? "0 KB" : `${Math.max(1, Math.round(n / 1024))} KB`);
 const day = (ms: number | null | undefined) => (ms ? new Date(ms).toLocaleDateString(lang === "ko" ? "ko-KR" : "en-US", { month: lang === "ko" ? "long" : "short", day: "numeric" }) : "—");
 const ago = (ms: number | null | undefined) => strings.activity.agoLong(Date.now() - (ms ?? Date.now()));
 
