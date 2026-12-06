@@ -86,11 +86,11 @@ test("Korean particles follow the last sound of the word before them", () => {
   assert.equal(ko.toast.duplicated("scr-02-copy.html"), "scr-02-copy.html로 복제했어요", "l: 로");
   assert.equal(ko.toast.wrapped("grid"), "grid로 감쌌어요");
   assert.equal(ko.chat.switchTo("Claude Code"), "Claude Code로 바꾸기");
-  assert.equal(ko.chat.sendNeedsInstall("Gemini CLI"), "보내려면 Gemini CLI를 설치해요");
-  assert.equal(ko.toast.pngExported("scr-32.png"), "scr-32.png를 내려받았어요");
+  assert.equal(ko.chat.sendNeedsInstall("Gemini CLI"), "보내려면 Gemini CLI를 설치하세요");
+  assert.equal(ko.toast.pngExported("scr-32.png"), "scr-32.png를 내보냈어요");
   assert.equal(ko.update.out("0.3.0"), "Easel 0.3.0이 나왔어요", "0 is 영");
   assert.equal(ko.update.out("0.3.2"), "Easel 0.3.2가 나왔어요", "2 is 이");
-  assert.equal(ko.toast.copiedElement("div", "⌘"), "<div>를 복사했어요. 다른 보드를 편집하면서 ⌘V로 붙여 넣어요");
+  assert.equal(ko.toast.copiedElement("div", "⌘"), "<div>를 복사했어요. 다른 보드를 편집하면서 ⌘V로 붙여 넣으세요");
   assert.equal(ko.toast.imageReplaced("사진.png"), "이미지를 사진.png로 바꿨어요");
   assert.equal(ko.toast.uploaded("…"), "…을(를) 올렸어요", "unreadable: both forms");
 });
