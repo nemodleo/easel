@@ -5,6 +5,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type Mouse
 import { isDrag } from "./directSelect";
 import { stickyBg } from "./drawing";
 import { Icon } from "./icons";
+import { titleScale, yieldedLabels, type Box } from "./labelYield";
 import type { Board, BoardItem, Note, ScreenSource, Tool, View } from "./types";
 import { scrollInside } from "./useElementSelect";
 import { strings } from "./strings";
@@ -28,6 +29,7 @@ export const LIVE_STAGGER_MS = 40;
 export const THUMB_SIZES = [600, 1200, 2400];
 export const thumbSize = (screenPx: number) => THUMB_SIZES.find((s) => s >= screenPx) ?? THUMB_SIZES[THUMB_SIZES.length - 1];
 const SNAP_PX = 6;
+const NO_FILES: ReadonlySet<string> = new Set();
 /** The editor's boards: served by the canvas server, with zoomed-out thumbnails */
 export const SERVER_SCREENS: ScreenSource = { url: (f) => `/screens/${f}`, thumbs: true };
 
@@ -483,6 +485,35 @@ export function Canvas(p: Props) {
     if (!o.has(f)) o.set(f, p.renderBoardOverlay?.(f, view.zoom));
     return o.get(f);
   };
+  // A title held at its minimum size grows past its place and can cover board names: those names give way (labelYield.ts). Measured
+  // in canvas coordinates after every commit that can change it (zoom, what is in view, the board), not on pan
+  const [yielded, setYielded] = useState<ReadonlySet<string>>(NO_FILES);
+  useLayoutEffect(() => {
+    const world = worldRef.current;
+    if (!world) return;
+    const z = view.zoom;
+    const titles: Box[] = [];
+    for (const id of p.visibleNotes) {
+      const n = p.board.notes[id];
+      if (n?.kind !== "title") continue;
+      const t = world.querySelector<HTMLElement>(`[data-note="${CSS.escape(id)}"] > .note-text`);
+      const fs = parseFloat(t?.style.fontSize ?? "");
+      if (!t || !fs) continue;
+      const s = titleScale(fs, z);
+      if (s > 1) titles.push({ x: n.x + t.offsetLeft * s, y: n.y + t.offsetTop * s, w: t.offsetWidth * s, h: t.offsetHeight * s });
+    }
+    const names: { file: string; box: Box }[] = [];
+    if (titles.length)
+      for (const f of p.visibleBoards) {
+        const b = p.board.boards[f];
+        const t = world.querySelector<HTMLElement>(`.board[data-file="${CSS.escape(f)}"] > .board-label .board-title`);
+        const label = t?.offsetParent as HTMLElement | null;
+        if (!b || !t || !label) continue;
+        names.push({ file: f, box: { x: b.x + t.offsetLeft / z, y: b.y - (label.offsetHeight - t.offsetTop) / z, w: t.offsetWidth / z, h: t.offsetHeight / z } });
+      }
+    const next = yieldedLabels(titles, names);
+    setYielded((o) => (o.size === next.length && next.every((f) => o.has(f)) ? o : next.length ? new Set(next) : NO_FILES));
+  }, [view.zoom, p.visibleNotes, p.visibleBoards, p.board]);
   const underLayer = useMemo(() => p.underLayer?.(view.zoom), [p.underLayer, view.zoom]);
   const worldLayer = useMemo(() => p.worldLayer?.(view.zoom), [p.worldLayer, view.zoom]);
   return (
@@ -552,6 +583,7 @@ export function Canvas(p: Props) {
               pins={pinsOf(f)}
               compact={b.w * view.zoom >= 48 && view.zoom < COMPACT_LABEL_ZOOM && forkScene.has(f)}
               forkScene={forkScene.has(f)}
+              yields={yielded.has(f)}
               tags={b.w * view.zoom >= 48 && !(view.zoom < COMPACT_LABEL_ZOOM && forkScene.has(f)) && p.playing !== f ? p.renderBoardTags?.(f) : null}
               buttons={p.readOnly ? null : p.renderBoardButtons?.(f, view.zoom < COMPACT_LABEL_ZOOM && forkScene.has(f))}
               ring={p.boardRing?.(f) ?? null}
@@ -623,6 +655,8 @@ const BoardView = memo(function BoardView(props: {
   compact?: boolean;
   /** A fork or the original of one: its tags stay in one row */
   forkScene?: boolean;
+  /** A title note held at its minimum size covers this board's name: the name gives way (hidden, its place kept) */
+  yields?: boolean;
   reloadKey: number;
   /** The board's render stamp (its thumbnail URL changes with it); none yet: the thumbnail is asked for unstamped and revalidated */
   stamp?: string;
@@ -714,7 +748,7 @@ const BoardView = memo(function BoardView(props: {
       aria-description={story ?? undefined}
     >
       <div
-        className={`board-label ${tiny ? "tiny" : ""} ${compact ? "compact" : ""} ${props.tags ? "tagged" : ""} ${props.forkScene ? "fork-scene" : ""}`}
+        className={`board-label ${tiny ? "tiny" : ""} ${compact ? "compact" : ""} ${props.tags ? "tagged" : ""} ${props.forkScene ? "fork-scene" : ""}${props.yields ? " yield" : ""}`}
         style={{ transform: `scale(${1 / zoom})`, width: b.w * zoom }}
         onPointerDown={(e) => h.press(e, file, "label", live)}
         onPointerMove={(e) => h.pressMove(e, file, live)}
@@ -966,7 +1000,7 @@ const NoteView = memo(function NoteView(props: { id: string; note: Note; zoom: n
       : { left: n.x, top: n.y, width: n.w ?? 320, height: n.h || undefined, background: stickyBg(n.color) };
   const textStyle = { fontSize: fs, fontWeight: n.bold ?? n.kind === "title" ? 700 : 400, fontStyle: n.italic ? "italic" : undefined };
   // Zoomed far out, a title stays readable: it never drops below ~12px on screen
-  if (n.kind === "title" && fs * props.zoom < 12) Object.assign(style, { transform: `scale(${12 / (fs * props.zoom)})`, transformOrigin: "0 0" });
+  if (n.kind === "title" && titleScale(fs, props.zoom) > 1) Object.assign(style, { transform: `scale(${titleScale(fs, props.zoom)})`, transformOrigin: "0 0" });
   return (
     <div
       className={`note note-${n.kind} ${props.selected ? "selected" : ""} ${props.readOnly ? "read-only" : ""}`}

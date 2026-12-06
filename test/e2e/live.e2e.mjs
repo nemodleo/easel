@@ -170,6 +170,8 @@ test("the popover shows the name guests see and changes it in place; guests get 
   assert.ok(before.length > 0, "the git name (or the saved one) by default");
   await page.click(".live-rename");
   await page.waitForSelector("[role=dialog] input:not([readonly])");
+  // Opened from the Share popover, the dialog reads as the popover's row (from the comments it stays "Comment author")
+  assert.equal(await page.getByRole("dialog", { name: "Guests see you as" }).locator("h2").innerText(), "Guests see you as");
   await page.fill("[role=dialog] input:not([readonly])", "Alex");
   await page.keyboard.press("Enter");
   // The popover may close for the dialog; the name is the comment author name, kept on this computer (localStorage), not in the folder
