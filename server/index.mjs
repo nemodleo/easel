@@ -1,5 +1,6 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
 // App server: static serving of the design folder + API + WS + (dev) Vite middleware. PLAN.md ch. 4.
+import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import { createReadStream, existsSync } from "node:fs";
 import http from "node:http";
@@ -144,6 +145,7 @@ async function appIsStale(distDir) {
   const built = await fs.stat(path.join(distDir, "index.html")).catch(() => null);
   if (!built) return true;
   if (existsSync(path.join(TOOL_ROOT, "app")) && !existsSync(path.join(distDir, "viewer", "viewer.js"))) return true;
+  if (existsSync(path.join(TOOL_ROOT, "app/live")) && !existsSync(path.join(distDir, "live", "room", "guest.js"))) return true;
   let newest = 0;
   const walk = async (d) => {
     for (const e of await fs.readdir(d, { withFileTypes: true })) {
@@ -235,6 +237,10 @@ export async function createServer({ dir, port, dev = true, extraRoutes = [], au
     await build({ root: path.join(TOOL_ROOT, "app"), configFile: path.join(TOOL_ROOT, "vite.config.mjs"), logLevel: "warn" });
     // Second entry: the view-only viewer that Share › Export copies next to the screens (the first build empties dist/)
     await build({ root: path.join(TOOL_ROOT, "app"), configFile: path.join(TOOL_ROOT, "vite.config.mjs"), logLevel: "warn", mode: "viewer" });
+    // Third: the live-share guest canvas and its link page (dist/live), as `npm run build` makes them, so a local relay serves the
+    // guest page that matches this app
+    await build({ root: path.join(TOOL_ROOT, "app"), configFile: path.join(TOOL_ROOT, "vite.config.mjs"), logLevel: "warn", mode: "guest" });
+    await new Promise((resolve, reject) => execFile(process.execPath, [path.join(TOOL_ROOT, "tools/live-build.mjs")], { cwd: TOOL_ROOT }, (e) => (e ? reject(e) : resolve())));
   }
   if (!existsSync(path.join(distDir, "index.html"))) throw new Error("No app build found (running with npm start creates it)");
 
