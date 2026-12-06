@@ -102,6 +102,8 @@ type Props = {
   onSize?: (s: { w: number; h: number }) => void;
   /** View-only (exported viewer): dragging pans, a press selects, nothing moves, resizes or edits */
   readOnly?: boolean;
+  /** Boards move but never resize (a live-share guest's canvas) */
+  noResize?: boolean;
   screens?: ScreenSource;
 };
 
@@ -567,7 +569,7 @@ export function Canvas(p: Props) {
               zoom={view.zoom}
               live={live}
               selected={selected}
-              single={selected && p.selected.length === 1 && !p.readOnly}
+              single={selected && p.selected.length === 1 && !p.readOnly && !p.noResize}
               readOnly={p.readOnly}
               screens={screens}
               editing={p.editFile === f}

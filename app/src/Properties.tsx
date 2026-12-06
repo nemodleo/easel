@@ -87,6 +87,8 @@ export function Properties(props: {
   children?: ReactNode;
   /** The element as a PNG (2×), downloaded */
   onExport?: () => Promise<void>;
+  /** A live-share guest's panel: only what guests may change (no link attributes, no More (CSS)) */
+  limited?: boolean;
 }) {
   const s = props.selection;
   const attrNames = ATTRS[s.tag] ?? [];
@@ -248,7 +250,7 @@ export function Properties(props: {
           </select>
         </Row>
       </section>
-      {s.tag === "a" && (
+      {s.tag === "a" && !props.limited && (
         <section className="pp-group">
           <h3 className="pp-group-h">{X.link}</h3>
           <Row word={X.href} css="href">
@@ -264,6 +266,7 @@ export function Properties(props: {
       )}
       {props.onExport && <ExportRow key={"ex" + k} onExport={props.onExport} />}
       {props.children}
+      {!props.limited && (
       <Collapsible id="more-css" title={D.more}>
         <div className="more-css">
           {FIELDS.map((f) => (
@@ -295,6 +298,7 @@ export function Properties(props: {
           ))}
         </div>
       </Collapsible>
+      )}
     </>
   );
 }

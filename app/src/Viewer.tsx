@@ -3,21 +3,23 @@
 // Direction A with the editing taken out: the left card is the project, its pages and boards; the right card the comments; the
 // navigation card; a dock with what this copy is (View only, when, which commit) and Play, the one orange. Pins are ink, the open one
 // blue. Reuses the editor's Canvas (readOnly), LeftPanel, Minimap, ShapesLayer and Play. It never calls the server.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Canvas, clamp, fitView, MAX_ZOOM, MIN_ZOOM } from "./Canvas";
 import { ShapesLayer } from "./drawing";
 import { alignStart, embedArea, parseEmbed } from "./embed";
 import type { DockAlign } from "./embed";
-import { elementAt, rectOf } from "./editor";
+import { elementAt, inlineStyles, rectOf, type Rect } from "./editor";
+import { boardVars, ElementBar } from "./ElementBar";
+import { editTextInPlace, GuestInspector, pickAt, useGuestSelect, type ViewerEdit } from "./guestEdit";
 import { Icon } from "./icons";
 import type { Comment } from "./Inspector";
-import { Avatars, GuestBadge, LiveCursors, type LivePeer, type LivePerson, type LiveRole } from "./live";
+import { Avatars, GuestBadge, LiveCursors, LiveSelBoxes, type LivePeer, type LivePerson, type LiveRole } from "./live";
 import { LeftPanel, MinimapOf } from "./panels";
 import { Play } from "./Play";
 import { strings } from "./strings";
-import type { ExportData, Note, ScreenSource, View } from "./types";
-import { ContextMenu, useCentred, type MenuState } from "./ui";
+import type { BoardItem, ExportData, Note, ScreenSource, Tool, View } from "./types";
+import { ContextMenu, useCentred, useToast, type MenuState } from "./ui";
 import { useViewStore, useViewValue } from "./viewStore";
 
 export const EASEL_URL = "https://github.com/nemodleo/easel";
@@ -41,12 +43,32 @@ export type ViewerLive = {
   onCursor: (at: { x: number; y: number } | null) => void;
   onComment: (file: string, text: string) => Promise<void>;
   onReply: (id: string, text: string) => Promise<void>;
+  /** The edit link: editing on this canvas (guestEdit.tsx); left out for view and comment links */
+  edit?: ViewerEdit;
 };
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) {
-  const { board, stamp } = data;
+  const { stamp } = data;
+  // Edit link: boards and notes being dragged keep their new place here until the owner's board list comes back with it
+  const [moving, setMoving] = useState<{ boards: Record<string, Partial<BoardItem>>; notes: Record<string, Partial<Note>> }>({ boards: {}, notes: {} });
+  const settled = useRef(new Set<string>());
+  useEffect(() => {
+    if (!settled.current.size) return;
+    const done = settled.current;
+    settled.current = new Set();
+    setMoving((m) => ({ boards: Object.fromEntries(Object.entries(m.boards).filter(([f]) => !done.has(`b:${f}`))), notes: Object.fromEntries(Object.entries(m.notes).filter(([id]) => !done.has(`n:${id}`))) }));
+  }, [data.board]);
+  const board = useMemo(() => {
+    const b = data.board;
+    if (!Object.keys(moving.boards).length && !Object.keys(moving.notes).length) return b;
+    const boards = { ...b.boards };
+    for (const [f, patch] of Object.entries(moving.boards)) if (boards[f]) boards[f] = { ...boards[f], ...patch };
+    const notes = { ...b.notes };
+    for (const [id, patch] of Object.entries(moving.notes)) if (notes[id]) notes[id] = { ...notes[id], ...patch };
+    return { ...b, boards, notes };
+  }, [data.board, moving]);
   // index.html?embed…: a copy shown inside another page (see embed.ts and the README's Share section)
   const emb = useMemo(() => parseEmbed(window.location.search), []);
   // One page left after the scope filter reads as no pages: no tabs
@@ -257,8 +279,95 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
       if (timer) clearTimeout(timer);
     };
   }, [onCursor, viewStore]);
-  const canComment = live?.role === "comment";
+  // The edit link comments too; it edits only while the owner keeps editing open and the connection holds
+  const canComment = live?.role === "comment" || live?.role === "edit";
   const target = selected.length === 1 ? selected[0] : null;
+  const ed = live?.edit;
+  const canEdit = ed?.state === "on";
+  const toast = useToast();
+  const [tool, setTool] = useState<Tool>("select");
+  const [selectedNotes, setSelectedNotes] = useState<string[]>([]);
+  const [typing, setTyping] = useState<string | null>(null);
+  const [hover, setHover] = useState<{ file: string; rect: Rect } | null>(null);
+  const edRef = useRef(ed);
+  edRef.current = ed;
+  const getFrame = useCallback((f: string) => frames.current.get(f), []);
+  const onSelChange = useCallback((s: { file: string; path: string } | null) => edRef.current?.select(s), []);
+  const gs = useGuestSelect(getFrame, onSelChange);
+  const esel = canEdit || ed?.state === "offline" ? gs.sel : null;
+  // Editing stopped: the tools go, and so does the selection (view and comment go on)
+  useEffect(() => {
+    if (ed?.state === "stopped" || !ed) {
+      if (gs.sel) gs.select(null);
+      setTool("select");
+      setSelectedNotes([]);
+      setHover(null);
+    }
+  }, [ed?.state]);
+  // Someone else saved the element you have selected
+  useEffect(() => {
+    const e = ed?.edited;
+    if (e && gs.sel && e.file === gs.sel.file && e.path === gs.sel.path && e.name) toast({ text: strings.live.changedBy(e.name) });
+  }, [ed?.edited?.at]);
+  const elOp = async (body: Record<string, unknown>) => {
+    const s = gs.sel;
+    if (!s || !canEdit) return false;
+    return ed!.op({ file: s.file, path: s.path, tag: s.selection.tag, ...body });
+  };
+  const setStyle = (props: Record<string, string>) => void elOp({ op: "style", props });
+  const duplicateEl = () => void elOp({ op: "duplicate" });
+  const deleteEl = async () => {
+    if (await elOp({ op: "delete" })) gs.select(null);
+  };
+  const editText = (f: string, at: { clientX: number; clientY: number }) => {
+    const hit = pickAt(frames.current.get(f), at.clientX, at.clientY);
+    if (!hit || !(hit.el instanceof (hit.el.ownerDocument.defaultView?.HTMLElement ?? HTMLElement))) return;
+    gs.select(f, hit.path);
+    const tag = hit.el.tagName.toLowerCase();
+    const started = editTextInPlace(hit.el as HTMLElement, (text) => {
+      setTyping(null);
+      if (text != null) void ed?.op({ op: "text", file: f, path: hit.path, tag, text });
+    });
+    if (started) setTyping(f);
+  };
+  const vars = useMemo(() => boardVars(esel ? frames.current.get(esel.file)?.contentDocument : null), [esel?.file, esel?.selection.hash]);
+  /** The selected element's box in window px (the canvas fills the window) */
+  const elementBox = () => {
+    const s = gs.sel;
+    const b = s ? board.boards[s.file] : null;
+    if (!s || !b) return null;
+    const v = viewStore.get();
+    return { x: v.x + (b.x + s.rect.x) * v.zoom, y: v.y + (b.y + s.rect.y) * v.zoom, w: s.rect.w * v.zoom, h: s.rect.h * v.zoom };
+  };
+  // Keys while editing: undo and redo your own changes, Delete the selected element, Esc lets go of it
+  useEffect(() => {
+    if (!ed) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const mod = e.metaKey || e.ctrlKey;
+      const e2 = edRef.current;
+      if (!e2 || e2.state !== "on") return;
+      if (mod && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        void (e.shiftKey ? e2.redo() : e2.undo());
+      } else if (mod && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        void e2.redo();
+      } else if ((e.key === "Delete" || e.key === "Backspace") && gs.sel && !playFile) {
+        e.preventDefault();
+        void deleteEl();
+      } else if (e.key === "Escape" && gs.sel) gs.select(null);
+      else if (!mod && !e.altKey && !playFile) {
+        const k = e.key.toLowerCase();
+        if (k === "v") setTool("select");
+        else if (k === "h") setTool("hand");
+        else if (k === "n") setTool("sticky");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   const open = thread ? comments.find((c) => c.id === thread) : undefined;
   const openPos = open && visibleBoards.includes(open.file) ? pinAt(open, comments.filter((c) => c.file === open.file).indexOf(open)) : null;
@@ -335,29 +444,105 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
           board={board}
           files={data.files}
           view={viewStore}
-          tool="select"
-          setTool={() => {}}
+          tool={canEdit ? tool : "select"}
+          setTool={setTool}
           visibleBoards={visibleBoards}
           visibleNotes={visibleNotes}
           selected={selected}
-          selectedNotes={[]}
-          editFile={null}
+          selectedNotes={canEdit ? selectedNotes : []}
+          editFile={esel?.file ?? null}
+          typing={typing}
           reloadKeys={live?.reloadKeys ?? {}}
-          readOnly
+          readOnly={!canEdit}
+          noResize
           screens={screens}
           onSelect={(files) => {
             setSelected(files);
-            if (!files.length) setThread(null);
+            setSelectedNotes([]);
+            if (!files.length) {
+              setThread(null);
+              if (gs.sel) gs.select(null);
+            } else if (gs.sel && !files.includes(gs.sel.file)) gs.select(null);
           }}
-          onSelectNote={() => {}}
+          onSelectNote={(id) => {
+            setSelectedNotes(id ? [id] : []);
+            if (gs.sel) gs.select(null);
+          }}
           onMarquee={() => {}}
-          onMoveBoards={() => {}}
-          onMoveNote={() => {}}
+          // A guest moves boards (never resizes them); the place goes up when the drag ends
+          onMoveBoards={(patches, done) => {
+            if (!canEdit) return;
+            const at = Object.fromEntries(Object.entries(patches).map(([f, q]) => [f, { ...(q.x != null ? { x: q.x } : {}), ...(q.y != null ? { y: q.y } : {}) }]));
+            setMoving((m) => ({ ...m, boards: { ...m.boards, ...at } }));
+            if (!done) return;
+            for (const [f, q] of Object.entries(at)) {
+              const cur = board.boards[f];
+              void ed!.op({ op: "board", file: f, x: q.x ?? cur.x, y: q.y ?? cur.y }).then((ok) => {
+                if (ok) settled.current.add(`b:${f}`);
+                else setMoving((m) => ({ ...m, boards: Object.fromEntries(Object.entries(m.boards).filter(([k]) => k !== f)) }));
+              });
+            }
+          }}
+          onMoveNote={(id, patch, done) => {
+            if (!canEdit) return;
+            const q: Partial<Note> = {};
+            if (patch.x != null) q.x = patch.x;
+            if (patch.y != null) q.y = patch.y;
+            if (patch.w != null) q.w = patch.w;
+            if (patch.text != null) q.text = patch.text;
+            if (!Object.keys(q).length) return;
+            setMoving((m) => ({ ...m, notes: { ...m.notes, [id]: { ...m.notes[id], ...q } } }));
+            if (!done) return;
+            const all = { ...moving.notes[id], ...q };
+            void ed!.op({ op: "note-update", id, ...all }).then((ok) => {
+              if (ok) settled.current.add(`n:${id}`);
+              else setMoving((m) => ({ ...m, notes: Object.fromEntries(Object.entries(m.notes).filter(([k]) => k !== id)) }));
+            });
+          }}
           onDeleteNote={() => {}}
+          onPickElement={
+            canEdit
+              ? (f, at, how) => {
+                  if (how.double) return editText(f, at);
+                  const hit = pickAt(frames.current.get(f), at.clientX, at.clientY);
+                  setSelectedNotes([]);
+                  if (hit) gs.select(f, hit.path);
+                  else gs.select(null);
+                }
+              : undefined
+          }
+          onHoverElement={
+            canEdit
+              ? (f, at) => {
+                  const hit = f && at ? pickAt(frames.current.get(f), at.clientX, at.clientY) : null;
+                  setHover(hit && f ? { file: f, rect: rectOf(hit.el) } : null);
+                }
+              : undefined
+          }
+          renderBoardOverlay={
+            ed
+              ? (f, z) => {
+                  const others = ed.sels.filter((x) => x.file === f);
+                  const mine = esel?.file === f ? esel.rect : null;
+                  const hov = canEdit && hover?.file === f ? hover.rect : null;
+                  if (!others.length && !mine && !hov) return null;
+                  const px = 1 / Math.max(z, 0.05);
+                  return (
+                    <div className="overlay">
+                      {hov && <div className="box hover" style={{ left: hov.x, top: hov.y, width: hov.w, height: hov.h, ["--px" as string]: `${px}px` }} />}
+                      {mine && <div className="box sel" style={{ left: mine.x, top: mine.y, width: mine.w, height: mine.h, ["--px" as string]: `${px}px` }} />}
+                      {others.length > 0 && <LiveSelBoxes sels={others} frame={frames.current.get(f)} zoom={z} />}
+                    </div>
+                  );
+                }
+              : undefined
+          }
           onPlay={(f) => setPlayFile(f)}
           onRename={() => {}}
           onCreateBoard={() => {}}
-          onCreateNote={() => {}}
+          onCreateNote={(kind, at) => {
+            if (canEdit) void ed!.op({ op: "note-add", kind, x: at.x, y: at.y, ...(pages.length && page ? { page } : {}) });
+          }}
           onContext={() => {}}
           onSize={setSize}
           renderBoardPins={(f) => {
@@ -464,7 +649,66 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
           <div className="oc-zoom">{zoomRow}</div>
         </nav>
       )}
-      {hasComments && !emb.embed && (
+      {esel && !emb.embed && (
+        <GuestInspector
+          sel={esel}
+          doc={frames.current.get(esel.file)?.contentDocument ?? null}
+          boardTitle={board.boards[esel.file]?.title ?? esel.file}
+          version={live?.reloadKeys[esel.file] ?? 0}
+          tokens={ed?.tokens ?? null}
+          vars={vars}
+          offline={!canEdit}
+          maxHeight={win.h - inset * 2}
+          onStyle={(prop, value) => setStyle({ [prop]: value })}
+          onProps={setStyle}
+          onWrap={(display) => void elOp({ op: "wrap", paths: [esel.path], tags: [esel.selection.tag], display })}
+          onDuplicate={duplicateEl}
+          onDelete={() => void deleteEl()}
+          onSelectPath={(path) => gs.select(esel.file, path)}
+          onBoard={() => {
+            gs.select(null);
+            setSelected([esel.file]);
+          }}
+          onMove={(path, toParentPath, index) => {
+            const el = elementAt(frames.current.get(esel.file)?.contentDocument as Document, path);
+            if (canEdit && el) void ed!.op({ op: "move", file: esel.file, path, tag: el.tagName.toLowerCase(), toParentPath, index });
+          }}
+        />
+      )}
+      {esel && canEdit && !typing && !emb.embed && (
+        <ElementBar
+          store={viewStore}
+          target={elementBox}
+          bounds={{ left: inset, top: inset, right: win.w - inset - (narrow ? 0 : 288 + inset), bottom: win.h - inset - 48 - 8 }}
+          selection={esel.selection}
+          inline={(() => {
+            const doc = frames.current.get(esel.file)?.contentDocument;
+            const el = doc ? elementAt(doc, esel.path) : null;
+            return el ? inlineStyles(el) : {};
+          })()}
+          tokens={ed?.tokens ?? null}
+          vars={vars}
+          onStyle={(prop, value) => setStyle({ [prop]: value })}
+          onComment={() => {
+            // Comments are on the board: the element is let go and the comments card opens on its board
+            const f = esel.file;
+            gs.select(null);
+            setSelected([f]);
+            setRightOpen(true);
+          }}
+          onMore={(at) =>
+            setMenu({
+              x: at.clientX,
+              y: at.clientY,
+              items: [
+                { label: strings.live.duplicate, run: duplicateEl },
+                { label: strings.live.delete, danger: true, run: () => void deleteEl() },
+              ],
+            })
+          }
+        />
+      )}
+      {hasComments && !emb.embed && !esel && (
         <aside className={`oc-card oc-right oc-cards ${rightOpen ? "" : "is-rest"}`} aria-label={strings.viewer.comments} style={{ maxHeight: win.h - inset * 2 }}>
           {narrow ? (
             <button className="oc-chead" aria-expanded={rightOpen} aria-label={strings.viewer.commentsPanel} title={strings.viewer.commentsN(comments.length)} onClick={toggleRight}>
@@ -513,7 +757,38 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
           {embedTaken ? strings.viewer.embedHintLive : strings.viewer.embedHint}
         </p>
       )}
-      <ViewerDock live={live} align={emb.embed ? emb.dock : "center"} win={win.w} narrow={narrow} stampFull={stampFull} stamp={strings.viewer.stamp(when(stamp.at))} code={stamp.repo ? `${stamp.repo}${stamp.commit ? `@${stamp.commit}` : ""}` : ""} zoomRow={narrow || emb.embed ? zoomRow : null} playDisabled={!playTarget} onPlay={() => playTarget && setPlayFile(playTarget)} />
+      <ViewerDock
+        tools={
+          canEdit ? (
+            <>
+              <div className="oc-group" role="radiogroup" aria-label={strings.toolbar.aria}>
+                {(
+                  [
+                    ["select", "select", strings.tools.select, "V"],
+                    ["hand", "hand", strings.tools.hand, "H"],
+                    ["sticky", "sticky", strings.tools.sticky, "N"],
+                  ] as const
+                ).map(([id, icon, label, key]) => (
+                  <button key={id} role="radio" aria-checked={tool === id} aria-label={strings.toolbar.tool(label, key)} title={strings.toolbar.tool(label, key)} className={`icon-btn tool ${tool === id ? "on" : ""}`} onClick={() => setTool(id)}>
+                    <Icon name={icon} />
+                  </button>
+                ))}
+              </div>
+              <span className="oc-sep" aria-hidden="true" />
+              <div className="oc-group">
+                <button className="icon-btn" aria-label={strings.toolbar.undo} title={strings.toolbar.undo} disabled={!ed?.canUndo} onClick={() => void ed?.undo()}>
+                  <Icon name="undo" />
+                </button>
+                <button className="icon-btn" aria-label={strings.toolbar.redo} title={strings.toolbar.redo} disabled={!ed?.canRedo} onClick={() => void ed?.redo()}>
+                  <Icon name="redo" />
+                </button>
+              </div>
+              <span className="oc-sep" aria-hidden="true" />
+            </>
+          ) : null
+        }
+        editing={canEdit}
+        live={live} align={emb.embed ? emb.dock : "center"} win={win.w} narrow={narrow} stampFull={stampFull} stamp={strings.viewer.stamp(when(stamp.at))} code={stamp.repo ? `${stamp.repo}${stamp.commit ? `@${stamp.commit}` : ""}` : ""} zoomRow={narrow || emb.embed ? zoomRow : null} playDisabled={!playTarget} onPlay={() => playTarget && setPlayFile(playTarget)} />
       {playFile && (
         <Play
           board={board}
@@ -533,7 +808,7 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
 
 /** The dock of the copy: what it is (View only, when, which commit) and the one thing to do with it, Play. Narrow windows have no
  * navigation card, so the zoom row joins the dock there and the stamp keeps only its eye (the words stay in its title) */
-function ViewerDock(p: { live?: ViewerLive; align: DockAlign; win: number; narrow: boolean; stampFull: string; stamp: string; code: string; zoomRow: React.ReactNode; playDisabled: boolean; onPlay: () => void }) {
+function ViewerDock(p: { tools?: React.ReactNode; editing?: boolean; live?: ViewerLive; align: DockAlign; win: number; narrow: boolean; stampFull: string; stamp: string; code: string; zoomRow: React.ReactNode; playDisabled: boolean; onPlay: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const left = useCentred(ref, p.win);
   const short = p.win <= 760;
@@ -545,6 +820,7 @@ function ViewerDock(p: { live?: ViewerLive; align: DockAlign; win: number; narro
       aria-label={strings.viewer.bar}
       style={p.align === "left" ? { left: 12 } : p.align === "right" ? { right: 12 } : { left: left ?? undefined, visibility: left == null ? "hidden" : undefined }}
     >
+      {p.tools}
       {p.live?.offline ? (
         // Disconnected: a quiet, lasting note in place of "Live"; no dialog, it goes back by itself once the owner is reachable
         <span className="oc-stamp live-stamp live-off" role="status" aria-label={strings.live.offlineFull(p.live.offline)} title={`${strings.live.offlineFull(p.live.offline)}. ${strings.live.offlineTitle}`}>
@@ -557,7 +833,7 @@ function ViewerDock(p: { live?: ViewerLive; align: DockAlign; win: number; narro
       ) : p.live ? (
         <span className="oc-stamp live-stamp" role="note" title={strings.live.liveTitle}>
           <span className="live-dot" aria-hidden="true" />
-          {!short && <span className="stamp-text">{strings.live.liveWith(p.live.owner)}</span>}
+          {!short && <span className="stamp-text">{p.editing ? strings.live.liveEditWith(p.live.owner) : strings.live.liveWith(p.live.owner)}</span>}
           {p.live.people.length > 0 && <Avatars people={p.live.people} max={short ? 2 : 4} size={24} />}
         </span>
       ) : (
