@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud · Flow</title>
+<link rel="stylesheet" href="../assets/easel.css">
+<style>
+/* Easel Cloud proposal, drawn with the app's own stylesheet (0.7.0, Korean). Everything with an ec- class is the proposal; orange letters match the decisions boards. */
+html,body,#root{width:1440px;height:900px}
+/* ---- Easel Cloud proposal (ec-) ---- */
+.ec-l{position:absolute;z-index:600;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:11px;background:var(--accent);color:var(--accent-text);font:600 13px/1 var(--sans,system-ui);box-shadow:0 0 0 2px var(--panel)}
+.ec-li{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;border-radius:10px;background:var(--accent);color:var(--accent-text);font-size:13px;line-height:1;font-weight:600;vertical-align:-4px}
+.ec-note{position:absolute;z-index:500;display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:12px;background:var(--panel);box-shadow:var(--float),inset 0 0 0 1px var(--line);font-size:14px;line-height:21px;color:var(--text);word-break:keep-all}
+.ec-note h3{margin:0;display:flex;align-items:center;gap:8px;font-size:15px;line-height:22px;font-weight:600}
+.ec-note p{margin:0}
+.ec-note .ec-why{color:var(--muted)}
+.ec-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:13px;line-height:20px;font-weight:600;white-space:nowrap}
+.ec-tag.free{background:var(--panel-2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.ec-tag.paid{background:var(--accent-weak);color:var(--accent)}
+.ec-cloud{flex:none}
+
+html,body{margin:0;background:var(--canvas,#ebe9e4);color:var(--text);font-size:13px;line-height:18px;word-break:keep-all}
+
+body{padding:28px 40px;box-sizing:border-box}
+h1{margin:0 0 6px;font-size:28px;line-height:36px;font-weight:700}
+.lead{margin:0 0 16px;font-size:15px;line-height:22px;color:var(--muted)}
+.lanes{display:flex;flex-direction:column;gap:10px}
+.lane{display:grid;grid-template-columns:150px repeat(5,1fr);column-gap:26px;align-items:stretch;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--panel) 45%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
+.who{display:flex;flex-direction:column;justify-content:center;gap:4px}
+.who strong{font-size:16px;line-height:22px;font-weight:700}
+.who span{font-size:13px;line-height:18px;color:var(--muted)}
+.st{position:relative;display:flex;flex-direction:column;gap:4px;min-height:112px;padding:12px 14px;border-radius:10px;background:var(--panel);box-shadow:var(--shadow-1);font-size:14px;line-height:20px}
+.st + .st::before{content:"";position:absolute;left:-19px;top:50%;width:9px;height:9px;margin-top:-5px;border-top:1.5px solid var(--muted);border-right:1.5px solid var(--muted);transform:rotate(45deg)}
+.st code{font:inherit}
+.st b{font-size:15px;line-height:21px;font-weight:600}
+.st .at{font-size:13px;line-height:18px;color:var(--muted);overflow-wrap:anywhere}
+.st .fnum{color:var(--muted);font-weight:600;margin-right:6px}
+.st.side{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line-strong)}
+.st.side::before{display:none}
+.st .tx{color:var(--text)}
+.st .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.st.gate{box-shadow:inset 0 0 0 1.5px var(--accent),var(--shadow-1)}
+.ln{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;background:var(--text);color:var(--panel);font-size:13px;font-weight:600;white-space:nowrap}
+.empty{background:none;box-shadow:none}
+.empty::before{display:none}
+.legend{display:flex;gap:22px;align-items:center;margin-top:14px;font-size:14px;line-height:20px;color:var(--muted)}
+.legend span{display:inline-flex;gap:8px;align-items:center}
+
+</style>
+</head>
+<body><h1>Easel Cloud · 흐름</h1><p class="lead">네 사람이 같은 캔버스를 어떻게 지나가는지. 회색 ‘무료’는 계정만 있으면 되는 것, 주황 ‘Cloud’는 관리자가 요금제를 연 계정만. 검은 표는 다른 줄로 이어지는 곳, 주황 글자는 설계 결정과 짝이다.</p><div class="lanes"><div class="lane"><div class="who"><strong>공유한 사람</strong><span>처음 올릴 때</span></div><div class="st "><b><span class="fnum">1</span>공유 › 클라우드에 올리기</b><span class="at">Easel</span><span class="tx">처음이면 로그인부터 한다.</span><div class="tags"><span class="ec-tag free">무료</span></div></div><div class="st "><b><span class="fnum">2</span>Google로 로그인</b><span class="at">브라우저 · <code>cloud.easel.d-t-it.com</code></span><span class="tx">Easel이 브라우저를 열어 준다. 비밀번호는 Google에만 친다.</span><div class="tags"><span class="ec-tag free">무료</span><span class="ec-li">i</span></div></div><div class="st gate"><b><span class="fnum">3</span>Easel로 돌아온다</b><span class="at"><code>127.0.0.1</code> 콜백 → 토큰</span><span class="tx">무료면 여기서 멈추고 ‘Cloud 요청하기’. 관리자가 열면 메일이 온다.</span><div class="tags"><span class="ec-tag free">무료</span><span class="ln">→ 관리자 2</span></div></div><div class="st "><b><span class="fnum">4</span>암호화해서 올리는 중</b><span class="at">Easel → R2</span><span class="tx">보드·에셋·댓글 한 묶음. 키는 이 컴퓨터에만.</span><div class="tags"><span class="ec-tag paid">Cloud</span><span class="ec-li">a</span><span class="ec-li">b</span></div></div><div class="st "><b><span class="fnum">5</span>링크 둘</b><span class="at">보기 · 댓글</span><span class="tx">복사해서 보낸다. Easel을 꺼도 열린다.</span><div class="tags"><span class="ec-tag paid">Cloud</span><span class="ec-li">d</span></div></div></div><div class="lane"><div class="who"><strong>게스트</strong><span>아무 때나, 계정 없이</span></div><div class="st "><b><span class="fnum">1</span>링크를 연다</b><span class="at"><code>easel.d-t-it.com/live/#…</code></span><span class="tx">공유한 사람 컴퓨터가 꺼져 있어도 열린다.</span><div class="tags"><span class="ec-tag free">무료</span></div></div><div class="st "><b><span class="fnum">2</span>이름 쓰고 들어가기</b><span class="at">댓글 링크일 때</span><span class="tx">실시간 공유와 같은 첫 장.</span><div class="tags"><span class="ec-tag free">무료</span></div></div><div class="st "><b><span class="fnum">3</span>사본을 본다</b><span class="at"><code>room.easel.d-t-it.com</code> 프레임</span><span class="tx">아래 막대에 ‘클라우드 사본 · 언제 올림’.</span><div class="tags"><span class="ec-tag free">무료</span><span class="ec-li">c</span></div></div><div class="st "><b><span class="fnum">4</span>댓글을 남긴다</b><span class="at">클라우드 댓글함 (암호문)</span><span class="tx">“다음에 Easel을 열 때 전해져요.”</span><div class="tags"><span class="ec-tag free">무료</span><span class="ec-li">e</span><span class="ln">→ 나중에 2</span></div></div><div class="st empty"></div></div><div class="lane"><div class="who"><strong>공유한 사람</strong><span>나중에</span></div><div class="st "><b><span class="fnum">1</span>새 댓글 메일</b><span class="at">하루 한 번 묶음</span><span class="tx">“새 댓글 3개.” 내용은 없다(서버도 못 읽는다).</span><div class="tags"><span class="ec-tag paid">Cloud</span><span class="ec-li">e</span></div></div><div class="st "><b><span class="fnum">2</span>Easel을 열면 댓글이 온다</b><span class="at">Easel ← 댓글함</span><span class="tx">‘게스트’ 표시로 평소 댓글 자리에. 받은 것은 서버에서 지운다.</span><div class="tags"><span class="ec-tag paid">Cloud</span></div></div><div class="st "><b><span class="fnum">3</span>고치고 저장</b><span class="at">Easel</span><span class="tx">30초 조용하면 저절로 다시 올린다.</span><div class="tags"><span class="ec-tag paid">Cloud</span><span class="ec-li">a</span></div></div><div class="st "><b><span class="fnum">4</span>링크는 그대로, 사본만 새것</b><span class="at">보기 · 댓글</span><span class="tx">답글·해결도 함께 실려 간다.</span><div class="tags"><span class="ec-tag paid">Cloud</span></div></div><div class="st side"><b>내리기 / 요금제가 낮아지면</b><span class="at">따로 일어나는 일</span><span class="tx">링크가 멈추고 30일 보관. 메일과 Easel 안내.</span><div class="tags"><span class="ec-li">g</span></div></div></div><div class="lane"><div class="who"><strong>관리자</strong><span>허용 목록의 Google 계정</span></div><div class="st "><b><span class="fnum">1</span>관리자 페이지</b><span class="at"><code>cloud.easel.d-t-it.com/admin</code></span><span class="tx">ADMIN_EMAILS에 있는 계정만.</span><div class="tags"><span class="ec-li">h</span></div></div><div class="st "><b><span class="fnum">2</span>요금제 올리기 · 낮추기</b><span class="at">계정 › 요금제</span><span class="tx">Cloud 요청을 보고 연다. 만료일은 고를 수 있고 사유는 꼭 쓴다.</span><div class="tags"><span class="ln">← 처음 3</span><span class="ec-li">f</span></div></div><div class="st "><b><span class="fnum">3</span>신고를 본다</b><span class="at">캔버스 › 신고</span><span class="tx">신고자가 붙인 링크가 있으면 그 링크로 본다. 아니면 메타데이터만.</span><div class="tags"><span class="ec-li">b</span></div></div><div class="st "><b><span class="fnum">4</span>내리기 · 풀기</b><span class="at">캔버스 › 사유 필수</span><span class="tx">링크는 바로 멈추고, 지우는 것은 30일 뒤.</span><div class="tags"><span class="ec-li">g</span></div></div><div class="st "><b><span class="fnum">5</span>기록에 남는다</b><span class="at">기록 (추가만)</span><span class="tx">누가·언제·무엇을·왜. 공유한 사람에게 메일.</span><div class="tags"><span class="ec-li">h</span></div></div></div></div></body>
+</html>

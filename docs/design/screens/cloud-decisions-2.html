@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud · Decisions f–j</title>
+<link rel="stylesheet" href="../assets/easel.css">
+<style>
+/* Easel Cloud proposal, drawn with the app's own stylesheet (0.7.0, Korean). Everything with an ec- class is the proposal; orange letters match the decisions boards. */
+html,body,#root{width:1440px;height:900px}
+/* ---- Easel Cloud proposal (ec-) ---- */
+.ec-l{position:absolute;z-index:600;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:11px;background:var(--accent);color:var(--accent-text);font:600 13px/1 var(--sans,system-ui);box-shadow:0 0 0 2px var(--panel)}
+.ec-li{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;border-radius:10px;background:var(--accent);color:var(--accent-text);font-size:13px;line-height:1;font-weight:600;vertical-align:-4px}
+.ec-note{position:absolute;z-index:500;display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:12px;background:var(--panel);box-shadow:var(--float),inset 0 0 0 1px var(--line);font-size:14px;line-height:21px;color:var(--text);word-break:keep-all}
+.ec-note h3{margin:0;display:flex;align-items:center;gap:8px;font-size:15px;line-height:22px;font-weight:600}
+.ec-note p{margin:0}
+.ec-note .ec-why{color:var(--muted)}
+.ec-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:13px;line-height:20px;font-weight:600;white-space:nowrap}
+.ec-tag.free{background:var(--panel-2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.ec-tag.paid{background:var(--accent-weak);color:var(--accent)}
+.ec-cloud{flex:none}
+
+html,body{margin:0;background:var(--canvas,#ebe9e4);color:var(--text);font-size:13px;line-height:18px;word-break:keep-all}
+
+body{padding:44px 64px;box-sizing:border-box}
+h1{margin:0 0 6px;font-size:30px;line-height:38px;font-weight:700}
+.lead{margin:0 0 20px;font-size:16px;line-height:24px;color:var(--muted)}
+.cols,.row{display:grid;grid-template-columns:300px 1fr 1fr 1fr;column-gap:28px}
+.cols{padding:0 24px 8px;font-size:13px;line-height:18px;font-weight:600;color:var(--muted)}
+.rows{display:flex;flex-direction:column;gap:10px}
+.row{padding:14px 24px;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;line-height:21px}
+.row h2{margin:0;display:flex;gap:10px;font-size:17px;line-height:24px;font-weight:600}
+.row h2 .n{flex:none;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:13px;background:var(--accent);color:var(--accent-text);font-size:14px;font-weight:600}
+.row p{margin:0}
+.row .alt,.row .cost{color:var(--muted)}
+.row .alt b,.row .cost b{color:var(--text);font-weight:600}
+.foot{margin-top:14px;font-size:14px;line-height:21px;color:var(--muted)}
+.foot b{color:var(--text);font-weight:600}
+
+</style>
+</head>
+<body><h1>Easel Cloud · 설계 결정 f–j</h1><p class="lead">요금제, 지우기, 관리자, 스택, 열기 전에 갖출 것. 보드의 주황 글자가 결정과 짝이다.</p><div class="cols"><span>결정</span><span>이렇게 한다 (추천)</span><span>하지 않은 쪽</span><span>치르는 것</span></div><div class="rows"><div class="row"><h2><span class="n">f</span><span>무료는 지금 그대로, Cloud만 항상 열린 링크</span></h2><p>무료 = 실시간 공유(지금과 같음). Cloud = 항상 열린 캔버스 20개, 하나에 100MB, 모두 2GB, 게스트 수는 두지 않고 요청 속도만 막는다. 무료 맛보기는 없고, ‘Cloud 요청하기’를 받으면 관리자가 30일 체험으로 연다.</p><p class="alt">무료에 캔버스 1개(7일). 써 보기는 쉽지만, 누구나 가입만으로 아무 HTML을 공개 주소에 띄울 수 있고 내용은 관리자도 못 읽는다(b). 피싱 호스팅 창구가 된다.</p><p class="cost">써 보려면 사람 손을 기다려야 한다(하루 안에 처리 목표). 요청 처리는 관리자 일이다.</p></div><div class="row"><h2><span class="n">g</span><span>낮추거나 내려도 바로 지우지 않는다</span></h2><p>요금제를 낮추거나 관리자가 내리면 링크는 바로 멈추고 안내 페이지를 보인다. 데이터는 30일 두고, 그 안에 풀리면 그대로 돌아온다. 공유한 사람에게 메일과 Easel 안내. 본인이 내린 것도 같고, ‘지금 지우기’만 바로 지운다.</p><p class="alt">바로 지우기. 단순하지만 실수 한 번에 아직 받아 가지 않은 게스트 댓글까지 사라진다.</p><p class="cost">지울 날을 세는 예약 작업 하나와 30일치 저장 비용. 멈춘 링크 페이지 하나.</p></div><div class="row"><h2><span class="n">h</span><span>관리자는 설정의 허용 목록, 모든 조치는 사유와 함께 기록</span></h2><p>Worker 비밀값 ADMIN_EMAILS에 있는 Google 계정만 /admin에 들어간다. 요금제 바꾸기·내리기·풀기는 사유를 써야 눌린다. 기록은 추가만 되고 고치거나 지우는 길이 없다. 관리자 세션은 8시간.</p><p class="alt">DB의 관리자 열과 화면에서 관리자 늘리기. 관리자 계정 하나가 털리면 관리자를 더 만들 수 있다.</p><p class="cost">관리자를 바꾸려면 배포해야 한다. 관리자 화면은 메타데이터만 보여 줘서 판단 재료가 적다.</p></div><div class="row"><h2><span class="n">i</span><span>Worker + D1 + R2, 로그인은 브라우저에서 하고 localhost로 돌아온다</span></h2><p>cloud.easel.d-t-it.com 한 Worker가 로그인·대시보드·관리자·API. D1에 계정·캔버스·댓글(암호문)·신고·기록, R2에 암호화된 사본. Easel은 브라우저로 로그인 페이지를 열고(state·PKCE), 127.0.0.1 콜백으로 받은 일회용 코드를 토큰으로 바꿔 사용자 설정 폴더에 둔다.</p><p class="alt">Supabase·Firebase 같은 별도 백엔드, 또는 Easel 안 로그인 창. 백엔드가 둘이 되거나, 앱이 Google 비밀번호 입력을 받게 된다.</p><p class="cost">cloud.easel.d-t-it.com은 2단계 이름이라 room처럼 Worker 사용자 도메인으로 인증서를 받는다. 무료 한도를 넘으면 Workers 유료 플랜.</p></div><div class="row"><h2><span class="n">j</span><span>계정과 메일을 모으므로 열기 전에 갖출 것</span></h2><p>개인정보처리방침(모으는 것, 맡기는 곳: Cloudflare·Google·메일 발송, 국외 이전), 이용약관(금지 내용, 내리기 기준, 30일 보관), 연락처와 신고 창구, 계정 삭제(캔버스·댓글 바로 삭제, 기록에는 계정 번호만).</p><p class="alt">베타라며 나중에 붙이기. 이메일을 모으는 순간 개인정보보호법 대상이고, Google 로그인 동의 화면 검증에도 방침 주소가 필요하다.</p><p class="cost">개발 전에 문서 넷과 삭제 흐름을 먼저 만든다(servicekit privacy·legal 모듈). 모든 게스트 페이지에 ‘신고’ 링크.</p></div></div><p class="foot"><b>숫자의 근거</b> · Easel 자신의 디자인 캔버스(보드 75장, 에셋 포함)가 약 12MB, 데모 캔버스는 0.2MB. 100MB면 사진 많은 캔버스도 들어간다. 2GB를 다 쓰는 계정이 다섯을 넘으면 R2 무료 한도(10GB)를 넘는다.</p></body>
+</html>

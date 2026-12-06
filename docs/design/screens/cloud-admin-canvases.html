@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud · Admin · Canvases</title>
+<link rel="stylesheet" href="../assets/easel.css">
+<style>
+/* Easel Cloud proposal, drawn with the app's own stylesheet (0.7.0, Korean). Everything with an ec- class is the proposal; orange letters match the decisions boards. */
+html,body,#root{width:1440px;height:900px}
+/* ---- Easel Cloud proposal (ec-) ---- */
+.ec-l{position:absolute;z-index:600;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:11px;background:var(--accent);color:var(--accent-text);font:600 13px/1 var(--sans,system-ui);box-shadow:0 0 0 2px var(--panel)}
+.ec-li{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;border-radius:10px;background:var(--accent);color:var(--accent-text);font-size:13px;line-height:1;font-weight:600;vertical-align:-4px}
+.ec-note{position:absolute;z-index:500;display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:12px;background:var(--panel);box-shadow:var(--float),inset 0 0 0 1px var(--line);font-size:14px;line-height:21px;color:var(--text);word-break:keep-all}
+.ec-note h3{margin:0;display:flex;align-items:center;gap:8px;font-size:15px;line-height:22px;font-weight:600}
+.ec-note p{margin:0}
+.ec-note .ec-why{color:var(--muted)}
+.ec-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:13px;line-height:20px;font-weight:600;white-space:nowrap}
+.ec-tag.free{background:var(--panel-2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.ec-tag.paid{background:var(--accent-weak);color:var(--accent)}
+.ec-cloud{flex:none}
+
+html,body{margin:0;background:var(--canvas,#ebe9e4);color:var(--text);font-size:13px;line-height:18px;word-break:keep-all}
+
+.w{position:relative;width:1440px;height:900px;background:var(--panel-2);display:flex;flex-direction:column}
+.w-top{flex:none;display:flex;align-items:center;gap:12px;height:60px;padding:0 32px;background:var(--panel);box-shadow:inset 0 -1px 0 var(--line)}
+.w-top .w-prod{font-size:15px;font-weight:600;color:var(--muted);padding-left:10px;margin-left:2px;box-shadow:inset 1px 0 0 var(--line)}
+.w-top .w-nav{display:flex;gap:4px;margin-left:28px}
+.w-top .w-nav a{height:32px;padding:0 12px;border-radius:8px;display:flex;align-items:center;font-size:14px;color:var(--muted)}
+.w-top .w-nav a.on{background:var(--pressed);color:var(--text);font-weight:600}
+.w-me{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.av{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:14px;background:var(--select);color:#fff;font-size:13px;font-weight:600}
+.w-main{flex:1;min-height:0;display:grid;gap:24px;padding:28px 32px 0}
+.w h1{margin:0;font-size:24px;line-height:32px;font-weight:700}
+.w h2{margin:0;font-size:16px;line-height:22px;font-weight:600}
+.card{background:var(--panel);border-radius:12px;box-shadow:var(--shadow-1)}
+.w table{width:100%;border-collapse:collapse;font-size:14px;line-height:20px}
+.w th{height:40px;padding:0 14px;text-align:left;font-size:13px;font-weight:600;color:var(--muted);box-shadow:inset 0 -1px 0 var(--line);white-space:nowrap}
+.w td{height:56px;padding:0 14px;box-shadow:inset 0 -1px 0 var(--line);vertical-align:middle}
+.w tr:last-child td{box-shadow:none}
+.w td.r,.w th.r{text-align:right;font-variant-numeric:tabular-nums}
+.w .sub{display:block;font-size:13px;line-height:18px;color:var(--muted)}
+.w .mono{font:13px/18px var(--mono);color:var(--muted)}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;border:0;border-radius:8px;background:var(--panel-2);color:var(--text);font-size:13px;font-weight:400;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line)}
+.b.k{background:var(--text);color:var(--panel);font-weight:600;box-shadow:none}
+.b.red{background:transparent;color:var(--warn);box-shadow:none;padding:0 6px}
+.b.danger{background:var(--warn);color:#fff;font-weight:600;box-shadow:none}
+.b.ghost{background:transparent;box-shadow:none;color:var(--text);text-decoration:underline;text-underline-offset:2px;padding:0 4px}
+.b[disabled]{opacity:.4}
+.pl{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:13px;font-weight:600;white-space:nowrap}
+.pl.cloud{background:var(--accent-weak);color:var(--accent)}
+.pl.free{background:var(--panel-2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.pl.req{background:var(--select-weak);color:var(--select)}
+.pl.down{background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--warn)}
+.pl.paused{background:var(--panel-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.meter{display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:20px}
+.meter .top{display:flex;justify-content:space-between}
+.meter .top span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
+.meter i{display:block;height:6px;border-radius:3px;background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.meter i b{display:block;height:100%;background:var(--text)}
+.w-foot{flex:none;display:flex;gap:18px;padding:16px 32px;font-size:13px;color:var(--muted)}
+.w-foot a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+.w-foot span{margin-left:auto}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.field .in{height:34px;padding:0 10px;border-radius:8px;background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;font-size:14px;color:var(--text)}
+.field textarea{height:64px;padding:8px 10px;border:0;border-radius:8px;background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line);font:inherit;font-size:14px;line-height:20px;color:var(--text);resize:none}
+.radio{display:flex;gap:6px}
+.radio span{height:32px;padding:0 12px;border-radius:8px;display:flex;align-items:center;font-size:14px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);background:var(--panel)}
+.radio span.on{background:var(--text);color:var(--panel);font-weight:600;box-shadow:none}
+.search{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:8px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;color:var(--muted)}
+.tabs{display:flex;gap:4px}
+.tabs span{height:32px;padding:0 12px;border-radius:8px;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+.tabs span.on{background:var(--pressed);color:var(--text);font-weight:600}
+.tabs em{font-style:normal;font-weight:600;color:var(--accent)}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.log li{display:grid;grid-template-columns:96px 1fr;gap:2px 12px;padding:10px 0;box-shadow:inset 0 -1px 0 var(--line);font-size:13px;line-height:19px}
+.log li:last-child{box-shadow:none}
+.log .t{color:var(--muted);font-variant-numeric:tabular-nums}
+.log .why{grid-column:2;color:var(--muted)}
+.w .switch{position:relative;flex:none;width:28px;height:16px;padding:0;border:0;border-radius:8px;background:var(--box-ring)}
+.w .switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:6px;background:var(--panel)}
+.w .switch.on{background:var(--select)}
+.w .switch.on::after{left:14px}
+.acts{display:flex;gap:10px;align-items:center}
+.tr-on td{background:color-mix(in srgb,var(--select) 7%,transparent)}
+
+.w-main{grid-template-columns:1fr 470px;padding-top:24px}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.bar{display:flex;align-items:center;gap:12px}
+.bar .search{width:300px}
+.panel{display:flex;flex-direction:column;gap:12px;padding:20px 22px;overflow:hidden}
+.panel h2{display:flex;align-items:center;gap:8px}
+.panel .muted{font-size:13px;line-height:19px;color:var(--muted);margin:0}
+.sep{height:1px;background:var(--line);margin:2px -22px}
+.kvs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kvs div{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--muted)}
+.kvs b{font-size:15px;line-height:20px;color:var(--text);font-weight:600}
+.rep{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:8px;background:var(--panel-2);font-size:13px;line-height:19px}
+.rep .h{display:flex;gap:8px;align-items:center;color:var(--muted)}
+.rep .h b{color:var(--text);font-weight:600}
+.rep .b{align-self:flex-start;margin-top:4px}
+
+</style>
+</head>
+<body><div id="root"><div class="w"><div class="w-top"><svg aria-label="Easel" xmlns="http://www.w3.org/2000/svg" width="77" height="20" viewBox="0 0 77 20"><rect x="0" y="0" width="20" height="20" rx="4.38" fill="#111111"/><path fill="#ebeae6" shape-rendering="crispEdges" d="M5 3h10v2h-10zM5 9h9v2h-9zM5 15h10v2h-10zM5 5h2v1h-2zM5 14h2v1h-2z"/><path fill="#111111" d="M28 17.2V2.8H30.6V17.2ZM29.24 17.2V15.15H38.36V17.2ZM29.24 10.81V8.78H37.65V10.81ZM29.24 4.85V2.8H38.15V4.85ZM46.54 17.2Q46.43 16.79 46.39 16.31Q46.35 15.83 46.35 15.17H46.26V10.33Q46.26 9.53 45.81 9.11Q45.36 8.69 44.43 8.69Q43.54 8.69 43.01 9.02Q42.48 9.35 42.36 9.97H39.94Q40.11 8.56 41.3 7.68Q42.49 6.8 44.52 6.8Q46.62 6.8 47.7 7.75Q48.78 8.71 48.78 10.53V15.17Q48.78 15.65 48.85 16.14Q48.91 16.64 49.05 17.2ZM43 17.4Q41.46 17.4 40.55 16.63Q39.64 15.86 39.64 14.56Q39.64 13.17 40.66 12.34Q41.68 11.51 43.55 11.24L46.72 10.76V12.36L43.96 12.79Q43.05 12.93 42.61 13.28Q42.16 13.63 42.16 14.27Q42.16 14.87 42.58 15.17Q42.99 15.48 43.74 15.48Q44.81 15.48 45.54 14.94Q46.26 14.39 46.26 13.61L46.53 15.15Q46.13 16.25 45.22 16.83Q44.31 17.4 43 17.4ZM55.03 17.4Q52.91 17.4 51.66 16.51Q50.41 15.62 50.27 14.03H52.57Q52.69 14.81 53.32 15.22Q53.95 15.63 55.05 15.63Q56.03 15.63 56.51 15.31Q57 15 57 14.42Q57 13.99 56.72 13.72Q56.44 13.45 55.66 13.27L54.02 12.91Q52.34 12.53 51.53 11.77Q50.73 11.01 50.73 9.85Q50.73 8.42 51.81 7.61Q52.9 6.8 54.82 6.8Q56.72 6.8 57.87 7.61Q59.01 8.41 59.14 9.85H56.84Q56.74 9.23 56.21 8.9Q55.69 8.57 54.76 8.57Q53.9 8.57 53.46 8.85Q53.02 9.13 53.02 9.63Q53.02 10.05 53.36 10.31Q53.71 10.58 54.51 10.77L56.27 11.17Q57.77 11.51 58.53 12.35Q59.3 13.19 59.3 14.35Q59.3 15.79 58.18 16.6Q57.06 17.4 55.03 17.4ZM65.97 17.4Q64.35 17.4 63.13 16.72Q61.92 16.05 61.25 14.85Q60.57 13.65 60.57 12.09Q60.57 10.51 61.24 9.32Q61.91 8.13 63.12 7.47Q64.33 6.8 65.91 6.8Q67.44 6.8 68.56 7.43Q69.69 8.07 70.3 9.2Q70.92 10.33 70.92 11.87Q70.92 12.15 70.9 12.39Q70.89 12.63 70.85 12.86H62.15V11.09H68.91L68.39 11.58Q68.39 10.14 67.72 9.42Q67.06 8.69 65.89 8.69Q64.59 8.69 63.85 9.58Q63.11 10.46 63.11 12.12Q63.11 13.77 63.85 14.64Q64.59 15.51 65.98 15.51Q66.79 15.51 67.38 15.2Q67.97 14.9 68.26 14.27H70.65Q70.15 15.73 68.95 16.56Q67.75 17.4 65.97 17.4ZM72.79 17.2V2.8H75.33V17.2Z"/></svg>
+<span class="w-prod">Cloud · 관리자</span><nav class="w-nav"><a class="">계정</a><a class="on">캔버스</a><a class="">기록</a></nav><div class="w-me"><span class="pl free">관리자 · 세션 7시간 남음</span>admin@d-t-it.com<span class="av" style="background:var(--text)">관</span></div></div>
+<div class="w-main">
+<div class="col">
+<div class="bar"><h1>캔버스</h1><div class="search"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1"><path d="M8 13.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11ZM12 12L15.5 15.5"/></svg>캔버스 번호나 이메일로 찾기</div></div>
+<div class="tabs"><span class="on">신고 <em>2</em></span><span>모든 캔버스 412</span><span>내린 것 5</span></div>
+<div class="card"><table><thead><tr><th>캔버스 · 주인</th><th>신고 사유</th><th class="r">신고</th><th class="r">크기</th><th>올림</th><th class="r">조회 (7일)</th><th>신고자 링크</th><th>상태</th></tr></thead><tbody><tr class="tr-on"><td><span class="mono" style="color:var(--text)">cv_7Q3FK2</span><span class="sub">jw.lee@studio-ar.kr</span></td><td>피싱·사칭</td><td class="r">3</td><td class="r">2.1MB</td><td>12월 6일</td><td class="r">1,840</td><td>있음</td><td><span class="pl down">새 신고</span></td></tr><tr class=""><td><span class="mono" style="color:var(--text)">cv_P9XA01</span><span class="sub">nara.ux@gmail.com</span></td><td>저작권</td><td class="r">1</td><td class="r">14MB</td><td>12월 2일</td><td class="r">56</td><td>없음</td><td><span class="pl down">새 신고</span></td></tr><tr class=""><td><span class="mono" style="color:var(--text)">cv_2LMC8T</span><span class="sub">team@farm.club</span></td><td>기타</td><td class="r">1</td><td class="r">6.1MB</td><td>12월 3일</td><td class="r">7</td><td>있음</td><td><span class="pl free">문제 없음 · 닫음</span></td></tr><tr class=""><td><span class="mono" style="color:var(--text)">cv_H4ZR6E</span><span class="sub">d.choi@gmail.com</span></td><td>피싱·사칭</td><td class="r">4</td><td class="r">0.4MB</td><td>12월 4일</td><td class="r">3,210</td><td>있음</td><td><span class="pl paused">내림 · 1월 4일 지움</span></td></tr></tbody></table></div>
+<p style="margin:0;font-size:13px;line-height:19px;color:var(--muted)">이름도 내용도 없다. 번호·주인·크기·날짜·조회 수·신고만. 조회가 갑자기 늘거나, 새 계정의 작은 캔버스에 신고가 몰리는 것이 신호다.</p>
+</div>
+<div class="card panel">
+<h2><span class="mono" style="color:var(--text);font-size:15px">cv_7Q3FK2</span><span class="pl down">새 신고 3</span></h2>
+<p class="muted">jw.lee@studio-ar.kr · Cloud · 11월 30일 가입</p>
+<div class="kvs"><div>크기<b>2.1MB</b></div><div>파일<b>6개</b></div><div>올림<b>12월 6일</b></div><div>조회 7일<b>1,840</b></div></div>
+<div class="sep"></div>
+<h2 style="font-size:15px">신고</h2>
+<div class="rep"><div class="h"><b>피싱·사칭</b>12월 7일 09:12 · 신고자 링크 있음</div><span>은행 로그인 화면처럼 보이고 아이디·비밀번호를 받습니다.</span><button class="b"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M7.5 11.5H5.5a3 3 0 0 1 0-6h2M10.5 5.5h2a3 3 0 0 1 0 6h-2M6 8.5H12"></path></svg>신고자가 보낸 링크로 열기</button></div>
+<p class="muted">링크를 열면 ‘관리자가 열어 봄’이 기록에 남아요. 신고 2건 더 · 같은 사유</p>
+<div class="sep"></div>
+<h2 style="font-size:15px">내리기</h2>
+<div class="radio"><span class="on">피싱·사칭</span><span>불법</span><span>저작권</span><span>기타</span></div>
+<label class="field">사유 (꼭 쓰세요)<textarea>신고자 링크로 확인. 은행 로그인 화면을 흉내 내고 입력을 받음.</textarea></label>
+<div class="acts"><button class="b danger">내리기</button><button class="b">문제 없음 · 신고 닫기</button></div>
+<p class="muted">링크는 바로 멈추고, 데이터는 30일 뒤 지워져요. 주인에게 메일과 Easel 안내가 가요. 30일 안에는 ‘풀기’로 되돌릴 수 있어요.</p>
+</div>
+</div>
+<div class="w-foot"><span style="margin-left:0">허용 목록(ADMIN_EMAILS)의 계정만 · 모든 조치는 사유와 함께 기록에 남아요.</span></div>
+</div></div>
+<span class="ec-l" style="left:6px;top:153px">b</span>
+<span class="ec-l" style="left:926px;top:390px">b</span>
+<span class="ec-l" style="left:926px;top:560px">g</span>
+<span class="ec-l" style="left:926px;top:620px">h</span>
+<div class="ec-note" style="left:32px;top:520px;width:860px"><h3><span class="ec-li">b</span>읽어서 내리지 않고, 신고와 메타데이터로 내린다</h3><p>서버에는 암호문뿐이라 관리자가 먼저 들여다볼 수 없다. 대신 모든 게스트 페이지의 ‘신고’에서 신고자가 링크 전체를 붙일 수 있고(양식에 “붙이면 운영자가 이 캔버스를 볼 수 있어요”라고 적는다), 관리자는 그 링크로만 본다. 링크가 없는 신고는 메타데이터와 신고 수로 판단하거나, 주인에게 묻는다.</p><p class="ec-why">하지 않은 쪽: 평문으로 두고 자동 검사. 피싱은 더 빨리 잡지만, 모든 사용자의 디자인을 운영자가 읽을 수 있게 된다.</p></div>
+</body>
+</html>

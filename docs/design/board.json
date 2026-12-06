@@ -166,7 +166,16 @@
     "live-edit-popover.html": {"x":3040,"y":40900,"w":1440,"h":900,"title":"Live share · Edit together · Share popover, edit link"},
     "live-edit-guest.html": {"x":0,"y":41960,"w":1440,"h":900,"title":"Live share · Edit together · Guest view (edit link)"},
     "live-edit-owner.html": {"x":1520,"y":41960,"w":1440,"h":900,"title":"Live share · Edit together · Your canvas while a guest edits"},
-    "live-edit-states.html": {"x":3040,"y":41960,"w":1440,"h":900,"title":"Live share · Edit together · Edge states"}
+    "live-edit-states.html": {"x":3040,"y":41960,"w":1440,"h":900,"title":"Live share · Edit together · Edge states"},
+    "cloud-decisions.html": {"x":0,"y":43560,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Decisions a–e"},
+    "cloud-decisions-2.html": {"x":1520,"y":43560,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Decisions f–j"},
+    "cloud-flow.html": {"x":3040,"y":43560,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Flow"},
+    "cloud-popover.html": {"x":0,"y":44620,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Share popover, cloud section"},
+    "cloud-guest.html": {"x":1520,"y":44620,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Guest view of a cloud link"},
+    "cloud-dashboard.html": {"x":3040,"y":44620,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Cloud dashboard (web)"},
+    "cloud-admin-accounts.html": {"x":0,"y":45680,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Admin · Accounts"},
+    "cloud-admin-canvases.html": {"x":1520,"y":45680,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Admin · Canvases and reports"},
+    "cloud-states.html": {"x":3040,"y":45680,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Edge states"}
   },
   "order": [
     "canvas-light.html",
@@ -243,9 +252,20 @@
     "live-edit-popover.html",
     "live-edit-guest.html",
     "live-edit-owner.html",
-    "live-edit-states.html"
+    "live-edit-states.html",
+    "cloud-decisions.html",
+    "cloud-decisions-2.html",
+    "cloud-flow.html",
+    "cloud-popover.html",
+    "cloud-guest.html",
+    "cloud-dashboard.html",
+    "cloud-admin-accounts.html",
+    "cloud-admin-canvases.html",
+    "cloud-states.html"
   ],
   "notes": {
+    "ec0": {"kind":"title","x":0,"y":43260,"maxW":4500,"text":"Proposal · Easel Cloud · Always-on share"},
+
     "le0": {"kind":"title","x":0,"y":40600,"maxW":4500,"text":"Live share · Edit together — built in 0.7.0 (guest panel is a floating card; follow a person added)"},
 
     "a0": {"kind":"sticky","x":4240,"y":0,"w":760,"text":"Built 2026-11-15 · direction A, Open canvas\nRule: the work reaches all four edges of the window. Tools sit on top of it: two cards, one dock.\nThree decisions came with it:\na. The context line. One slot 8px above the dock holds the hint or the element toolbar, never both; nothing floats next to a selection.\nb. A card is as tall as what it has to say. At rest the inspector is its 48px header; a card grows in height only and the boards never move.\nc. Boards run under the cards. Fit all and zoom to selection keep to the clear area between them.\nEvery board on this canvas except the live link proposal is drawn from the running app.","color":"blue"},
