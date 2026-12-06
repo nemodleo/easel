@@ -338,8 +338,9 @@ export function App() {
   const toast = useToast();
   const ask = useDialog();
   /** The one way to change your name: comments, and the name live-share guests see (saved on this computer, not in the folder) */
-  const renameAuthor = async () => {
-    const r = await ask.prompt({ title: strings.dialog.authorTitle, label: strings.dialog.name, value: author, ok: strings.dialog.save });
+  /** title: the dialog's own (from the Share popover it reads as the name guests see) */
+  const renameAuthor = async (title: string = strings.dialog.authorTitle) => {
+    const r = await ask.prompt({ title, label: strings.dialog.name, value: author, ok: strings.dialog.save });
     if (!r?.value.trim()) return;
     setAuthor(r.value.trim());
     try {
@@ -3641,7 +3642,7 @@ export function App() {
               <span className="ask-ai-short" aria-hidden="true">AI</span>
               {req.host && <ReqCount n={waitingOn(comments)} />}
             </button>
-            <ShareButton pages={pages} currentPage={currentPage} selected={selected} owner={author} onRename={() => void renameAuthor()} />
+            <ShareButton pages={pages} currentPage={currentPage} selected={selected} owner={author} onRename={() => void renameAuthor(strings.live.shownAs)} />
             {!focusFile && (
             <button
               className={`icon-btn oc-ib oc-play ${menu?.className?.startsWith("play-menu") ? "on" : ""}`}
@@ -3847,7 +3848,7 @@ export function App() {
         <Inspector
           section={cmtAll ? "comments" : "props"}
           author={author || strings.app.defaultAuthor}
-          onAuthor={renameAuthor}
+          onAuthor={() => void renameAuthor()}
           onAskAI={(c) => askAi(() => markComment(c), () => sendCommentToChat(c))}
           host={req.host}
           onAddForAi={async (text, path) => {
