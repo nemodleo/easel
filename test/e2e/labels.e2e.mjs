@@ -139,3 +139,48 @@ test("a board that declares adjustable values offers them on its label; they ope
   await env.write(`screens/${T}`, orig);
   assert.deepEqual(env.errors, []);
 });
+
+// A title note never drops below ~12px on screen, so zoomed far out it grows past its place and lands on the names of the boards under
+// it. The title wins: a name it covers gives way (hidden, its place kept); names it does not reach, and every name at 100%, stay
+test("zoomed far out, a board name under a title note held at 12px gives way; at 100% every name is back", async () => {
+  const { page, url } = env;
+  const orig = await env.read("board.json");
+  const b = JSON.parse(orig);
+  b.notes = { ...b.notes, t1: { kind: "title", x: 0, y: -260, maxW: 3000, text: "Farms" } };
+  await env.write("board.json", JSON.stringify(b, null, 2));
+  try {
+    await fresh(page, url, 480, 800);
+    await page.mouse.move(470, 700);
+    await page.keyboard.press("Shift+Digit1");
+    // 14%: the title (72px) is held at 12px, and a 390px board is still wide enough (48px) to show its name
+    const zoom = () => page.evaluate(() => Number(/scale\(([\d.]+)\)/.exec(document.querySelector(".world").style.transform)[1]));
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, Math.log((await zoom()) / 0.14) / 0.01);
+    await page.keyboard.up("Control");
+    await wait(600);
+    const seen = () =>
+      page.evaluate(() => {
+        const note = document.querySelector('[data-note="t1"]');
+        const n = note.querySelector(".note-text").getBoundingClientRect();
+        const names = [...document.querySelectorAll(".board")].map((el) => {
+          const t = el.querySelector(".board-title");
+          const r = t.getBoundingClientRect();
+          return { file: el.dataset.file, shown: getComputedStyle(t).visibility === "visible" && getComputedStyle(t).display !== "none", hit: r.left < n.right && n.left < r.right && r.top < n.bottom && n.top < r.bottom };
+        });
+        return { scaled: /scale/.test(note.style.transform), names };
+      });
+    const far = await seen();
+    assert.ok(far.scaled, "the title is held at its minimum");
+    assert.ok(far.names.some((x) => x.hit), "the title reaches a board name");
+    assert.deepEqual(far.names.filter((x) => x.hit && x.shown), [], "no name drawn under the title");
+    assert.ok(far.names.some((x) => !x.hit && x.shown), "names the title does not reach stay");
+    await page.keyboard.press("ControlOrMeta+Digit0");
+    await wait(800);
+    const near = await seen();
+    assert.ok(!near.scaled);
+    assert.equal(await page.locator(".board-label.yield").count(), 0, "at 100% no name gives way");
+    assert.deepEqual(env.errors, []);
+  } finally {
+    await env.write("board.json", orig);
+  }
+});
