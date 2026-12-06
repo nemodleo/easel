@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 import { api, sendLiveCursor } from "./api";
+import { between, easeOut, fitShared, sameShared, shareOf, type Area, type SharedView } from "./follow";
 import { elementAt, rectOf } from "./editor";
 import { Icon } from "./icons";
 import { strings } from "./strings";
@@ -17,6 +18,8 @@ export type LivePeer = { id: number; name: string; color: string; x: number; y: 
 /** What an editing person has selected (live share with the edit link): drawn as their colour and "(name) editing" on the element */
 export type LiveSel = { id: number; name: string; color: string; file: string; path: string };
 export type LivePerson = { id: number; name: string; color: string; role?: LiveRole; owner?: boolean };
+/** What another person is looking at (follow.ts SharedView), checked by the owner's side before it reaches anyone */
+export type LiveViewport = SharedView & { id: number; name: string; color: string };
 export type LiveState = {
   status: "off" | "connecting" | "on" | "unavailable";
   /** On, but the relay connection dropped and is being retried (guests keep the last state meanwhile) */
@@ -33,6 +36,12 @@ const OFF: LiveState = { status: "off", error: null, relay: "", links: {}, guest
 let state: LiveState = OFF;
 let peers: LivePeer[] = [];
 let sels: LiveSel[] = [];
+let views: LiveViewport[] = [];
+/** The same list when nothing in it changed: presence comes 20 times a second, and a new array would render what reads it */
+const keep = <T,>(old: T[], next: T[] | undefined): T[] => {
+  const n = next ?? [];
+  return n.length === old.length && JSON.stringify(n) === JSON.stringify(old) ? old : n;
+};
 type Edited = { file: string; path: string; name: string; guest: boolean; at: number };
 let edited: Edited | null = null;
 const subs = new Set<() => void>();
@@ -41,7 +50,7 @@ const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f));
 
 export function setLiveState(s: LiveState) {
   state = s;
-  if (s.status !== "on") (peers = []), (sels = []);
+  if (s.status !== "on") (peers = []), (sels = []), (views = []);
   emit();
 }
 export const refreshLive = () =>
@@ -49,11 +58,12 @@ export const refreshLive = () =>
     /* an older server: no live share */
   });
 /** App events: the state changed, or the guests' cursors moved */
-export function liveEvent(e: { type: string; peers?: LivePeer[]; sels?: LiveSel[]; file?: string; path?: string; name?: string; guest?: boolean }) {
+export function liveEvent(e: { type: string; peers?: LivePeer[]; sels?: LiveSel[]; vps?: LiveViewport[]; file?: string; path?: string; name?: string; guest?: boolean }) {
   if (e.type === "live") void refreshLive();
   else if (e.type === "live-presence") {
-    peers = e.peers ?? [];
-    sels = e.sels ?? [];
+    peers = keep(peers, e.peers);
+    sels = keep(sels, e.sels);
+    views = keep(views, e.vps);
     emit();
   } else if (e.type === "live-edited" && e.guest && e.file != null) {
     edited = { file: e.file, path: e.path ?? "", name: e.name ?? "", guest: true, at: Date.now() };
@@ -63,6 +73,8 @@ export function liveEvent(e: { type: string; peers?: LivePeer[]; sels?: LiveSel[
 export const useLiveState = () => useSyncExternalStore(subscribe, () => state, () => state);
 export const useLivePeers = () => useSyncExternalStore(subscribe, () => peers, () => peers);
 export const useLiveSels = () => useSyncExternalStore(subscribe, () => sels, () => sels);
+/** Guests' viewports, for the owner's follow (read without rendering: useFollow subscribes itself) */
+export const ownerViews: Source<LiveViewport[]> = { get: () => views, subscribe };
 /** The last element a guest saved (the owner who has it selected is told: the last save wins) */
 export const useLiveEdited = () => useSyncExternalStore(subscribe, () => edited, () => edited);
 
@@ -124,19 +136,50 @@ export function LiveCursors({ peers, zoom }: { peers: LivePeer[]; zoom: number }
   );
 }
 
-/** Up to `max` round initials, then +n; each one's full name in its title */
-export function Avatars({ people, max = 3, size = 24 }: { people: { id: number; name: string; color: string }[]; max?: number; size?: number }) {
+/** The guests' cursors on the owner's canvas: only this re-renders when someone moves their pointer, not the app */
+export function OwnerCursors({ zoom }: { zoom: number }) {
+  const list = useLivePeers();
+  return list.length ? <LiveCursors peers={list} zoom={zoom} /> : null;
+}
+
+type Face = { id: number; name: string; color: string };
+/** Up to `max` round initials, then +n; each one's full name in its title. With onPick each is a button (follow that person), and
+ * +n opens the rest (onMore with the button's box); `active` is the person being followed (pressed, a ring in their colour) */
+export function Avatars({ people, max = 3, size = 24, onPick, onMore, active = null }: { people: Face[]; max?: number; size?: number; onPick?: (p: Face) => void; onMore?: (rest: Face[], at: DOMRect) => void; active?: number | null }) {
   // More people than places: the last place says +n (so the stack never grows past `max` circles)
   const shown = people.length > max ? people.slice(0, Math.max(1, max - 1)) : people;
-  const more = people.length - shown.length;
+  const rest = people.slice(shown.length);
+  const more = rest.length;
   return (
-    <span className="live-avatars" style={{ ["--av" as string]: `${size}px` }}>
-      {shown.map((p) => (
-        <span key={p.id} className="live-av" style={{ background: personColor(p.color) }} title={p.name}>
-          {initial(p.name)}
-        </span>
-      ))}
-      {more > 0 && <span className="live-av more">+{more}</span>}
+    <span className={`live-avatars ${onPick ? "pick" : ""}`} style={{ ["--av" as string]: `${size}px` }}>
+      {shown.map((p) =>
+        onPick ? (
+          <button
+            key={p.id}
+            type="button"
+            className={`live-av ${active === p.id ? "on" : ""}`}
+            style={{ background: personColor(p.color), ["--pc" as string]: personColor(p.color) }}
+            title={active === p.id ? strings.live.unfollow(p.name) : strings.live.follow(p.name)}
+            aria-label={active === p.id ? strings.live.unfollow(p.name) : strings.live.follow(p.name)}
+            aria-pressed={active === p.id}
+            onClick={() => onPick(p)}
+          >
+            {initial(p.name)}
+          </button>
+        ) : (
+          <span key={p.id} className="live-av" style={{ background: personColor(p.color) }} title={p.name}>
+            {initial(p.name)}
+          </span>
+        ),
+      )}
+      {more > 0 &&
+        (onMore ? (
+          <button type="button" className={`live-av more ${rest.some((p) => p.id === active) ? "on" : ""}`} aria-haspopup="menu" title={strings.live.morePeople(more)} aria-label={strings.live.morePeople(more)} onClick={(e) => onMore(rest, e.currentTarget.getBoundingClientRect())}>
+            +{more}
+          </button>
+        ) : (
+          <span className="live-av more">+{more}</span>
+        ))}
     </span>
   );
 }
@@ -177,8 +220,9 @@ function OwnerName({ owner, onRename }: { owner: string; onRename?: () => void }
   );
 }
 
-export function LiveSection({ owner, onRename }: { owner: string; onRename?: () => void }) {
+export function LiveSection({ owner, onRename, onFollowed }: { owner: string; onRename?: () => void; onFollowed?: () => void }) {
   const live = useLiveState();
+  const following = useFollowing();
   // Renamed while on: guests get the new name at once (their people list and the "ended by" line)
   const on = live.status === "on";
   useEffect(() => {
@@ -291,9 +335,24 @@ export function LiveSection({ owner, onRename }: { owner: string; onRename?: () 
         <ul className="live-people">
           {live.guests.map((g) => (
             <li key={g.id}>
-              <Avatars people={[g]} max={1} size={24} />
-              <span className="live-name">{g.name}</span>
-              <span className="live-prole">{roleName(g.role)}</span>
+              {/* The row follows that person: the canvas shows what they look at until you move it (or Esc) */}
+              <button
+                type="button"
+                className={`live-follow ${following === g.id ? "on" : ""}`}
+                style={{ ["--pc" as string]: personColor(g.color) }}
+                aria-pressed={following === g.id}
+                title={following === g.id ? strings.live.unfollow(g.name) : strings.live.follow(g.name)}
+                onClick={() => {
+                  const on = following !== g.id;
+                  followPerson(g.id);
+                  if (on) onFollowed?.();
+                }}
+              >
+                <Avatars people={[g]} max={1} size={24} />
+                <span className="live-name">{g.name}</span>
+                <span className="live-prole">{roleName(g.role)}</span>
+                <span className="live-follow-act">{following === g.id ? strings.live.stopFollowing : strings.live.followShort}</span>
+              </button>
             </li>
           ))}
         </ul>
@@ -415,5 +474,188 @@ export function GuestBadge() {
     <span className="guest-badge" title={strings.live.guestTitle}>
       {strings.live.guest}
     </span>
+  );
+}
+
+/* ---------- Following a person ---------- */
+
+/** A value that can be read and watched without rendering */
+export type Source<T> = { get: () => T; subscribe: (f: () => void) => () => void };
+export function createSource<T>(initial: T): Source<T> & { set: (v: T) => void } {
+  let v = initial;
+  const fs = new Set<() => void>();
+  return {
+    get: () => v,
+    set(n) {
+      if (n === v) return;
+      v = n;
+      fs.forEach((f) => f());
+    },
+    subscribe: (f) => (fs.add(f), () => void fs.delete(f)),
+  };
+}
+export const useSource = <T,>(s: Source<T>) => useSyncExternalStore(s.subscribe, s.get, s.get);
+
+/** Who this canvas follows (a person's id: 0 is the owner), one per page; the avatar buttons set it, useFollow carries it out */
+const followTarget = createSource<number | null>(null);
+/** Follows `id`, or stops when it is the one being followed already (a second click on the same avatar) */
+export const followPerson = (id: number | null) => followTarget.set(id != null && followTarget.get() === id ? null : id);
+export const useFollowing = () => useSource(followTarget);
+
+/** How long the follower takes to reach each update (ms): about the time between updates, so a moving person reads as one glide */
+export const FOLLOW_MS = 220;
+
+type ViewStoreLike = { get: () => { x: number; y: number; zoom: number }; set: (v: { x: number; y: number; zoom: number }) => void; subscribe: (f: () => void) => () => void };
+
+/**
+ * Carries out following on this canvas: the followed person's view, fitted into our clear area, eased in on every update, their page
+ * switched to. Stops on our own pan or zoom (any change to the view this did not make), Esc, or the person leaving (onGone).
+ * Writes nothing: it only moves this canvas's view. Board contents never render for it (only the canvas's transform moves)
+ */
+export function useFollow(o: {
+  view: ViewStoreLike;
+  views: Source<LiveViewport[]>;
+  /** Everyone who is here now (ids) */
+  present: number[];
+  area: () => Area;
+  page: string | null;
+  /** Page ids this canvas can show (empty: no pages); a page outside them is never followed into */
+  pages: string[];
+  setPage: (id: string) => void;
+  min: number;
+  max: number;
+  onGone?: (name: string) => void;
+}) {
+  const target = useFollowing();
+  const latest = useRef(o);
+  latest.current = o;
+  const nameRef = useRef("");
+  // The person left: following ends, and says so
+  const here = target == null || o.present.includes(target);
+  useEffect(() => {
+    if (here) return;
+    followTarget.set(null);
+    if (nameRef.current) latest.current.onGone?.(nameRef.current);
+  }, [here]);
+  useEffect(() => {
+    if (target == null) return;
+    const { view } = latest.current;
+    let expected = view.get();
+    let anim = 0;
+    let applied: SharedView | null = null;
+    let page = latest.current.page;
+    const set = (v: { x: number; y: number; zoom: number }) => {
+      expected = v;
+      view.set(v);
+    };
+    const apply = () => {
+      const l = latest.current;
+      const vp = l.views.get().find((p) => p.id === target);
+      if (!vp) return;
+      nameRef.current = vp.name;
+      if (sameShared(applied, vp)) return;
+      applied = vp;
+      const area = l.area();
+      let jump = false;
+      // Their page, when this canvas has it (all pages are shown to guests; a page we do not have is never followed into)
+      if (vp.page && l.pages.length && l.pages.includes(vp.page) && vp.page !== page) {
+        page = vp.page;
+        l.setPage(vp.page);
+        jump = true;
+      }
+      const to = fitShared(vp, area, l.min, l.max);
+      cancelAnimationFrame(anim);
+      if (jump) return set(to);
+      const from = view.get();
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, (now - t0) / FOLLOW_MS);
+        set(t >= 1 ? to : between(from, to, easeOut(t), area));
+        if (t < 1) anim = requestAnimationFrame(step);
+      };
+      anim = requestAnimationFrame(step);
+    };
+    const offViews = latest.current.views.subscribe(apply);
+    // Any change to the view that this did not make is the follower moving on their own: following ends
+    const offView = view.subscribe(() => {
+      if (view.get() !== expected) followTarget.set(null);
+    });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") followTarget.set(null);
+    };
+    window.addEventListener("keydown", onKey);
+    apply();
+    return () => {
+      cancelAnimationFrame(anim);
+      offViews();
+      offView();
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [target]);
+  // Our page changed under us (we picked another): that is moving on too
+  useEffect(() => {
+    if (target == null) return;
+    const vp = o.views.get().find((p) => p.id === target);
+    if (vp?.page && o.pages.includes(vp.page) && o.page !== vp.page) followTarget.set(null);
+  }, [o.page]);
+  return target;
+}
+
+/** How often each side tells the others what it looks at (ms): the owner like its cursor, a guest a little less (it is a request) */
+export const SHARE_VIEW_MS = { owner: 100, guest: 200 };
+
+/** Sends this canvas's view (follow.ts shareOf) while `on`: after a pan or zoom at most every `ms`, on a page switch, a resize of the
+ * clear area, and once at the start. `send(null)` when it stops */
+export function useShareView(o: { view: ViewStoreLike; on: boolean; area: () => Area; page: string | null; ms: number; send: (v: SharedView | null) => void; resend?: unknown }) {
+  const latest = useRef(o);
+  latest.current = o;
+  const flushRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!o.on) return;
+    let last = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let sent: SharedView | null = null;
+    const flush = () => {
+      timer = null;
+      last = Date.now();
+      const l = latest.current;
+      const a = l.area();
+      if (a.w < 50 || a.h < 50) return;
+      const v = shareOf(l.view.get(), a, l.page);
+      if (sameShared(sent, v)) return;
+      sent = v;
+      l.send(v);
+    };
+    const kick = () => {
+      if (timer) return;
+      timer = setTimeout(flush, Math.max(0, latest.current.ms - (Date.now() - last)));
+    };
+    flushRef.current = kick;
+    const off = o.view.subscribe(kick);
+    window.addEventListener("resize", kick);
+    flush();
+    return () => {
+      off();
+      window.removeEventListener("resize", kick);
+      if (timer) clearTimeout(timer);
+      flushRef.current = () => {};
+      latest.current.send(null);
+    };
+  }, [o.on]);
+  useEffect(() => flushRef.current(), [o.page, o.resend]);
+}
+
+/** While following: a frame around the canvas in the followed person's colour, and "Following (name)" with Stop at the top */
+export function FollowFrame({ name, color, onStop }: { name: string; color: string; onStop: () => void }) {
+  const c = personColor(color);
+  return (
+    <div className="follow-frame" style={{ ["--pc" as string]: c }} role="status" aria-live="polite">
+      <div className="follow-tag">
+        <span className="follow-text">{strings.live.following(name)}</span>
+        <button type="button" className="follow-stop" title={strings.live.stopFollowingTitle} aria-label={strings.live.unfollow(name)} onClick={onStop}>
+          {strings.live.stopFollowing}
+        </button>
+      </div>
+    </div>
   );
 }

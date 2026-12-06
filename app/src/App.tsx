@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { BoardTags, ChangeOutline, HistoryMenu, TagPopover, useActivity, type GuestGroup, type Step, type Tag } from "./activity";
-import { api, clientId, connectEvents, reportEditing, sendLiveSelect, setAuthorName, type ServerEvent, type UpdateInfo } from "./api";
+import { api, clientId, connectEvents, reportEditing, sendLiveSelect, sendLiveView, setAuthorName, type ServerEvent, type UpdateInfo } from "./api";
 import { Canvas, clamp, fitView, isTyping, MAX_ZOOM, MIN_ZOOM, type BoardAction, type ContextTarget, type Rect } from "./Canvas";
 import { AssetGrid, AssetPicker, uploadAssets, type Asset } from "./assets";
 import { ChatPanel, type Attach, type ChatEvent, type ChatHandle, type RunEnd } from "./chat";
@@ -29,7 +29,7 @@ import { pKey } from "./playKey";
 import { pngFailure, pngName, shortReason } from "./exportPng";
 import { Properties } from "./Properties";
 import { hasMarker, inClaudeDesktop, IntroCard, isReq, ReqCount, RequestComposer, RequestMarker, RequestsPanel, useDismissed, useRequests, waitingOn, WaitingTag, type ComposerTarget, type StatusActions } from "./requests";
-import { LiveCursors, LiveSelBoxes, refreshLive, useLiveEdited, useLivePeers, useLiveSels, useLiveState, useOwnerCursor, liveEvent } from "./live";
+import { FollowFrame, followPerson, LiveSelBoxes, OwnerCursors, ownerViews, refreshLive, SHARE_VIEW_MS, useFollow, useLiveEdited, useLiveSels, useLiveState, useOwnerCursor, useShareView, liveEvent } from "./live";
 import { ShareButton } from "./share";
 import { FullView, type FullMode } from "./FullView";
 import { CommentComposer, PinCard } from "./CommentPop";
@@ -112,7 +112,6 @@ export function App() {
   // Live share: guests' cursors on the canvas, and ours sent to them while a room is on
   const liveState = useLiveState();
   const liveOn = liveState.status === "on";
-  const livePeers = useLivePeers();
   // Edit links: what each guest has selected (drawn on that board), and the last element a guest saved
   const liveSels = useLiveSels();
   const liveEdited = useLiveEdited();
@@ -1948,6 +1947,25 @@ export function App() {
    * to the canvas (paneTurnBack). The wide window's choice comes back when the window widens again */
   /** The column opens only from the panel toggle, Comments and the AI history (2026-12-02, actions on the element): picking never opens it */
   const [rightOpen, setRightOpen] = useState(false);
+  // Live share, following: what this canvas looks at goes to the guests (they can follow the owner), and the owner can follow a guest
+  // (Share › Live share › a person). Only the view moves: nothing is written, and the boards do not render for it
+  const clearRef = useRef(clearArea);
+  clearRef.current = clearArea;
+  const pageIds = useMemo(() => pages.map((p) => p.id), [pages]);
+  useShareView({ view: viewStore, on: liveOn, area: () => clearRef.current(), page: pages.length ? currentPage : null, ms: SHARE_VIEW_MS.owner, send: sendLiveView, resend: `${leftOpen}${rightOpen}${pane}${size.w}x${size.h}` });
+  const following = useFollow({
+    view: viewStore,
+    views: ownerViews,
+    present: liveOn ? liveState.guests.map((g) => g.id) : [],
+    area: () => clearRef.current(),
+    page: pages.length ? currentPage : null,
+    pages: pageIds,
+    setPage,
+    min: MIN_ZOOM,
+    max: MAX_ZOOM,
+    onGone: (name) => toast({ text: strings.live.followGone(name) }),
+  });
+  const followed = following == null ? null : liveState.guests.find((g) => g.id === following) ?? null;
   /** The panel toggle (⌘\\) opened it with nothing picked: it stays, showing the page's comments, until toggled or Esc */
   const [panelForced, setPanelForced] = useState(false);
   /** The app bar's Comments: the panel lists every comment on the page (until a pick, a toggle or Esc) */
@@ -3492,7 +3510,7 @@ export function App() {
                   })
                 }
               />
-              {livePeers.length > 0 && <LiveCursors peers={livePeers} zoom={zoom} />}
+              {liveOn && <OwnerCursors zoom={zoom} />}
               </>
             )}
             iframeRef={(f, el) => {
@@ -3515,6 +3533,7 @@ export function App() {
               </button>
             </div>
           )}
+          {followed && <FollowFrame name={followed.name} color={followed.color} onStop={() => followPerson(null)} />}
         </div>
         {/* The context line keeps the request intro and the first-run hints; the element toolbar, the AI composer and a run's result sit
             at the element (2026-12-02, actions on the element) */}

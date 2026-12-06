@@ -14,7 +14,8 @@ import { boardVars, ElementBar } from "./ElementBar";
 import { editTextInPlace, GuestInspector, pickAt, useGuestSelect, type ViewerEdit } from "./guestEdit";
 import { Icon } from "./icons";
 import type { Comment } from "./Inspector";
-import { Avatars, GuestBadge, LiveCursors, LiveSelBoxes, type LivePeer, type LivePerson, type LiveRole } from "./live";
+import type { SharedView } from "./follow";
+import { Avatars, createSource, FollowFrame, followPerson, GuestBadge, LiveCursors, LiveSelBoxes, SHARE_VIEW_MS, useFollow, useShareView, useSource, type LivePeer, type LivePerson, type LiveRole, type LiveViewport, type Source } from "./live";
 import { LeftPanel, MinimapOf } from "./panels";
 import { Play } from "./Play";
 import { strings } from "./strings";
@@ -34,7 +35,13 @@ export type ViewerLive = {
   owner: string;
   /** Everyone here but you, owner first */
   people: LivePerson[];
-  peers: LivePeer[];
+  /** Others' cursors, read by the cursor layer alone (they move 20 times a second; the viewer does not render for them) */
+  peers: Source<LivePeer[]>;
+  /** What each of the others is looking at (follow them) */
+  views: Source<LiveViewport[]>;
+  /** What you are looking at, for the others (null when it stops), sent while `sharing` (joined and connected) */
+  onView: (v: SharedView | null) => void;
+  sharing?: boolean;
   reloadKeys: Record<string, number>;
   screens: ScreenSource;
   /** Disconnected: what is shown is the last state, as of this time ("14:02"); null while connected */
@@ -46,6 +53,13 @@ export type ViewerLive = {
   /** The edit link: editing on this canvas (guestEdit.tsx); left out for view and comment links */
   edit?: ViewerEdit;
 };
+
+const NO_VIEWS = createSource<LiveViewport[]>([]);
+/** Others' cursors in the world layer: renders on its own when they move */
+function SourceCursors({ source, zoom }: { source: Source<LivePeer[]>; zoom: number }) {
+  const peers = useSource(source);
+  return peers.length ? <LiveCursors peers={peers} zoom={zoom} /> : null;
+}
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
@@ -84,6 +98,7 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
     .sort((a, b) => (shapes[a].z ?? 0) - (shapes[b].z ?? 0));
 
   const viewStore = useViewStore({ x: 0, y: 0, zoom: 1 });
+  const toastRef = useRef<(t: { text: string }) => void>(() => {});
   const setView = viewStore.set;
   // The viewer follows the zoom (pins, the zoom row); only the canvas and the minimap follow every pan step
   const zoom = useViewValue(viewStore, (v) => v.zoom);
@@ -167,12 +182,36 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
   // Fit once the canvas has a size, and again on every page switch (or go to the board a page switch was made for)
   const sized = size.w > 0;
   const pendingGo = useRef<string[] | null>(null);
+  /** A page switch made by following: the view comes from the person followed, not from Fit all */
+  const followPage = useRef(false);
   useEffect(() => {
     if (!sized) return;
-    if (pendingGo.current) goTo(pendingGo.current);
+    if (followPage.current) followPage.current = false;
+    else if (pendingGo.current) goTo(pendingGo.current);
     else fitAll();
     pendingGo.current = null;
   }, [page, sized]);
+  // Live: what you look at goes to the others, and you can follow any of them (the bottom bar's avatars). Only the view moves
+  const clearRef = useRef(clearArea);
+  clearRef.current = clearArea;
+  useShareView({ view: viewStore, on: !!live?.sharing && sized, area: () => clearRef.current(), page: pages.length ? page : null, ms: SHARE_VIEW_MS.guest, send: (v) => live?.onView(v), resend: `${leftOpen}${rightOpen}${narrow}${size.w}x${size.h}` });
+  const pageIds = useMemo(() => pages.map((p) => p.id), [pages]);
+  const following = useFollow({
+    view: viewStore,
+    views: live?.views ?? NO_VIEWS,
+    present: live && !live.offline ? live.people.map((p) => p.id) : [],
+    area: () => clearRef.current(),
+    page: pages.length ? page : null,
+    pages: pageIds,
+    setPage: (id) => {
+      followPage.current = true;
+      setPage(id);
+    },
+    min: MIN_ZOOM,
+    max: MAX_ZOOM,
+    onGone: (name) => toastRef.current({ text: strings.live.followGone(name) }),
+  });
+  const followed = following == null ? null : (live?.people.find((p) => p.id === following) ?? null);
   /** Shows a board, switching pages first when it lives on another one */
   const reveal = (f: string) => {
     const b = board.boards[f];
@@ -285,6 +324,7 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
   const ed = live?.edit;
   const canEdit = ed?.state === "on";
   const toast = useToast();
+  toastRef.current = toast;
   const [tool, setTool] = useState<Tool>("select");
   const [selectedNotes, setSelectedNotes] = useState<string[]>([]);
   const [typing, setTyping] = useState<string | null>(null);
@@ -572,7 +612,7 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
           worldLayer={() => (
             <>
               <ShapesLayer shapes={shapes} ids={visibleShapes} zoom={zoom} selected={[]} interactive={false} onSelect={() => {}} onChange={() => {}} onContext={() => {}} />
-              {live && live.peers.length > 0 && <LiveCursors peers={live.peers} zoom={zoom} />}
+              {live && <SourceCursors source={live.peers} zoom={zoom} />}
               {open && openPos && (
                 <div
                   className="thread"
@@ -611,6 +651,7 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
             <p>{strings.viewer.empty}</p>
           </div>
         )}
+        {followed && <FollowFrame name={followed.name} color={followed.color} onStop={() => followPerson(null)} />}
       </div>
       {emb.embed && !embedTaken && <button ref={gate} className="embed-gate" aria-label={strings.viewer.embedGate} onClick={() => setLive(true)} />}
       {emb.embed ? null : leftOpen ? (
@@ -788,7 +829,10 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
           ) : null
         }
         editing={canEdit}
-        live={live} align={emb.embed ? emb.dock : "center"} win={win.w} narrow={narrow} stampFull={stampFull} stamp={strings.viewer.stamp(when(stamp.at))} code={stamp.repo ? `${stamp.repo}${stamp.commit ? `@${stamp.commit}` : ""}` : ""} zoomRow={narrow || emb.embed ? zoomRow : null} playDisabled={!playTarget} onPlay={() => playTarget && setPlayFile(playTarget)} />
+        live={live}
+        following={following}
+        onMorePeople={(rest, at) => setMenu({ x: at.left, y: at.top - 8, up: true, title: strings.live.morePeople(rest.length), items: rest.map((p) => ({ label: following === p.id ? strings.live.unfollow(p.name) : strings.live.follow(p.name), check: following === p.id, run: () => followPerson(p.id) })) })}
+        align={emb.embed ? emb.dock : "center"} win={win.w} narrow={narrow} stampFull={stampFull} stamp={strings.viewer.stamp(when(stamp.at))} code={stamp.repo ? `${stamp.repo}${stamp.commit ? `@${stamp.commit}` : ""}` : ""} zoomRow={narrow || emb.embed ? zoomRow : null} playDisabled={!playTarget} onPlay={() => playTarget && setPlayFile(playTarget)} />
       {playFile && (
         <Play
           board={board}
@@ -808,7 +852,7 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
 
 /** The dock of the copy: what it is (View only, when, which commit) and the one thing to do with it, Play. Narrow windows have no
  * navigation card, so the zoom row joins the dock there and the stamp keeps only its eye (the words stay in its title) */
-function ViewerDock(p: { tools?: React.ReactNode; editing?: boolean; live?: ViewerLive; align: DockAlign; win: number; narrow: boolean; stampFull: string; stamp: string; code: string; zoomRow: React.ReactNode; playDisabled: boolean; onPlay: () => void }) {
+function ViewerDock(p: { tools?: React.ReactNode; editing?: boolean; live?: ViewerLive; following?: number | null; onMorePeople?: (rest: { id: number; name: string; color: string }[], at: DOMRect) => void; align: DockAlign; win: number; narrow: boolean; stampFull: string; stamp: string; code: string; zoomRow: React.ReactNode; playDisabled: boolean; onPlay: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const left = useCentred(ref, p.win);
   const short = p.win <= 760;
@@ -834,7 +878,8 @@ function ViewerDock(p: { tools?: React.ReactNode; editing?: boolean; live?: View
         <span className="oc-stamp live-stamp" role="note" title={strings.live.liveTitle}>
           <span className="live-dot" aria-hidden="true" />
           {!short && <span className="stamp-text">{p.editing ? strings.live.liveEditWith(p.live.owner) : strings.live.liveWith(p.live.owner)}</span>}
-          {p.live.people.length > 0 && <Avatars people={p.live.people} max={short ? 2 : 4} size={24} />}
+          {/* Each avatar follows that person (Figma's follow); pressed again, or Esc, or your own pan or zoom, stops */}
+          {p.live.people.length > 0 && <Avatars people={p.live.people} max={short ? 2 : 4} size={24} onPick={(x) => followPerson(x.id)} onMore={p.onMorePeople} active={p.following ?? null} />}
         </span>
       ) : (
       <span className="oc-stamp" role="note" aria-label={p.stampFull} title={`${p.stampFull}. ${strings.viewer.stampTitle}`}>
