@@ -2,7 +2,7 @@
 // Server-rendered pages of cloud.easel.d-t-it.com: the owner's dashboard, the admin pages, the report form and the small system pages.
 // Every value from people (names, emails, reasons, report text) goes through esc(). No page shows board content (decision c): names and
 // numbers only. Every state-changing form carries the session's CSRF token and is checked with the Origin (auth.mjs csrfOk).
-import { adminEmails, adminLeft, csrfOk, isAdmin, sessionOf, signOutSession, signedOutCookie } from "./auth.mjs";
+import { adminEmails, adminLeft, csrfOk, fromHere, isAdmin, sessionOf, signOutSession, signedOutCookie } from "./auth.mjs";
 import { canvasRow, usage } from "./api.mjs";
 import { LOCKUP } from "./brand.mjs";
 import { bytes, pick } from "./i18n.mjs";
@@ -21,7 +21,7 @@ const host = (env) => {
 };
 
 function layout(env, t, { title, body, top = "", main = true, one = false, scripts = [] }) {
-  return `<!doctype html><html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>${esc(title)}</title><link rel="icon" href="/static/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/cloud.css"></head><body>${top}${main ? `<main class="${one ? "one" : ""}">${body}</main>` : body}${
+  return `<!doctype html><html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="same-origin"><meta name="robots" content="noindex"><title>${esc(title)}</title><link rel="icon" href="/static/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/cloud.css"></head><body>${top}${main ? `<main class="${one ? "one" : ""}">${body}</main>` : body}${
     main ? footer(env, t) : ""
   }${scripts.map((s) => `<script src="/static/${s}"></script>`).join("")}</body></html>`;
 }
@@ -413,8 +413,7 @@ export async function report(req, env, url) {
     );
   if (req.method === "GET") return formHtml(ID_RE.test(url.searchParams.get("c") ?? "") ? url.searchParams.get("c") : "");
   // A form from this origin only (no session to tie a token to: the Origin check and a rate limit stand in)
-  const origin = req.headers.get("Origin");
-  if (origin !== String(env.PUBLIC_URL ?? "").replace(/\/+$/, "")) return message(env, t, { title: t.forbidden, body: "", status: 403 });
+  if (!fromHere(req, env)) return message(env, t, { title: t.forbidden, body: "", status: 403 });
   if (!(await rateOk(env, `report:${await clientKey(req, env)}`, 10, 3600))) return message(env, t, { title: t.tooMany, body: "", status: 429 });
   const form = await readForm(req, 8 * 1024);
   if (!form) return message(env, t, { title: t.forbidden, body: "", status: 413 });

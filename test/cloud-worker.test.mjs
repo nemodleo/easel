@@ -478,6 +478,11 @@ test("admin: only ADMIN_EMAILS, re-read on every request; 8-hour sessions; CSRF,
   assert.equal((await plan({ csrf: "A".repeat(32), plan: "cloud", reason: "x" })).status, 403, "wrong token");
   assert.equal((await plan({ csrf, plan: "cloud", reason: "x" }, { origin: "https://evil.test" })).status, 403, "foreign Origin");
   assert.equal((await plan({ csrf, plan: "cloud", reason: "x" }, { origin: null, headers: { "Sec-Fetch-Site": "cross-site" } })).status, 403);
+  assert.equal((await plan({ csrf, plan: "cloud", reason: "x" }, { origin: null })).status, 403, "neither Origin nor Sec-Fetch-Site");
+  assert.equal((await plan({ csrf, plan: "cloud", reason: "x" }, { origin: "null" })).status, 403, "Origin null alone");
+  assert.equal((await plan({ csrf, plan: "cloud", reason: "x" }, { origin: "null", headers: { "Sec-Fetch-Site": "cross-site" } })).status, 403);
+  // Origin "null" from our own page (strict referrer rules) passes on Sec-Fetch-Site: the reason check is reached
+  assert.equal((await plan({ csrf, plan: "cloud", reason: "   " }, { origin: "null", headers: { "Sec-Fetch-Site": "same-origin" } })).status, 400);
   assert.equal((await plan({ csrf, plan: "cloud", reason: "   " })).status, 400, "a reason is required");
   assert.equal((await plan({ csrf, plan: "cloud", until: "2020-01-01", reason: "past" })).status, 400);
   assert.equal((await env.DB.prepare("SELECT plan FROM accounts WHERE id = ?1").bind(aid).first()).plan, "free");
@@ -537,6 +542,7 @@ test("reports: anyone may file one (link optional, must be a cloud link on the l
   const link = `https://link.test/live/#${cloudFragment(up.id, up.secret)}`;
   assert.equal((await call("GET", `/report?c=${up.id}`)).status, 200);
   assert.equal((await call("POST", "/report", { form: { c: up.id, kind: "phishing", text: "x" }, origin: "https://evil.test" })).status, 403);
+  assert.equal((await call("POST", "/report", { form: { c: up.id, kind: "phishing", text: "x" }, origin: "null" })).status, 403, "Origin null without Sec-Fetch-Site");
   assert.equal((await call("POST", "/report", { form: { c: up.id, kind: "phishing", link: "https://evil.test/#c.x", text: "x" } })).status, 400);
   assert.equal((await call("POST", "/report", { form: { c: up.id, kind: "phishing", link: "javascript:alert(1)", text: "x" } })).status, 400);
   assert.equal((await call("POST", "/report", { form: { kind: "phishing", link, text: "Looks like a bank login" } })).status, 200);

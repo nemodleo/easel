@@ -35,7 +35,7 @@ export const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'
 const BASE_HEADERS = {
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "no-referrer",
+  "Referrer-Policy": "same-origin",
   "Cross-Origin-Opener-Policy": "same-origin",
   "Cross-Origin-Resource-Policy": "same-site",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",

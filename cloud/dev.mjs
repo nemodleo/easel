@@ -41,7 +41,7 @@ export async function startCloud({ port = 8787, persist, guestUrl = "http://loca
     ...issuer.vars,
     ...vars,
   };
-  const args = ["dev", "--local", "--ip", "127.0.0.1", "--port", String(port), "--persist-to", dir, "--test-scheduled", "--show-interactive-dev-session=false", "--log-level", "warn", ...Object.entries(all).flatMap(([k, v]) => ["--var", `${k}:${v}`])];
+  const args = ["dev", "--local", "--ip", "127.0.0.1", "--port", String(port), "--local-upstream", `localhost:${port}`, "--upstream-protocol", "http", "--persist-to", dir, "--test-scheduled", "--show-interactive-dev-session=false", "--log-level", all.DEBUG ? "log" : "warn", ...Object.entries(all).flatMap(([k, v]) => ["--var", `${k}:${v}`])];
   const proc = spawn(WRANGLER, args, { cwd: HERE, env: quiet, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" });
   let log = "";
   proc.stdout.on("data", (d) => (log += d));

@@ -222,15 +222,22 @@ export function isAdmin(env, s) {
 export const adminLeft = (env, s) => Math.max(0, ADMIN_MS - (now(env) - s.session.createdAt));
 
 /**
+ * Did this request come from one of our own pages? Origin when the browser sends a real one; "null" (sent by some browsers under
+ * strict referrer rules) and a missing Origin fall back to Sec-Fetch-Site, which must say same-origin. Neither header: refuse.
+ */
+export function fromHere(req, env) {
+  const raw = req.headers.get("Origin");
+  const origin = raw === "null" ? null : raw;
+  if (origin != null) return origin === publicUrl(env);
+  return req.headers.get("Sec-Fetch-Site") === "same-origin";
+}
+
+/**
  * State-changing browser requests: the form's CSRF token must match the session's, and the request must come from this origin
- * (Origin, or Sec-Fetch-Site where a browser sends no Origin). SameSite=Lax already keeps the cookie off cross-site POSTs; this is the
- * second lock.
+ * (fromHere). SameSite=Lax already keeps the cookie off cross-site POSTs; this is the second lock.
  */
 export function csrfOk(req, env, s, form) {
-  const origin = req.headers.get("Origin");
-  const site = req.headers.get("Sec-Fetch-Site");
-  if (origin != null ? origin !== publicUrl(env) : site != null && site !== "same-origin") return false;
-  if (origin == null && site == null) return false;
+  if (!fromHere(req, env)) return false;
   return !!s && same(form?.get("csrf") ?? "", s.session.csrf);
 }
 
