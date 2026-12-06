@@ -1025,6 +1025,35 @@ button.danger { color: var(--warn); }
 .live-cursor { position: absolute; z-index: 40; pointer-events: none; transform-origin: 0 0; transition: left 90ms linear, top 90ms linear; }
 .live-cursor svg { display: block; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2)); }
 .live-cursor-name { position: absolute; left: 14px; top: 14px; padding: 2px 6px; border-radius: 6px; color: #fff; font-size: 13px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+/* Edit links. The pill's pencil (someone came by the edit link), in the dot's place so the pill keeps its width */
+.live-pencil { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; color: var(--text); }
+.oc-share .live-can-note { margin-top: 6px; }
+/* "Turn on the edit link?": a card beside the Share popover, everything else dimmed */
+.live-confirm-back { position: fixed; inset: 0; z-index: 300; background: rgba(0, 0, 0, 0.32); }
+.live-confirm { position: fixed; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 20px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); color: var(--text); }
+.live-confirm h3 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
+.live-confirm p { margin: 0; font-size: 13px; line-height: 20px; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }
+.live-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.live-confirm-actions .btn { height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; }
+.live-confirm-actions .live-confirm-ok { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+/* Another person's selected element: their colour around it, "(name) editing" outside the box above it (the first line stays readable) */
+.live-sel { position: absolute; z-index: 30; box-sizing: border-box; border-style: solid; border-radius: 2px; pointer-events: none; }
+.live-sel-tag { position: absolute; left: -2px; bottom: 100%; margin-bottom: 2px; padding: 2px 6px; border-radius: 4px 4px 4px 0; color: #fff; font-size: 13px; line-height: 16px; font-weight: 600; white-space: nowrap; transform-origin: 0 100%; }
+/* History: a live-share guest's changes together, with Undo all */
+.oc-hgroup { margin: 4px 8px; padding: 0 0 4px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); }
+.oc-hgroup-h { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px 0 10px; font-size: 13px; }
+.oc-hgroup-h strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.oc-hgroup-n { flex: 1; color: var(--muted); white-space: nowrap; }
+.oc-hgroup-undo { flex: none; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--panel-2); color: var(--text); font-size: 13px; font-weight: 600; }
+/* Live share, edit link: the guest's right card (Properties only), its offline note and Duplicate · Delete at the foot */
+.guest-props .guest-tab { height: 28px; padding: 0 8px; border-radius: 8px; background: var(--pressed); color: var(--text); font-size: 13px; font-weight: 600; line-height: 28px; }
+.guest-props .guest-off { flex: none; display: flex; align-items: flex-start; gap: 8px; margin: 0 var(--card-pad) 8px; padding: 8px 10px; border-radius: 8px; background: var(--panel-2); font-size: 13px; line-height: 18px; color: var(--text); }
+.guest-props .guest-off svg { flex: none; margin-top: 1px; color: var(--muted); }
+.guest-props.is-off .pp-scroll { opacity: 0.5; }
+.guest-props .guest-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px var(--card-pad); box-shadow: inset 0 1px 0 var(--line); }
+.guest-props .guest-foot .btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; }
+.guest-props .guest-foot .icon-btn { width: 32px; height: 32px; color: var(--muted); }
+.guest-props.is-off .guest-foot { opacity: 0.5; }
 /* A comment left by a live-share guest */
 .guest-badge { flex: none; padding: 0 6px; border-radius: 6px; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 400; }
 /* 5 · The viewer. Left card: the project, its pages and boards, and the export's credit */

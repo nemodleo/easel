@@ -11,8 +11,11 @@ import { strings } from "./strings";
 export type Who = { by?: string; person?: string; outside?: boolean };
 export type Change = { kind: string; count: number; tag?: string; cls?: string; from?: string; to?: string; more?: boolean; paths: string[] };
 export type Tag = Who & { key: string; steps: string[]; count: number; at: number; newBoard: boolean; change: Change | null; paths: string[]; run: string | null };
-export type Step = Who & { id: string; name: string; label: string; at: number; mine: boolean; run?: string; undone?: boolean; now?: boolean };
-export type Activity = { boot: string; steps: Step[]; tags: Record<string, Tag[]> };
+/** guest: a live-share guest's change (key groups one guest's changes; color is their avatar's) */
+export type Step = Who & { id: string; name: string; label: string; at: number; mine: boolean; run?: string; undone?: boolean; now?: boolean; guest?: { key: string; name: string; color: string | null } };
+/** A live-share guest's changes still standing (History groups them, with Undo all) */
+export type GuestGroup = { key: string; name: string; color: string | null; steps: string[] };
+export type Activity = { boot: string; steps: Step[]; tags: Record<string, Tag[]>; guests?: GuestGroup[] };
 
 /** A seen tag fades; a day after it was seen it goes */
 const SEEN_FOR = 24 * 60 * 60 * 1000;
@@ -253,8 +256,21 @@ export function ChangeOutline({ frame, paths, zoom }: { frame: HTMLIFrameElement
 
 /** History · newest first: who (glyph and name), what, when; the current position is "Now"; the row under the pointer or the focus
  * offers "Go back to here". It rises 8px above the dock, its right edge on the dock's right edge (the dock's menus all rise from it) */
-export function HistoryMenu(p: { steps: Step[]; me: string; now: number; anchor: DOMRect | null; busy: boolean; onGo: (s: Step) => void; onClose: () => void }) {
+export function HistoryMenu(p: { steps: Step[]; me: string; now: number; anchor: DOMRect | null; busy: boolean; onGo: (s: Step) => void; onClose: () => void; guests?: GuestGroup[]; onUndoGuest?: (g: GuestGroup) => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Live share: a guest's changes still standing sit together under their name, where their newest one is, with Undo all
+  const groupOf = new Map<string, GuestGroup>();
+  for (const g of p.guests ?? []) for (const id of g.steps) groupOf.set(id, g);
+  const display: ({ kind: "group"; g: GuestGroup; rows: number[] } | { kind: "step"; i: number })[] = [];
+  const placed = new Set<string>();
+  p.steps.forEach((s, i) => {
+    const g = !s.undone ? groupOf.get(s.id) : undefined;
+    if (!g) return void display.push({ kind: "step", i });
+    if (placed.has(g.key)) return;
+    placed.add(g.key);
+    display.push({ kind: "group", g, rows: p.steps.flatMap((x, j) => (!x.undone && groupOf.get(x.id) === g ? [j] : [])) });
+  });
+  const seq = display.flatMap((d) => (d.kind === "step" ? [d.i] : d.rows));
   const nowIdx = Math.max(0, p.steps.findIndex((s) => s.now));
   const [active, setActive] = useState(nowIdx);
   const rows = useRef<(HTMLButtonElement | null)[]>([]);
@@ -273,8 +289,9 @@ export function HistoryMenu(p: { steps: Step[]; me: string; now: number; anchor:
     window.addEventListener("pointerdown", close, true);
     return () => window.removeEventListener("pointerdown", close, true);
   }, [p.onClose]);
-  const move = (i: number) => {
-    const n = Math.max(0, Math.min(p.steps.length - 1, i));
+  /** Moves along the rows as they are shown (a guest's rows sit together) */
+  const move = (pos: number) => {
+    const n = seq[Math.max(0, Math.min(seq.length - 1, pos))] ?? 0;
     setActive(n);
     rows.current[n]?.focus();
   };
@@ -301,17 +318,45 @@ export function HistoryMenu(p: { steps: Step[]; me: string; now: number; anchor:
           document.querySelector<HTMLElement>(".caret-btn")?.focus();
         } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
           e.preventDefault();
-          move(active + (e.key === "ArrowDown" ? 1 : -1));
+          move(seq.indexOf(active) + (e.key === "ArrowDown" ? 1 : -1));
         } else if (e.key === "Home" || e.key === "End") {
           e.preventDefault();
-          move(e.key === "Home" ? 0 : p.steps.length - 1);
+          move(e.key === "Home" ? 0 : seq.length - 1);
         }
       }}
     >
       <div className="oc-menu-h">{strings.activity.historyTitle}</div>
       {!p.steps.length && <p className="hist-empty">{strings.activity.historyEmpty}</p>}
       <div className="hist-rows">
-        {p.steps.map((s, i) => {
+        {display.map((d) =>
+          d.kind === "step" ? (
+            row(d.i)
+          ) : (
+            <div key={`g:${d.g.key}`} className="oc-hgroup" role="group" aria-label={`${d.g.name} · ${strings.live.guestChanges(d.rows.length)}`}>
+              <div className="oc-hgroup-h">
+                <span className="live-av" style={{ ["--av" as string]: "20px", background: d.g.color ?? "var(--muted)" }} aria-hidden="true">
+                  {Array.from(d.g.name.trim())[0]?.toUpperCase() ?? "?"}
+                </span>
+                <strong>{d.g.name}</strong>
+                <span className="oc-hgroup-n">{strings.live.guestChanges(d.rows.length)}</span>
+                {p.onUndoGuest && (
+                  <button className="btn oc-hgroup-undo" title={strings.live.undoAllTitle(d.g.name)} disabled={p.busy} onClick={() => p.onUndoGuest!(d.g)}>
+                    {strings.live.undoAll}
+                  </button>
+                )}
+              </div>
+              {d.rows.map((i) => row(i, true))}
+            </div>
+          ),
+        )}
+      </div>
+      <div className="menu-foot">
+        <span>{strings.activity.historyFoot}</span>
+      </div>
+    </div>
+  );
+  function row(i: number, inGroup = false) {
+          const s = p.steps[i];
           const who = whoName(s, p.me);
           const ago = strings.activity.ago(p.now - s.at);
           return (
@@ -329,20 +374,18 @@ export function HistoryMenu(p: { steps: Step[]; me: string; now: number; anchor:
               onClick={() => !s.now && !p.busy && p.onGo(s)}
             >
               <span className="oc-now-dot" aria-hidden="true" />
-              <span className="oc-who">
-                <Icon name={whoIcon(s)} size={16} />
-                <span>{who}</span>
-              </span>
+              {inGroup ? (
+                <span className="oc-who" />
+              ) : (
+                <span className="oc-who">
+                  <Icon name={whoIcon(s)} size={16} />
+                  <span>{who}</span>
+                </span>
+              )}
               <span className="oc-what">{strings.activity.stepName(s.name)}</span>
               {s.now ? <span className="oc-mark">{strings.activity.now}</span> : active === i ? <span className="oc-mark go">{strings.activity.goBack}</span> : <span />}
               <span className="oc-when">{ago}</span>
             </button>
           );
-        })}
-      </div>
-      <div className="menu-foot">
-        <span>{strings.activity.historyFoot}</span>
-      </div>
-    </div>
-  );
+  }
 }
