@@ -226,6 +226,17 @@ npx easel-canvas --relay ws://127.0.0.1:4480/live/ws   # or: node bin/server.mjs
 
 Then **Share › Live share › Start**, copy the link and open it in another browser profile.
 
+## Easel Cloud
+
+Live share ends when Easel closes. **Share › Cloud** keeps a copy that stays up: sign in with Google, press **Upload to cloud**, and the popover gives a **View** or **Comment** link that opens even when your computer is off. The copy is a snapshot: with **Upload again on save while Easel is open** on, Easel uploads again 30 seconds after you stop saving, or press **Upload now**. Guests see a *Cloud copy · (name) · (when)* bar. Their comments are stored encrypted, visible to the other guests, and wait until your Easel pulls them into the canvas; then the cloud deletes them. **Take down** stops the link at once (**Reopen** within 30 days brings the same links back; after that it is deleted), **Delete now** deletes it at once, **New links** replaces both links. A cloud link always shows the snapshot, even while you are live-sharing.
+
+- **The cloud cannot read your canvas.** Files are encrypted in Easel with a key from the link's `#` part (AES-GCM, bound to the canvas, version and file), so the server stores ciphertext only; the canvas name is the one thing in plain text. The comment link also carries a write ticket the server checks by hash.
+- **Accounts.** Free accounts have live share only. Cloud: 20 canvases, 100 MB each, 2 GB in total. **Request Cloud** puts you on the admin list; there is no payment in this version. The dashboard (`/dashboard`) lists your canvases and deletes your account and everything in it.
+- **Sign-in from Easel** goes through your browser and back to `127.0.0.1` with PKCE; the token is kept in `~/.easel/cloud.json` with mode 0600. **Sign out** revokes it.
+- **Reports.** Every cloud link page has **Report**; admins act on reports with a reason, and every admin action goes to an append-only log. Admins see names and sizes, never content.
+
+Easel uses `https://cloud.easel.d-t-it.com` unless you pass `--cloud <url>` (or set `EASEL_CLOUD`). The Worker is in [`cloud/`](cloud/); `npm run cloud:dev` runs it locally (local D1 and R2, a test Google sign-in, mail to the console), and [docs/cloud-deploy.md](docs/cloud-deploy.md) has the deployment steps and limits.
+
 ## Pin it in your project
 
 `npx easel-canvas@latest` is all most projects need. To pin an exact version for your team, add it as a dev dependency (`npm i -D easel-canvas`, then `"design": "easel-canvas"` in your scripts) or as a git submodule. With your designs in `<project>/docs/design/screens/`:
