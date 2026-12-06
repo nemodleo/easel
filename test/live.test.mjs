@@ -17,6 +17,7 @@ import { createServer } from "../server/index.mjs";
 import { GUEST_ONLY, GUEST_ROUTES, dispatch, guestEvent, splitPath } from "../server/live/dispatch.mjs";
 import { INVENTORY } from "../server/live/inventory.mjs";
 import { CLOSE, KIND, b64u, deriveLink, frame, linkFragment, open, parseFragment, randomBytes, seal, text, unframe, untext } from "../server/live/proto.mjs";
+import { VIEW_LIMITS, cleanViewport } from "../server/live/viewport.mjs";
 import { attach, extraRoutes } from "../server/routes.mjs";
 
 const freePort = () =>
@@ -136,9 +137,11 @@ test("inventory: every server route is classified, guests get exactly the view a
     .filter(([, v]) => v === "view" || v === "comment")
     .map(([k, v]) => `${k} ${v}`)
     .sort();
-  // Guest-only routes (edit links) are not app routes; every other guest route is the guest version of a classified app route
+  // Guest-only routes are not app routes, and need the edit link, except where a guest is looking (following a person): any role,
+  // presence only, nothing written. Every other guest route is the guest version of a classified app route
   const own = GUEST_ROUTES.filter(([, p]) => GUEST_ONLY(p));
-  assert.ok(own.every(([m, p, r]) => r === "edit" && !table.includes(`${m} ${p}`)), "guest-only routes need the edit link and are never app routes");
+  assert.ok(own.every(([m, p]) => !table.includes(`${m} ${p}`)), "guest-only routes are never app routes");
+  assert.deepEqual(own.filter(([, , r]) => r !== "edit").map(([m, p, r]) => `${m} ${p} ${r}`), ["POST /api/guest/view view"], "guest-only routes need the edit link (the viewport is the one exception)");
   assert.deepEqual(GUEST_ROUTES.filter(([, p]) => !GUEST_ONLY(p)).map(([m, p, r]) => `${m} ${p} ${r}`).sort(), guest);
   const stale = Object.keys(INVENTORY).filter((r) => !table.includes(r));
   assert.deepEqual(stale, [], "the inventory names only routes that exist");
@@ -476,4 +479,67 @@ test("connector: renaming while on sends guests the new owner name", async () =>
   assert.equal(v.msgs.length, n, "the same name sends nothing");
   live.stop();
   await until(() => v.closed === CLOSE.ENDED);
+});
+
+// ---- following a person: viewports ----
+
+test("viewport: finite numbers in bounds and a page that exists, rounded; anything else is refused", () => {
+  const pages = new Set(["p1", "p2"]);
+  const ok = { x: 120.44, y: -80.06, zoom: 0.512345, w: 1280.4, h: 720, page: "p1" };
+  assert.deepEqual(cleanViewport(ok, pages), { x: 120.4, y: -80.1, zoom: 0.5123, w: 1280, h: 720, page: "p1" });
+  assert.deepEqual(cleanViewport({ ...ok, page: null }, pages).page, null, "no page (a canvas without pages)");
+  assert.deepEqual(cleanViewport({ ...ok, page: undefined }, new Set()).page, null);
+  for (const [k, v] of [
+    ["x", NaN], ["x", Infinity], ["y", -Infinity], ["x", "1"], ["zoom", null], ["w", undefined], ["h", {}],
+    ["x", VIEW_LIMITS.coord + 1], ["y", -VIEW_LIMITS.coord - 1],
+    ["zoom", 0], ["zoom", -1], ["zoom", VIEW_LIMITS.zoomMin / 2], ["zoom", VIEW_LIMITS.zoomMax + 0.1],
+    ["w", 10], ["h", VIEW_LIMITS.sizeMax + 1], ["w", -500],
+    ["page", "nope"], ["page", 3], ["page", ""], ["page", "p".repeat(200)], ["page", { id: "p1" }],
+  ])
+    assert.equal(cleanViewport({ ...ok, [k]: v }, pages), null, `${k}=${String(v)}`);
+  for (const bad of [null, undefined, 5, "x", [], [1, 2, 3, 4, 5]]) assert.equal(cleanViewport(bad, pages), null);
+  // Extra fields do not pass through
+  assert.deepEqual(Object.keys(cleanViewport({ ...ok, script: "<x>", __proto__: { a: 1 } }, pages)).sort(), ["h", "page", "w", "x", "y", "zoom"]);
+});
+
+test("connector: viewports — a guest's reaches the owner's app and the others, the owner's reaches guests, bad ones are refused", async () => {
+  await fs.writeFile(path.join(dir, "board.json"), JSON.stringify({ version: 1, title: "T", pages: [{ id: "p1", name: "One" }, { id: "p2", name: "Two" }], boards: { "a.html": { x: 0, y: 0, w: 400, h: 300, page: "p1" } }, order: ["a.html"], notes: {} }));
+  const live = app.ctx.live;
+  const s = await live.start({ owner: "Hyun" });
+  const v = await guest(s.links.view, { name: "Mina" });
+  const c = await guest(s.links.comment, { name: "Joon" });
+  await until(() => live.state().guests.length === 2);
+  const seen = [];
+  const bc = app.ctx.broadcast;
+  app.ctx.broadcast = (m) => (m.type === "live-presence" && seen.push(m), bc(m));
+  try {
+    // A view-link guest may share where it looks (any role): it reaches the owner's app and the other guest, never itself
+    const ok = await v.req("POST", "/api/guest/view", { x: 100, y: 50.25, zoom: 0.5, w: 1200, h: 700, page: "p2" });
+    assert.equal(ok.status, 200);
+    await until(() => seen.find((m) => m.vps?.some((p) => p.name === "Mina" && p.page === "p2" && p.y === 50.3)));
+    await until(() => c.msgs.find((m) => m.t === "pres" && m.vps?.some((p) => p.name === "Mina" && p.zoom === 0.5)));
+    assert.ok(!v.msgs.some((m) => m.t === "pres" && m.vps?.some((p) => p.name === "Mina")), "nobody is sent their own viewport");
+    // Refused: not finite or out of bounds, an unknown page, junk; nothing changes for the others
+    for (const bad of [{ x: 1e9, y: 0, zoom: 1, w: 800, h: 600 }, { x: 0, y: 0, zoom: 1, w: 800, h: 600, page: "elsewhere" }, { x: 0, y: 0, zoom: 99, w: 800, h: 600 }, [1, 2], "x"])
+      assert.equal((await v.req("POST", "/api/guest/view", bad)).status, 400, JSON.stringify(bad));
+    assert.ok(seen.at(-1).vps.find((p) => p.name === "Mina").page === "p2");
+    // The owner's view (from the app's socket) is checked the same way and reaches every guest as id 0
+    await live.ownerView({ x: 10, y: 20, zoom: 1, w: 1000, h: 800, page: "p1" });
+    await until(() => v.msgs.find((m) => m.t === "pres" && m.vps?.some((p) => p.id === 0 && p.name === "Hyun" && p.page === "p1")));
+    const n = v.msgs.length;
+    await live.ownerView({ x: 10, y: 20, zoom: 1, w: 1000, h: 800, page: "missing" });
+    await wait(120);
+    assert.ok(v.msgs.slice(n).every((m) => m.t !== "pres" || m.vps.find((p) => p.id === 0)?.page !== "missing"), "an owner viewport with an unknown page is dropped");
+    // An empty body clears it; a guest who leaves takes theirs along
+    assert.equal((await c.req("POST", "/api/guest/view", { x: 1, y: 1, zoom: 1, w: 800, h: 600, page: null })).status, 200);
+    await until(() => seen.at(-1).vps.some((p) => p.name === "Joon"));
+    assert.equal((await c.req("POST", "/api/guest/view", {})).status, 200);
+    await until(() => !seen.at(-1).vps.some((p) => p.name === "Joon"));
+    v.ws.close();
+    await until(() => !seen.at(-1).vps.some((p) => p.name === "Mina"));
+  } finally {
+    app.ctx.broadcast = bc;
+    live.stop();
+    await fs.rm(path.join(dir, "board.json"), { force: true });
+  }
 });

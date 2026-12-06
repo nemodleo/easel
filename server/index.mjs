@@ -401,6 +401,8 @@ export async function createServer({ dir, port, dev = true, extraRoutes = [], au
       if (m?.type === "live-cursor") return ctx.live?.ownerCursor(m.at ?? null);
       // The owner's selected element, shown to guests as "(owner) is editing" while editing is open
       if (m?.type === "live-select") return ctx.live?.ownerSelect(m.sel ?? null);
+      // What the owner is looking at, for guests who follow them
+      if (m?.type === "live-view") return void ctx.live?.ownerView(m.view ?? null);
       if (m?.type !== "editing") return;
       const file = m.file == null ? null : isTrackedRel(`screens/${m.file}`) ? m.file : undefined;
       if (file === undefined) return;

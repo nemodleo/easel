@@ -10,6 +10,7 @@ import { WebSocket } from "ws";
 import { dispatch, guestEvent } from "./dispatch.mjs";
 import { createGuestEdits } from "./guestEdit.mjs";
 import { CHUNK, CLOSE, KIND, b64u, deriveLink, frame, linkFragment, open, randomBytes, seal, untext, unframe } from "./proto.mjs";
+import { cleanViewport, viewRate } from "./viewport.mjs";
 
 /** Where owners connect when nothing else is configured: the production relay (see docs/live-share-deploy.md) */
 export const DEFAULT_RELAY = "wss://easel.d-t-it.com/live/ws";
@@ -55,7 +56,7 @@ const cleanName = (s) =>
 export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits = LIMITS } = {}) {
   let st = fresh();
   function fresh() {
-    return { status: "off", error: null, room: null, token: null, links: {}, guestUrl: null, guests: new Map(), owner: "", sock: null, retry: 0, timer: null, ownerCursor: null, ownerSel: null, reconnecting: false, edit: "off" };
+    return { status: "off", error: null, room: null, token: null, links: {}, guestUrl: null, guests: new Map(), owner: "", sock: null, retry: 0, timer: null, ownerCursor: null, ownerSel: null, ownerView: null, reconnecting: false, edit: "off" };
   }
   // edit: "off" (no edit link yet: every room starts so), "on", or "paused" (the link stays, its guests keep view and comment)
   const notify = () => ctx.broadcast({ type: "live" });
@@ -98,6 +99,17 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
       .filter((g) => g.name)
       .map((g) => ({ id: g.conn, name: g.name, role: g.link.role, color: g.color })),
   ];
+  /** Page ids board.json has, read at most once a second (viewports name a page; one that does not exist is refused) */
+  let pagesAt = 0;
+  let pagesSet = new Set();
+  async function pageIds() {
+    if (Date.now() - pagesAt > 1000) {
+      const b = await ctx.store.readBoard().catch(() => null);
+      pagesSet = new Set((b?.pages ?? []).map((p) => p?.id).filter((id) => typeof id === "string"));
+      pagesAt = Date.now();
+    }
+    return pagesSet;
+  }
   const sendPeople = () => {
     for (const g of ready()) void sendTo(g, { t: "people", people: people() });
     notify();
@@ -116,10 +128,15 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
       const sels = ready()
         .filter((g) => g.name && g.sel && editing(g))
         .map((g) => ({ id: g.conn, name: g.name, color: g.color, ...g.sel }));
-      ctx.broadcast({ type: "live-presence", peers, sels });
+      // What each person is looking at (checked on the way in): anyone may follow anyone, the owner included
+      const vps = ready()
+        .filter((g) => g.name && g.view)
+        .map((g) => ({ id: g.conn, name: g.name, color: g.color, ...g.view }));
+      ctx.broadcast({ type: "live-presence", peers, sels, vps });
       const all = st.ownerCursor ? [{ id: 0, name: st.owner, color: "owner", ...st.ownerCursor }, ...peers] : peers;
       const allSels = st.ownerSel && st.edit === "on" ? [{ id: 0, name: st.owner, color: "owner", ...st.ownerSel }, ...sels] : sels;
-      for (const g of ready()) void sendTo(g, { t: "pres", peers: all.filter((p) => p.id !== g.conn), sels: allSels.filter((p) => p.id !== g.conn) });
+      const allVps = st.ownerView ? [{ id: 0, name: st.owner, color: "owner", ...st.ownerView }, ...vps] : vps;
+      for (const g of ready()) void sendTo(g, { t: "pres", peers: all.filter((p) => p.id !== g.conn), sels: allSels.filter((p) => p.id !== g.conn), vps: allVps.filter((p) => p.id !== g.conn) });
     }, 50);
     presTimer.unref?.();
   }
@@ -153,6 +170,14 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
           g.sel = sel;
           schedulePresence();
         },
+        /** What this guest is looking at (any role): checked here, passed on with the cursors, never written */
+        pages: pageIds,
+        view: (v) => {
+          if (!g.viewRate()) return false;
+          g.view = v;
+          schedulePresence();
+          return true;
+        },
       };
       const res = await dispatch(ctx, guest, { m: hdr.m, p: hdr.p, body: body.length > limits.body ? null : body, tooBig: body.length > limits.body });
       await reply(g, hdr.id, res);
@@ -183,7 +208,7 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
     if (f.kind === KIND.JOIN) {
       if (g) return; // the relay lists who is still here after we reconnect: they keep their link and name
       const n = st.guests.size;
-      const entry = { conn: f.conn, link: null, name: "", color: COLORS[n % COLORS.length], cursor: null, tokens: limits.burst, at: Date.now(), inflight: 0, queue: [], pres: { n: 0, t: 0 } };
+      const entry = { conn: f.conn, link: null, name: "", color: COLORS[n % COLORS.length], cursor: null, tokens: limits.burst, at: Date.now(), inflight: 0, queue: [], pres: { n: 0, t: 0 }, view: null, viewRate: viewRate() };
       entry.helloTimer = setTimeout(() => !entry.link && kick(f.conn), limits.helloMs);
       entry.helloTimer.unref?.();
       st.guests.set(f.conn, entry);
@@ -421,6 +446,15 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
     ownerCursor(at) {
       if (st.status !== "on") return;
       st.ownerCursor = at && Number.isFinite(at.x) && Number.isFinite(at.y) ? { x: Math.round(at.x), y: Math.round(at.y) } : null;
+      schedulePresence();
+    },
+    /** What the owner is looking at ({ x, y, zoom, w, h, page } or null), from the app's socket: checked like a guest's */
+    async ownerView(v) {
+      if (st.status !== "on") return;
+      const room = st.room;
+      const clean = v == null ? null : cleanViewport(v, await pageIds());
+      if (st.status !== "on" || st.room !== room || (v != null && !clean)) return;
+      st.ownerView = clean;
       schedulePresence();
     },
     close() {
