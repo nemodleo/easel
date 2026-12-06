@@ -20,6 +20,8 @@ import { requestRoutes, undoState } from "./requests.mjs";
 import { watchDesign } from "./watch.mjs";
 import { createLive, DEFAULT_RELAY } from "./live/live.mjs";
 import { liveRoutes } from "./live/routes.mjs";
+import { createCloud, DEFAULT_CLOUD } from "./cloud/client.mjs";
+import { cloudRoutes } from "./cloud/routes.mjs";
 
 const OUTER_LIMIT = 4096;
 let selection = null;
@@ -239,6 +241,7 @@ export const extraRoutes = [
   ...snapshotRoutes(),
   ...exportRoutes(),
   ...liveRoutes(),
+  ...cloudRoutes(),
   // Assets: list and upload docs/design/assets/ (images, fonts). Screens reference them as ../assets/<name>
   [
     "GET",
@@ -463,21 +466,28 @@ export const extraRoutes = [
 ];
 
 /** Things to attach after the server starts (file watching etc.) */
-export async function attach(app, { relay } = {}) {
+export async function attach(app, { relay, cloud: cloudUrl, cloudOptions = {} } = {}) {
   app.ctx.busy = chat.busy; // the one-click update waits while an Easel AI run is going
   // Live share: off until the owner turns it on. Every app event also goes to the connector, which
   // passes only the guest-safe ones (dispatch.mjs guestEvent) to the room.
   const live = createLive(app.ctx, { relay: relay || process.env.EASEL_RELAY || DEFAULT_RELAY });
   app.ctx.live = live;
+  // Easel Cloud: signed in or not, from ~/.easel/cloud.json. Saves re-upload this folder's copy after 30 s of quiet (when on), and guest
+  // comments left in the cloud while Easel was closed come in now (server/cloud/client.mjs)
+  const cloud = createCloud(app.ctx, { api: cloudUrl || process.env.EASEL_CLOUD || DEFAULT_CLOUD, ...cloudOptions });
+  app.ctx.cloud = cloud;
   const broadcast = app.ctx.broadcast;
   app.ctx.broadcast = (msg) => {
     broadcast(msg);
     live.forward(msg);
+    cloud.onEvent(msg);
   };
+  void cloud.refresh().then(() => cloud.pull()).catch(() => {});
   const stop = watchDesign(app.ctx);
   const close = app.close;
   app.close = async () => {
     live.close(); // closing Easel ends the room
+    cloud.close();
     chat.close(); // open permission requests are denied, so a waiting agent does not hang
     await stop();
     await closeBrowser();
