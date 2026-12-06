@@ -25,6 +25,12 @@ export const COMPACT_LABEL_ZOOM = 0.5;
 export const LIVE_SETTLE_MS = 150;
 /** ...then boards go live one at a time, nearest the centre first, this far apart (ms), instead of all pages loading in one task */
 export const LIVE_STAGGER_MS = 40;
+/** A live board that leaves the view keeps its page while it stays within this many screens of it (and always until the view has
+ * settled): a zoom in and back out, or a pan there and back, finds it still drawn instead of blank until its page loads again */
+export const KEEP_SCREENS = 1;
+/** Canvases without thumbnails (a live-share guest, the exported copy) have nothing to show in a board's place but a blank frame:
+ * they keep up to this many boards' pages, nearest the view first, wherever they are on the page */
+export const KEEP_NO_THUMBS = 24;
 /** Thumbnail resolutions the server renders (long side, device px). A board asks for the smallest one that covers it on screen */
 export const THUMB_SIZES = [600, 1200, 2400];
 export const thumbSize = (screenPx: number) => THUMB_SIZES.find((s) => s >= screenPx) ?? THUMB_SIZES[THUMB_SIZES.length - 1];
@@ -102,6 +108,8 @@ type Props = {
   onSize?: (s: { w: number; h: number }) => void;
   /** View-only (exported viewer): dragging pans, a press selects, nothing moves, resizes or edits */
   readOnly?: boolean;
+  /** Boards move but never resize (a live-share guest's canvas) */
+  noResize?: boolean;
   screens?: ScreenSource;
 };
 
@@ -405,6 +413,8 @@ export function Canvas(p: Props) {
   // should be live and is not yet shows its thumbnail meanwhile. The board being played, edited or typed in is live at once
   const mounted = useRef(new Set<string>());
   const wanted = useRef<string[]>([]);
+  /** Boards that keep their page once they have it (see KEEP_SCREENS, KEEP_NO_THUMBS); worked out on every render */
+  const keepers = useRef<Set<string>>(new Set());
   const settled = useRef(false);
   const pumping = useRef(0);
   const [, setMountTick] = useState(0);
@@ -429,6 +439,7 @@ export function Canvas(p: Props) {
     lastMove.current = now;
     const t = window.setTimeout(() => {
       settled.current = true;
+      if (prune()) setMountTick((n) => n + 1);
       pump();
     }, step < 400 ? Math.max(LIVE_SETTLE_MS, step * 3) : LIVE_SETTLE_MS);
     return () => window.clearTimeout(t);
@@ -438,10 +449,41 @@ export function Canvas(p: Props) {
   const wantLive: { f: string; d: number }[] = [];
   const cx = vx + vw / 2;
   const cy = vy + vh / 2;
+  // Boards whose page stays once they have it: in view (wanted), or near it (KEEP_SCREENS); without thumbnails, the nearest
+  // KEEP_NO_THUMBS wherever they are. Everything else gives its page back, but only once the view has settled: never mid-gesture, so a
+  // zoom or pan never swaps a drawn board for a blank frame or a thumbnail that has to load
+  const keepNear = (b: Rect) => b.x + b.w > vx - vw * KEEP_SCREENS && b.x < vx + vw * (1 + KEEP_SCREENS) && b.y + b.h > vy - vh * KEEP_SCREENS && b.y < vy + vh * (1 + KEEP_SCREENS);
+  /** Lets go of the pages no longer kept; true when one went */
+  const prune = () => {
+    let gone = false;
+    for (const f of mounted.current)
+      if (!keepers.current.has(f)) {
+        mounted.current.delete(f);
+        gone = true;
+      }
+    return gone;
+  };
   useEffect(() => {
     const want = new Set(wantLive.map((w) => w.f));
-    // A board that left the view gets its thumbnail back and waits its turn again when it returns
-    for (const f of mounted.current) if (!want.has(f)) mounted.current.delete(f);
+    const shown = new Set(p.visibleBoards);
+    const keep = new Set(want);
+    if (!screens.thumbs) {
+      // Nearest first, in view or not, up to the cap
+      const near = p.visibleBoards
+        .filter((f) => mounted.current.has(f) && p.board.boards[f])
+        .map((f) => ({ f, d: Math.hypot(p.board.boards[f].x + p.board.boards[f].w / 2 - cx, p.board.boards[f].y + p.board.boards[f].h / 2 - cy) }))
+        .sort((a, b) => a.d - b.d);
+      for (const { f } of near) if (keep.size < Math.max(KEEP_NO_THUMBS, want.size)) keep.add(f);
+    } else
+      for (const f of mounted.current) {
+        const b = p.board.boards[f];
+        // Zoomed out to thumbnails (below IFRAME_MIN_ZOOM), the pages go once the view settles: that is what the thumbnails are for
+        if (b && keepNear(b) && (view.zoom >= IFRAME_MIN_ZOOM || Math.max(b.w, b.h) * view.zoom >= LIVE_MIN_SCREEN_PX)) keep.add(f);
+      }
+    keepers.current = keep;
+    // A board no longer on this page (or deleted) goes at once; the rest wait for the view to settle
+    for (const f of mounted.current) if (!shown.has(f)) mounted.current.delete(f);
+    if (settled.current && prune()) setMountTick((n) => n + 1);
     wanted.current = wantLive.sort((a, b) => a.d - b.d).map((w) => w.f);
     pump();
   });
@@ -555,7 +597,8 @@ export function Canvas(p: Props) {
           const shouldLive = pinned || (near && (!screens.thumbs || view.zoom >= IFRAME_MIN_ZOOM || Math.max(b.w, b.h) * view.zoom >= LIVE_MIN_SCREEN_PX));
           if (shouldLive) wantLive.push({ f, d: pinned ? -1 : Math.hypot(b.x + b.w / 2 - cx, b.y + b.h / 2 - cy) });
           if (pinned) mounted.current.add(f);
-          const live = pinned || (shouldLive && mounted.current.has(f));
+          // A board keeps its page until the view settles (and longer while it stays near, see keepers): drawn, never blank, mid-gesture
+          const live = pinned || mounted.current.has(f);
           const waiting = shouldLive && !live;
           const selected = p.selected.includes(f);
           return (
@@ -567,7 +610,7 @@ export function Canvas(p: Props) {
               zoom={view.zoom}
               live={live}
               selected={selected}
-              single={selected && p.selected.length === 1 && !p.readOnly}
+              single={selected && p.selected.length === 1 && !p.readOnly && !p.noResize}
               readOnly={p.readOnly}
               screens={screens}
               editing={p.editFile === f}
@@ -867,19 +910,30 @@ const BoardView = memo(function BoardView(props: {
 
 /** When the file changes, reload the same iframe and restore the scroll position (PLAN.md section 5, live updates) */
 /** Zoomed-out preview: a thumbnail made by the server (may take a few seconds at first). A sharper one replaces it only once loaded */
+/** Thumbnail URLs this page has loaded: a board that goes back to its thumbnail shows it at once instead of a blank frame for a moment */
+const loadedThumbs = new Set<string>();
+const thumbUrl = (file: string, s: string | undefined, px: number) => `/api/thumb?f=${encodeURIComponent(file)}${s ? `&s=${s}` : ""}&px=${px}`;
 function Thumb({ file, s, px }: { file: string; s?: string; px: number }) {
   const [failed, setFailed] = useState(false);
-  // Never step down: zooming out keeps the sharper image already loaded
-  const [want, setWant] = useState(px);
+  // Never step down: zooming out keeps the sharper image already loaded (also one loaded before this board last went live)
+  const cached = () => THUMB_SIZES.filter((n) => loadedThumbs.has(thumbUrl(file, s, n))).pop();
+  const [want, setWant] = useState(() => Math.max(px, cached() ?? 0));
   useEffect(() => setWant((w) => Math.max(w, px)), [px]);
   // s= (never the v= of 0.3.0, whose URLs browsers keep for a year): a stamped URL is cached for good, an unstamped one revalidated
-  const src = `/api/thumb?f=${encodeURIComponent(file)}${s ? `&s=${s}` : ""}&px=${want}`;
-  const [shown, setShown] = useState<string | null>(null);
-  const shownRef = useRef<string | null>(null);
+  const src = thumbUrl(file, s, want);
+  // The sharpest one already loaded shows at once (a smaller one too, until this size arrives)
+  const [shown, setShown] = useState<string | null>(() => {
+    const c = cached();
+    return c ? thumbUrl(file, s, c) : null;
+  });
+  const shownRef = useRef<string | null>(shown);
   useEffect(() => {
     if (src === shownRef.current) return;
     const img = new Image();
-    img.onload = () => setShown((shownRef.current = src));
+    img.onload = () => {
+      loadedThumbs.add(src);
+      setShown((shownRef.current = src));
+    };
     // A failed upgrade keeps the image already shown
     img.onerror = () => !shownRef.current && setFailed(true);
     img.src = src;

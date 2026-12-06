@@ -79,7 +79,9 @@ export type ServerEvent =
   /** Live share changed (on, off, a guest came or left): GET /api/live */
   | { type: "live" }
   /** Guests' cursors on the canvas, world coordinates */
-  | { type: "live-presence"; peers: import("./live").LivePeer[] };
+  | { type: "live-presence"; peers: import("./live").LivePeer[]; sels?: import("./live").LiveSel[]; vps?: import("./live").LiveViewport[] }
+  /** Live share: someone saved an element (a guest, or the owner) */
+  | { type: "live-edited"; file: string; path: string; name: string; guest: boolean };
 
 let socket: WebSocket | null = null;
 let editing: string | null = null;
@@ -92,6 +94,16 @@ export function reportEditing(file: string | null) {
 /** The owner's cursor on the canvas (world coordinates, null off the canvas), for live-share guests */
 export function sendLiveCursor(at: { x: number; y: number } | null) {
   if (socket?.readyState === 1) socket.send(JSON.stringify({ type: "live-cursor", at }));
+}
+
+/** The owner's selected element ({ file, path }, or null), for live-share guests while editing is open ("(owner) editing") */
+export function sendLiveSelect(sel: { file: string; path: string } | null) {
+  if (socket?.readyState === 1) socket.send(JSON.stringify({ type: "live-select", sel }));
+}
+
+/** What the owner is looking at (follow.ts SharedView, or null), for live-share guests who follow them */
+export function sendLiveView(view: import("./follow").SharedView | null) {
+  if (socket?.readyState === 1) socket.send(JSON.stringify({ type: "live-view", view }));
 }
 
 /** WebSocket that reconnects 1 second after disconnecting */

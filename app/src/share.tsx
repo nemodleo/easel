@@ -85,6 +85,8 @@ export function ShareButton({ pages, currentPage, selected, owner = "", onRename
     popRef.current?.querySelector<HTMLElement>(".live-sec .btn, .oc-seg [aria-checked='true']")?.focus();
     const down = (e: PointerEvent) => {
       const t = e.target as Node;
+      // The edit link's confirm sits on the page beside the popover: a press in it (or its dimmed backdrop) belongs to the popover
+      if ((t as Element).closest?.(".live-confirm-back")) return;
       if (!popRef.current?.contains(t) && !btnRef.current?.contains(t)) close(false);
     };
     // Esc closes wherever the focus is (a toast or the canvas may have taken it)
@@ -219,7 +221,7 @@ export function ShareButton({ pages, currentPage, selected, owner = "", onRename
             e.stopPropagation();
           }}
         >
-          <LiveSection owner={owner} onRename={onRename} />
+          <LiveSection owner={owner} onRename={onRename} onFollowed={() => setOpen(false)} />
           <h4>{strings.share.title}</h4>
           <div className="oc-seg" role="radiogroup" aria-label={strings.share.scope}>
             <button role="radio" aria-checked={sc === "all"} className={sc === "all" ? "on" : ""} onClick={() => setScope("all")}>

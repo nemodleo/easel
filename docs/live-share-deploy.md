@@ -83,8 +83,13 @@ Check:
 2. Open the comment link in a private window, give a name, and check that the boards show.
 3. Edit a board file and check that the change appears in the guest window.
 4. Leave a comment from the guest window and check that it appears with the *Guest* badge.
-5. **New link**: the guest window shows "This link was changed".
-6. Start again, open a link, then **Stop**: the guest sees "The share has ended". Open the same link again: it still says "ended" (the relay remembers ended rooms for 24 hours).
+5. Press **Edit** in the popover, confirm, and open the edit link in another private window. Double-click a heading on a board, change the text, press Enter: the board file and your canvas change, and History lists it under the guest's name. **Stop editing**: the guest's tools go and comments still work.
+6. **New link**: the guest window shows "This link was changed".
+7. Start again, open a link, then **Stop**: the guest sees "The share has ended". Open the same link again: it still says "ended" (the relay remembers ended rooms for 24 hours).
+
+## Updating
+
+What to redeploy depends on what changed. Edit links changed only the guest canvas, which the board host serves: rebuild and redeploy the board host (section 5). The relay and the link page are unchanged, so the Worker and `site/dist/live/` need no new deploy for them. Roles stay invisible to the relay: it still only passes encrypted frames, and which link's key opens a guest's messages decides what that guest may do, on the owner's computer.
 
 ## Turning it off
 

@@ -2,12 +2,15 @@
 // What a live-share guest may ask, and the answers. Guest requests never go through the app's HTTP routes: each allowed request is
 // answered here, in process, by a handler written for guests (local paths and owner-only fields left out, the guest's name and
 // role decided by the owner's side). Anything not in GUEST_ROUTES or the static rules is 403 and no app code runs for it.
-// Every app route must be classified in inventory.mjs (a test fails when a new route is not).
+// Every app route must be classified in inventory.mjs (a test fails when a new route is not). Edit links add routes of their own under
+// /api/guest/ (never app routes): structured edits checked by guestEdit.mjs, and only while the owner has editing open.
 import fs from "node:fs/promises";
 import path from "node:path";
 
 import { MIME, injectProbe, safeJoin } from "../index.mjs";
 import { readComments, writeComments } from "../routes.mjs";
+import { EDIT_LIMITS } from "./guestEdit.mjs";
+import { cleanViewport } from "./viewport.mjs";
 
 const enc = new TextEncoder();
 const json = (status, body) => ({ status, type: MIME[".json"], body: enc.encode(JSON.stringify(body)) });
@@ -16,7 +19,7 @@ const deny = (status = 403, why = "not allowed") => json(status, { error: why })
 export const MAX_FILE = 32 * 1024 * 1024;
 /** Comment text and reply length */
 export const MAX_TEXT = 4000;
-const ROLE_RANK = { view: 1, comment: 2 };
+const ROLE_RANK = { view: 1, comment: 2, edit: 3 };
 /** Files at the design folder's root that guests get through the API only (filtered), never as files */
 const PRIVATE_ROOT = new Set(["comments.json", "board.json"]);
 
@@ -88,6 +91,75 @@ export const GUEST_ROUTES = [
   ],
 ];
 
+/** A guest-only edit route: needs the edit link and editing open (not stopped); the body is JSON of at most EDIT_LIMITS.body bytes */
+function editRoute(handler) {
+  return async (ctx, guest, body) => {
+    if (!guest.editing || !guest.edits) return deny(403, "editing is stopped");
+    if (!guest.name) return deny(403, "name first");
+    if ((body?.length ?? 0) > EDIT_LIMITS.body) return deny(413, "request too large");
+    let b;
+    try {
+      b = JSON.parse(new TextDecoder().decode(body ?? new Uint8Array(0)) || "{}");
+    } catch {
+      return deny(400, "bad body");
+    }
+    if (!b || typeof b !== "object" || Array.isArray(b)) return deny(400, "bad body");
+    const r = await handler(ctx, guest, b);
+    return json(r.status, r.body);
+  };
+}
+/** Guest identity for the ledger: decided by the owner's side (the link and connection), never by the request */
+const who = (guest) => ({ key: guest.key, name: guest.name, color: guest.color ?? null });
+
+GUEST_ROUTES.push(
+  // The edit state, the guest's undo/redo availability and the project's tokens (colour swatches)
+  [
+    "GET",
+    "/api/guest/state",
+    "edit",
+    async (ctx, guest) => json(200, { editing: !!guest.editing, ...(guest.edits?.counts(guest.key) ?? { canUndo: false, canRedo: false }), tokens: guest.edits ? await guest.edits.tokens() : { registered: false } }),
+  ],
+  ["POST", "/api/guest/edit", "edit", editRoute((ctx, guest, b) => guest.edits.edit(who(guest), b))],
+  ["POST", "/api/guest/undo", "edit", editRoute((ctx, guest) => guest.edits.step(who(guest), "undo"))],
+  ["POST", "/api/guest/redo", "edit", editRoute((ctx, guest) => guest.edits.step(who(guest), "redo"))],
+  // What this guest has selected, shown to everyone else as "(name) is editing" (presence only; nothing is written)
+  [
+    "POST",
+    "/api/guest/select",
+    "edit",
+    editRoute(async (ctx, guest, b) => {
+      const file = b.file == null ? null : String(b.file);
+      const p = b.path == null ? "" : String(b.path);
+      if (file != null && (file.length > 200 || !Object.hasOwn((await ctx.store.readBoard()).boards, file) || !/^(\d{1,4}(\/\d{1,4}){0,63})?$/.test(p))) return { status: 400, body: { error: "bad selection" } };
+      guest.select?.(file ? { file, path: p } : null);
+      return { status: 200, body: { ok: true } };
+    }),
+  ],
+);
+
+// What a guest is looking at, for following (any role: it writes nothing and shows only where on the canvas they are). Checked by
+// cleanViewport against board.json's pages; an empty body clears it
+GUEST_ROUTES.push([
+  "POST",
+  "/api/guest/view",
+  "view",
+  async (ctx, guest, body) => {
+    if (!guest.name || !guest.view) return deny(403, "name first");
+    if ((body?.length ?? 0) > 1024) return deny(413, "request too large");
+    let b;
+    try {
+      b = JSON.parse(new TextDecoder().decode(body ?? new Uint8Array(0)) || "null");
+    } catch {
+      return deny(400, "bad body");
+    }
+    const clear = b == null || (typeof b === "object" && !Array.isArray(b) && !Object.keys(b).length);
+    const v = clear ? null : cleanViewport(b, await guest.pages?.());
+    if (!clear && !v) return deny(400, "bad viewport");
+    if (!guest.view(v)) return deny(429, "slow down");
+    return json(200, { ok: true });
+  },
+]);
+
 /** "/screens/a b.html?x" → ["screens", "a b.html"], or null for anything with an empty, "." or ".." segment or a dot-name */
 export function splitPath(p) {
   let s;
@@ -134,8 +206,11 @@ async function staticFile(ctx, parts) {
   return inDir ? sendFile(inDir) : null;
 }
 
+/** Routes only guests have (edit links): not app routes, so not in inventory.mjs */
+export const GUEST_ONLY = (p) => p.startsWith("/api/guest/");
+
 /**
- * One guest request. guest: { role, name, key } decided by the owner's side (the link the guest came by); req: { m, p, body }.
+ * One guest request. guest: { role, name, key, color, editing, edits, select, pages, view } decided by the owner's side (the link the guest came by); req: { m, p, body }.
  * Resolves to { status, type, body: Uint8Array }
  */
 export async function dispatch(ctx, guest, req) {

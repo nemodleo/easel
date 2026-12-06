@@ -280,6 +280,8 @@ function stepInfo(ctx, step, env) {
     label: step.label,
     ...(step.by ? { by: step.by } : step.person ? { person: step.person } : {}),
     ...(step.client ? { client: step.client } : {}),
+    // A live-share guest's change (their name is the person; key groups them in History, color is their avatar's)
+    ...(step.guest ? { guest: { key: step.guest.key, name: step.guest.name, color: step.guest.color } } : {}),
     outside: !!step.outside,
     ...(step.run ? { run: step.run } : {}),
     ...(step.undid ? { undid: step.undid } : {}),
@@ -318,6 +320,8 @@ export async function activity(ctx, client) {
     // History menu, newest first: undone steps (the next redo last), then the applied ones; "now" is the newest applied step
     steps: [...undone.map((s) => ({ ...row(s), undone: true })), ...[...applied].reverse().map((s, i) => ({ ...row(s), ...(i === 0 ? { now: true } : {}) }))],
     tags: boardTags(applied, client),
+    // Live share: each guest's changes still standing (step ids), so History can group them and offer Undo all
+    guests: ctx.live?.guestGroups?.() ?? [],
   };
 }
 
