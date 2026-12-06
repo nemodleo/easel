@@ -54,7 +54,7 @@ export async function dashboard(req, env, url) {
   if (parts[1] === "delete") return deletePage(env, t, s);
   if (parts.length > 1) return message(env, t, { title: t.notFound, body: "", status: 404 });
   const a = s.account;
-  const { results } = await env.DB.prepare("SELECT * FROM canvases WHERE account_id = ?1 ORDER BY created_at").bind(a.id).all();
+  const { results } = await env.DB.prepare("SELECT * FROM canvases WHERE account_id = ?1 ORDER BY status = 'down', COALESCE(updated_at, created_at) DESC").bind(a.id).all();
   const rows = await Promise.all(results.map((c) => canvasRow(env, c)));
   const use = await usage(env, a.id);
   const open = rows.filter((r) => r.status === "open").length;
@@ -85,7 +85,7 @@ export async function dashboard(req, env, url) {
   const pct = (x, y) => Math.min(100, Math.round((x / y) * 100));
   const planCard = `<section class="card pad" aria-labelledby="plan-h"><div class="row"><h2 id="plan-h">${esc(t.plan)}</h2><span class="tag ${a.plan === "cloud" ? "cloud" : "free"}">${esc(a.plan === "cloud" ? t.cloud : t.free)}</span></div><p>${planText}</p>${
     a.plan === "cloud"
-      ? `<div class="kv"><span>${esc(t.canvasesUse)}</span><span>${use.canvases} / ${LIMITS.canvases}</span></div><div class="bar"><i style="width:${pct(use.canvases, LIMITS.canvases)}%"></i></div><div class="kv"><span>${esc(t.storageUse)}</span><span>${esc(bytes(use.bytes))} / 2GB</span></div><div class="bar"><i style="width:${Math.max(use.bytes ? 1 : 0, pct(use.bytes, LIMITS.accountBytes))}%"></i></div><p class="hint">${esc(t.noPayment(contact(env)))}</p>`
+      ? `<div class="kv"><span>${esc(t.canvasesUse)}</span><span>${use.canvases} / ${LIMITS.canvases}</span></div><progress class="bar" max="100" value="${pct(use.canvases, LIMITS.canvases)}" aria-label="${esc(t.canvasesUse)}"></progress><div class="kv"><span>${esc(t.storageUse)}</span><span>${esc(bytes(use.bytes))} / 2GB</span></div><progress class="bar" max="100" value="${Math.max(use.bytes ? 1 : 0, pct(use.bytes, LIMITS.accountBytes))}" aria-label="${esc(t.storageUse)}"></progress><p class="hint">${esc(t.noPayment(contact(env)))}</p>`
       : a.requested_at
         ? `<p class="lock">${esc(t.requested(t.date(a.requested_at)))}</p>`
         : postForm("/dashboard/request", s, `<button class="primary wide" type="submit">${esc(t.requestCloud)}</button>`, { cls: "" })
@@ -95,7 +95,7 @@ export async function dashboard(req, env, url) {
     s,
     `<input type="hidden" name="digest" value="${a.digest ? "0" : "1"}"><div class="sw"><button class="switch" type="submit" role="switch" aria-checked="${a.digest ? "true" : "false"}" aria-label="${esc(t.digest)}"></button><span>${esc(t.digest)}</span></div>`,
     { cls: "" },
-  )}<div class="row" style="margin-top:12px">${postForm("/dashboard/signout", s, `<button type="submit">${esc(t.signOut)}</button>`)}<a class="danger" href="/dashboard/delete">${esc(t.deleteAccount)}</a></div></section>`;
+  )}<div class="row mt12">${postForm("/dashboard/signout", s, `<button type="submit">${esc(t.signOut)}</button>`)}<a class="danger" href="/dashboard/delete">${esc(t.deleteAccount)}</a></div></section>`;
   const body = `<div><h1>${esc(t.myCanvases)} <small>${esc(t.openDown(open, rows.length - open))}</small></h1><p class="note"><span class="dot" aria-hidden="true"></span><span id="lock-note" data-unlocked="${esc(t.unlockedNote)}">${esc(t.lockNote)}</span></p>${table}</div><aside class="stack">${planCard}${accountCard}</aside>`;
   const top = topbar(t, { product: t.cloud, tabs: [["/dashboard", t.myCanvases], ["/dashboard#account", t.account]], current: "/dashboard", email: a.email });
   return html(200, layout(env, t, { title: `${t.myCanvases} — Easel Cloud`, top, body, scripts: ["dash.js"] }), {}, env);
@@ -106,10 +106,10 @@ function deletePage(env, t, s) {
     const a = s.account;
     const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM canvases WHERE account_id = ?1").bind(a.id).first();
     const m = await env.DB.prepare("SELECT COUNT(*) AS n FROM comments m JOIN canvases c ON c.id = m.canvas_id WHERE c.account_id = ?1").bind(a.id).first();
-    const body = `<div class="center"><div class="msg card pad" style="max-width:480px"><h1>${esc(t.delTitle)}</h1><p>${esc(t.delBody(n.n, m.n))}</p><p class="hint">${esc(t.delAudit)}</p>${postForm(
+    const body = `<div class="center"><div class="msg card pad w480"><h1>${esc(t.delTitle)}</h1><p>${esc(t.delBody(n.n, m.n))}</p><p class="hint">${esc(t.delAudit)}</p>${postForm(
       "/dashboard/account/delete",
       s,
-      `<label class="field" for="del-email">${esc(t.delConfirm)}</label><input type="email" id="del-email" name="email" autocomplete="off" placeholder="${esc(a.email)}" data-match="${esc(a.email.toLowerCase())}" data-for="del-go" required><div class="acts" style="margin-top:16px"><a class="btn" href="/dashboard">${esc(t.cancel)}</a><button id="del-go" class="primary" style="background:#c01616;border-color:#c01616" type="submit">${esc(t.delButton)}</button></div>`,
+      `<label class="field" for="del-email">${esc(t.delConfirm)}</label><input type="email" id="del-email" name="email" autocomplete="off" placeholder="${esc(a.email)}" data-match="${esc(a.email.toLowerCase())}" data-for="del-go" required><div class="acts mt16"><a class="btn" href="/dashboard">${esc(t.cancel)}</a><button id="del-go" class="primary danger-fill" type="submit">${esc(t.delButton)}</button></div>`,
       { cls: "" },
     )}</div></div>`;
     return html(200, layout(env, t, { title: `${t.delTitle} — Easel Cloud`, main: false, body, scripts: ["dash.js"] }), {}, env);
@@ -293,15 +293,15 @@ async function adminAccounts(env, t, s, url, top) {
   if (sel) {
     const until = sel.plan_until ? new Date(sel.plan_until).toISOString().slice(0, 10) : "";
     const target = sel.plan === "cloud" ? "free" : "cloud";
-    panel = `<aside class="card panel"><section><h3>${esc(sel.email)} ${planTag(t, sel, env)}</h3><p class="meta" style="margin:8px 0 0">${esc(t.accountHead(t.date(sel.created_at), sel.requested_at && sel.plan === "free" ? t.dateTime(sel.requested_at) : null))}</p></section><section><h2>${esc(t.changePlan)}</h2>${postForm(
+    panel = `<aside class="card panel"><section><h3>${esc(sel.email)} ${planTag(t, sel, env)}</h3><p class="meta m8">${esc(t.accountHead(t.date(sel.created_at), sel.requested_at && sel.plan === "free" ? t.dateTime(sel.requested_at) : null))}</p></section><section><h2>${esc(t.changePlan)}</h2>${postForm(
       `/admin/accounts/${sel.id}/plan`,
       s,
-      `<div class="seg" role="radiogroup">${["free", "cloud"].map((p) => `<label><input type="radio" name="plan" value="${p}"${p === target ? " checked" : ""}><span>${esc(p === "cloud" ? t.cloud : t.free)}</span></label>`).join("")}</div><div class="grid2"><div><label class="field" for="until">${esc(t.endsOn)}</label><input type="date" id="until" name="until" value="${esc(until)}"></div><div><span class="field">${esc(t.quick)}</span><div class="seg"><button type="button" data-days="30" data-for="until">${esc(t.d30)}</button><button type="button" data-days="90" data-for="until">${esc(t.d90)}</button><button type="button" data-days="none" data-for="until">${esc(t.noEnd)}</button></div></div></div><label class="field" for="reason">${esc(t.reason)}</label><textarea id="reason" name="reason" maxlength="${LIMITS.reasonLength}" required></textarea><div class="row" style="margin-top:12px;justify-content:flex-start"><button class="primary" type="submit" data-cloud="${esc(t.toCloud)}" data-free="${esc(t.toFree)}">${esc(target === "cloud" ? t.toCloud : t.toFree)}</button><span class="hint">${esc(t.mailAndLog)}</span></div>`,
+      `<div class="seg" role="radiogroup">${["free", "cloud"].map((p) => `<label><input type="radio" name="plan" value="${p}"${p === target ? " checked" : ""}><span>${esc(p === "cloud" ? t.cloud : t.free)}</span></label>`).join("")}</div><div class="grid2"><div><label class="field" for="until">${esc(t.endsOn)}</label><input type="date" id="until" name="until" value="${esc(until)}"></div><div><span class="field">${esc(t.quick)}</span><div class="seg"><button type="button" data-days="30" data-for="until">${esc(t.d30)}</button><button type="button" data-days="90" data-for="until">${esc(t.d90)}</button><button type="button" data-days="none" data-for="until">${esc(t.noEnd)}</button></div></div></div><label class="field" for="reason">${esc(t.reason)}</label><textarea id="reason" name="reason" maxlength="${LIMITS.reasonLength}" required></textarea><div class="row start mt12"><button class="primary" type="submit" data-cloud="${esc(t.toCloud)}" data-free="${esc(t.toFree)}">${esc(target === "cloud" ? t.toCloud : t.toFree)}</button><span class="hint">${esc(t.mailAndLog)}</span></div>`,
       { cls: "", id: "plan-form" },
     ).replace("<form ", "<form data-plan ")}</section><section><h2>${esc(t.accountLog)}</h2>${await auditList(env, t, "account_id = ?1", sel.id)}<p class="small">${esc(t.logImmutable)}</p></section></aside>`;
   }
-  const body = `<div><div class="row" style="justify-content:flex-start;gap:16px"><h1>${esc(t.accounts)}</h1><form class="search" method="get" action="/admin"><input type="hidden" name="f" value="${esc(f)}"><input type="search" name="q" value="${esc(q)}" placeholder="${esc(t.findEmail)}" aria-label="${esc(t.findEmail)}"></form></div>${filters}${table}</div>${panel || "<div></div>"}`;
-  return html(200, layout(env, t, { title: `${t.accounts} — ${t.adminTitle}`, top, body: body + `<p class="small" style="grid-column:1/-1">${esc(t.adminFoot)}</p>`, one: !panel, scripts: ["admin.js"] }), {}, env);
+  const body = `<div><div class="row start g16"><h1>${esc(t.accounts)}</h1><form class="search" method="get" action="/admin"><input type="hidden" name="f" value="${esc(f)}"><input type="search" name="q" value="${esc(q)}" placeholder="${esc(t.findEmail)}" aria-label="${esc(t.findEmail)}"></form></div>${filters}${table}</div>${panel || "<div></div>"}`;
+  return html(200, layout(env, t, { title: `${t.accounts} — ${t.adminTitle}`, top, body: body + `<p class="small span-all">${esc(t.adminFoot)}</p>`, one: !panel, scripts: ["admin.js"] }), {}, env);
 }
 
 async function adminCanvases(env, t, s, url, top) {
@@ -347,26 +347,26 @@ async function adminCanvases(env, t, s, url, top) {
           .map(
             (r) =>
               `<div class="report"><b>${esc(t.kinds[r.kind])}</b> <span class="meta">${esc(t.dateTime(r.created_at))} · ${esc(t.thLink)} ${esc(r.link ? t.yes : t.no)}${r.status !== "new" ? ` · ${esc(t.closedReport)}` : ""}</span><p>${esc(r.text)}</p>${
-                r.link ? postForm(`/admin/reports/${r.id}/open`, s, `<div class="grid2" style="margin-top:8px"><input type="text" name="reason" maxlength="${LIMITS.reasonLength}" placeholder="${esc(t.reason)}" aria-label="${esc(t.reason)}" required><button type="submit">${esc(t.openReportLink)}</button></div>`, { cls: "" }) : ""
+                r.link ? postForm(`/admin/reports/${r.id}/open`, s, `<div class="grid2 mt8"><input type="text" name="reason" maxlength="${LIMITS.reasonLength}" placeholder="${esc(t.reason)}" aria-label="${esc(t.reason)}" required><button type="submit">${esc(t.openReportLink)}</button></div>`, { cls: "" }) : ""
               }</div>`,
           )
           .join("") + `<p class="small">${esc(t.openLinkNote)}</p>`
       : `<p class="hint">${esc(t.noReports)}</p>`;
     const action =
       sel.status === "down" && sel.down_by === "admin"
-        ? `<section><h2>${esc(t.restoreH)}</h2>${postForm(`/admin/canvases/${sel.id}/restore`, s, `<label class="field" for="reason">${esc(t.reason)}</label><textarea id="reason" name="reason" maxlength="${LIMITS.reasonLength}" required></textarea><div class="row" style="margin-top:12px;justify-content:flex-start"><button class="primary" type="submit">${esc(t.restoreH)}</button><span class="hint">${esc(t.restoreNote)}</span></div>`, { cls: "" })}</section>`
+        ? `<section><h2>${esc(t.restoreH)}</h2>${postForm(`/admin/canvases/${sel.id}/restore`, s, `<label class="field" for="reason">${esc(t.reason)}</label><textarea id="reason" name="reason" maxlength="${LIMITS.reasonLength}" required></textarea><div class="row start mt12"><button class="primary" type="submit">${esc(t.restoreH)}</button><span class="hint">${esc(t.restoreNote)}</span></div>`, { cls: "" })}</section>`
         : `<section><h2>${esc(t.takedownH)}</h2>${postForm(
             `/admin/canvases/${sel.id}/takedown`,
             s,
             `<div class="seg">${Object.entries(t.kinds)
               .map(([k, v], i) => `<label><input type="radio" name="kind" value="${k}"${i === 0 ? " checked" : ""}><span>${esc(v)}</span></label>`)
-              .join("")}</div><label class="field" for="reason">${esc(t.reason)}</label><textarea id="reason" name="reason" maxlength="${LIMITS.reasonLength}" required></textarea><div class="acts" style="justify-content:flex-start;margin-top:12px"><button class="primary" type="submit">${esc(t.takedownH)}</button><button type="submit" formaction="/admin/canvases/${sel.id}/close-reports">${esc(t.closeReports)}</button></div><p class="hint">${esc(t.takedownNote)}</p>`,
+              .join("")}</div><label class="field" for="reason">${esc(t.reason)}</label><textarea id="reason" name="reason" maxlength="${LIMITS.reasonLength}" required></textarea><div class="acts start mt12"><button class="primary" type="submit">${esc(t.takedownH)}</button><button type="submit" formaction="/admin/canvases/${sel.id}/close-reports">${esc(t.closeReports)}</button></div><p class="hint">${esc(t.takedownNote)}</p>`,
             { cls: "" },
           )}</section>`;
-    panel = `<aside class="card panel"><section><h3><span class="mono">cv_${esc(sel.id)}</span> ${newN ? `<span class="tag new">${esc(t.newReport)} ${newN}</span>` : sel.status === "down" ? `<span class="tag down">${esc(t.downF)}</span>` : ""}</h3><p class="meta" style="margin:6px 0 0">${esc(sel.name)}</p><p class="meta" style="margin:2px 0 0">${esc(sel.email)} · ${esc(sel.plan === "cloud" ? t.cloud : t.free)} · ${esc(t.date(sel.joined))} ${esc(t.thJoined)}</p></section><section><div class="stats"><div><span class="meta">${esc(t.thSize)}</span><b>${esc(bytes(sel.bytes))}</b></div><div><span class="meta">${esc(t.files)}</span><b>${sel.files}</b></div><div><span class="meta">${esc(t.thUploaded)}</span><b>${esc(sel.updated_at ? t.date(sel.updated_at) : "—")}</b></div><div><span class="meta">${esc(t.views7)}</span><b>${views7}</b></div></div></section><section><h2>${esc(t.reports)}</h2>${repHtml}</section>${action}<section><h2>${esc(t.accountLog)}</h2>${await auditList(env, t, "canvas_id = ?1", sel.id)}</section></aside>`;
+    panel = `<aside class="card panel"><section><h3><span class="mono">cv_${esc(sel.id)}</span> ${newN ? `<span class="tag new">${esc(t.newReport)} ${newN}</span>` : sel.status === "down" ? `<span class="tag down">${esc(t.downF)}</span>` : ""}</h3><p class="meta m6">${esc(sel.name)}</p><p class="meta m2">${esc(sel.email)} · ${esc(sel.plan === "cloud" ? t.cloud : t.free)} · ${esc(t.date(sel.joined))} ${esc(t.thJoined)}</p></section><section><div class="stats"><div><span class="meta">${esc(t.thSize)}</span><b>${esc(bytes(sel.bytes))}</b></div><div><span class="meta">${esc(t.files)}</span><b>${sel.files}</b></div><div><span class="meta">${esc(t.thUploaded)}</span><b>${esc(sel.updated_at ? t.date(sel.updated_at) : "—")}</b></div><div><span class="meta">${esc(t.views7)}</span><b>${views7}</b></div></div></section><section><h2>${esc(t.reports)}</h2>${repHtml}</section>${action}<section><h2>${esc(t.accountLog)}</h2>${await auditList(env, t, "canvas_id = ?1", sel.id)}</section></aside>`;
   }
-  const body = `<div><div class="row" style="justify-content:flex-start;gap:16px"><h1>${esc(t.canvases)}</h1><form class="search" method="get" action="/admin/canvases"><input type="hidden" name="f" value="${esc(f)}"><input type="search" name="q" value="${esc(q)}" placeholder="${esc(t.findCanvas)}" aria-label="${esc(t.findCanvas)}"></form></div>${filters}${table}</div>${panel || "<div></div>"}`;
-  return html(200, layout(env, t, { title: `${t.canvases} — ${t.adminTitle}`, top, body: body + `<p class="small" style="grid-column:1/-1">${esc(t.adminFoot)}</p>`, one: !panel, scripts: ["admin.js"] }), {}, env);
+  const body = `<div><div class="row start g16"><h1>${esc(t.canvases)}</h1><form class="search" method="get" action="/admin/canvases"><input type="hidden" name="f" value="${esc(f)}"><input type="search" name="q" value="${esc(q)}" placeholder="${esc(t.findCanvas)}" aria-label="${esc(t.findCanvas)}"></form></div>${filters}${table}</div>${panel || "<div></div>"}`;
+  return html(200, layout(env, t, { title: `${t.canvases} — ${t.adminTitle}`, top, body: body + `<p class="small span-all">${esc(t.adminFoot)}</p>`, one: !panel, scripts: ["admin.js"] }), {}, env);
 }
 
 async function adminAudit(env, t, url, top) {
@@ -379,7 +379,7 @@ async function adminAudit(env, t, url, top) {
     )
     .join("");
   const last = results.at(-1);
-  const body = `<h1>${esc(t.auditH)} <small>${esc(t.auditNote)}</small></h1><div class="card" style="margin-top:16px"><table><thead><tr><th>${esc(t.thAt)}</th><th>${esc(t.thActor)}</th><th>${esc(t.thAccount)}</th><th>${esc(t.thWhat)}</th><th>${esc(t.thWhy)}</th></tr></thead><tbody>${rows}</tbody></table></div>${results.length === 100 ? `<p><a class="btn" href="/admin/audit?before=${last.seq}">${esc(t.older)}</a></p>` : ""}`;
+  const body = `<h1>${esc(t.auditH)} <small>${esc(t.auditNote)}</small></h1><div class="card mt16"><table><thead><tr><th>${esc(t.thAt)}</th><th>${esc(t.thActor)}</th><th>${esc(t.thAccount)}</th><th>${esc(t.thWhat)}</th><th>${esc(t.thWhy)}</th></tr></thead><tbody>${rows}</tbody></table></div>${results.length === 100 ? `<p><a class="btn" href="/admin/audit?before=${last.seq}">${esc(t.older)}</a></p>` : ""}`;
   return html(200, layout(env, t, { title: `${t.auditH} — ${t.adminTitle}`, top, body, one: true }), {}, env);
 }
 
@@ -404,9 +404,9 @@ export async function report(req, env, url) {
       layout(env, t, {
         title: `${t.reportTitle} — Easel`,
         main: false,
-        body: `<div class="center"><div class="msg card pad" style="max-width:520px">${LOCKUP}<h1>${esc(t.reportTitle)}</h1><p>${esc(t.reportBody)}</p>${errText ? `<p class="err" role="alert">${esc(errText)}</p>` : ""}<form method="post" action="/report"><input type="hidden" name="c" value="${esc(cid)}"><span class="field">${esc(t.reportKind)}</span><div class="seg">${Object.entries(t.kinds)
+        body: `<div class="center"><div class="msg card pad w520">${LOCKUP}<h1>${esc(t.reportTitle)}</h1><p>${esc(t.reportBody)}</p>${errText ? `<p class="err" role="alert">${esc(errText)}</p>` : ""}<form method="post" action="/report"><input type="hidden" name="c" value="${esc(cid)}"><span class="field">${esc(t.reportKind)}</span><div class="seg">${Object.entries(t.kinds)
           .map(([k, v], i) => `<label><input type="radio" name="kind" value="${k}"${i === 0 ? " checked" : ""}><span>${esc(v)}</span></label>`)
-          .join("")}</div><label class="field" for="link">${esc(t.reportLink)}</label><input type="url" id="link" name="link" maxlength="${LIMITS.reportLink}" autocomplete="off"><p class="small">${esc(t.reportLinkHint)}</p><label class="field" for="text">${esc(t.reportText)}</label><textarea id="text" name="text" maxlength="${LIMITS.reportText}"></textarea><p style="margin-top:16px"><button class="primary" type="submit">${esc(t.reportSend)}</button></p></form><p class="small">${esc(t.reportContact(contact(env)))}</p></div></div>`,
+          .join("")}</div><label class="field" for="link">${esc(t.reportLink)}</label><input type="url" id="link" name="link" maxlength="${LIMITS.reportLink}" autocomplete="off"><p class="small">${esc(t.reportLinkHint)}</p><label class="field" for="text">${esc(t.reportText)}</label><textarea id="text" name="text" maxlength="${LIMITS.reportText}"></textarea><p class="mt16"><button class="primary" type="submit">${esc(t.reportSend)}</button></p></form><p class="small">${esc(t.reportContact(contact(env)))}</p></div></div>`,
       }),
       {},
       env,

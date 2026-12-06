@@ -523,6 +523,11 @@ test("pages: names are escaped, every page has a strict CSP, the dashboard acts 
   const ap = await (await call("GET", `/admin/canvases?f=all&c=${up.id}`, { cookie: adm.cookie })).text();
   assert.ok(ap.includes("&lt;img src=x"));
   assert.ok(!ap.includes("<img src=x"));
+  // style-src 'self' blocks inline style attributes: none may be relied on
+  for (const [p, cookie] of [["/dashboard", web.cookie], ["/dashboard/delete", web.cookie], ["/admin", adm.cookie], [`/admin/canvases?f=all&c=${up.id}`, adm.cookie], ["/admin/audit", adm.cookie], ["/report", ""], ["/terms", ""]]) {
+    const body = await (await call("GET", p, { cookie })).text();
+    assert.ok(!/\sstyle="/.test(body), `${p} has an inline style attribute`);
+  }
 });
 
 test("reports: anyone may file one (link optional, must be a cloud link on the link page), rate-limited; opening the link is logged", async () => {

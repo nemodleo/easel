@@ -62,8 +62,14 @@ button[disabled]{opacity:.45;cursor:not-allowed}
 .copy[hidden]{display:none}
 .kv{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:4px 0}
 .kv span:first-child{color:var(--sub)}
-.bar{height:6px;border-radius:3px;background:#ebeae6;margin:6px 0 12px;overflow:hidden}
-.bar i{display:block;height:100%;background:#111;border-radius:3px}
+/* Spacing helpers (the pages' CSP allows no inline style attributes) */
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.m2{margin:2px 0 0}.m6{margin:6px 0 0}.m8{margin:8px 0 0}
+.start{justify-content:flex-start}.g16{gap:16px}.span-all{grid-column:1/-1}.w480{max-width:480px}.w520{max-width:520px}
+button.danger-fill,.danger-fill{background:#c01616;border-color:#c01616;color:#fff}
+.bar{display:block;width:100%;height:6px;margin:6px 0 12px;border:0;border-radius:3px;background:#ebeae6;overflow:hidden;-webkit-appearance:none;appearance:none}
+.bar::-webkit-progress-bar{background:#ebeae6;border-radius:3px}
+.bar::-webkit-progress-value{background:#111;border-radius:3px}
+.bar::-moz-progress-bar{background:#111;border-radius:3px}
 .sw{display:flex;align-items:center;gap:10px;font-size:14px;margin:8px 0}
 .switch{width:34px;height:20px;border-radius:10px;border:0;padding:0;background:#c9c8c2;position:relative;flex:none}
 .switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}

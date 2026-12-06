@@ -227,6 +227,84 @@ try {
     await msg("bad-link", `#c.${f.id}.${"B".repeat(22)}`);
     await gctx.close();
     await db.prepare("DELETE FROM comments").run();
+
+    // ---- the dashboard and the admin pages, signed in through the browser (the issuer's page answered by a route)
+    env.PUBLIC_URL = srv.url;
+    env.ADMIN_EMAILS = "admin@d-t-it.com";
+    /** The browser starts at the cloud (which sets the binding cookie) and is sent to Google; that address does not resolve here, so
+     *  the issuer's approval is made in Node and the browser goes on to the callback as it would coming back */
+    const signIn = async (ctx2, email, next) => {
+      const first = await ctx2.newPage();
+      const startRes = first.waitForResponse((r) => r.url().includes("/auth/google"));
+      await first.goto(`${srv.url}/auth/google?next=${next}`).catch(() => {});
+      const u = new URL((await startRes).headers().location);
+      await first.close();
+      const pg = await ctx2.newPage();
+      await pg.goto(`${srv.url}/auth/callback?code=${issuer.approve(u.searchParams, email)}&state=${u.searchParams.get("state")}`);
+      return pg;
+    };
+    // The account as on the board: three open canvases, one the owner took down
+    const names = { [`o${"1".padStart(15, "0")}`]: ["Farmclub 주문 흐름", 9, 6.1, 7], [`o${"2".padStart(15, "0")}`]: ["Easel UI", 75, 21.7, 120], [`o${"3".padStart(15, "0")}`]: ["옛 랜딩 시안", 4, 1.2, 0] };
+    for (const [id, [name, boards, mb, views]] of Object.entries(names)) {
+      await db.prepare("UPDATE canvases SET name = ?1, boards = ?2, bytes = ?3, updated_at = ?4 WHERE id = ?5").bind(name, boards, Math.round(mb * 1048576), Date.now() - (views ? 4 : 17) * 86400000, id).run();
+      if (views) await db.prepare("INSERT INTO views (canvas_id, day, n) VALUES (?1, ?2, ?3)").bind(id, d, views).run();
+    }
+    await db.prepare("UPDATE canvases SET status = 'down', down_by = 'owner', down_at = ?1, delete_at = ?2 WHERE id = ?3").bind(Date.now() - 7 * 86400000, Date.now() + 23 * 86400000, `o${"3".padStart(15, "0")}`).run();
+    for (const n of [1, 2]) await db.prepare("INSERT INTO comments (id, canvas_id, ct, created_at) VALUES (?1, ?2, 'x', ?3)").bind(`cm${n}`, cid, Date.now()).run();
+    await db.prepare("UPDATE accounts SET plan_until = ?1 WHERE id = ?2").bind(Date.parse("2027-01-06T00:00:00Z"), a).run();
+    const dctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "ko-KR", deviceScaleFactor: 2 });
+    const dash = await signIn(dctx, "hyun.park@gmail.com", "dashboard");
+    await dash.waitForSelector("table");
+    await dash.screenshot({ path: path.join(OUT, "dashboard-plain.png") });
+    console.log("captured dashboard-plain");
+    // Opened from Easel: this machine's links ride in the fragment, so Copy link works
+    const durl = new URL((await (await realFetch(`${base}/api/cloud/dashboard`, { method: "POST", headers: { Origin: base, "Content-Type": "application/json" }, body: "{}" })).json()).url);
+    await dash.goto("about:blank");
+    await dash.goto(`${srv.url}/dashboard${durl.hash}`);
+    await dash.waitForSelector("table");
+    await wait(300);
+    await dash.screenshot({ path: path.join(OUT, "dashboard.png") });
+    console.log("captured dashboard");
+    await dash.goto(`${srv.url}/dashboard/delete`);
+    await wait(300);
+    await dash.screenshot({ path: path.join(OUT, "dashboard-delete-account.png") });
+    console.log("captured dashboard-delete-account");
+    await dctx.close();
+    await db.prepare("DELETE FROM comments").run();
+
+    // Other people's accounts and reports for the admin pages
+    const people = [["jw.lee@studio-ar.kr", "cloud"], ["nara.ux@gmail.com", "free"], ["team@farm.club", "cloud"], ["d.choi@gmail.com", "free"]];
+    const rep = [];
+    for (const [i, [email, plan]] of people.entries()) {
+      const acc = `ac_${String(i).padStart(16, "x")}`;
+      await db.prepare("INSERT INTO accounts (id, email, google_sub, plan, requested_at, created_at, seen_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)").bind(acc, email, `sub${i}`, plan, plan === "free" && i === 1 ? Date.now() - 86400000 : null, Date.now() - (i + 2) * 86400000).run();
+      const cvid = `r${String(i).padStart(15, "0")}`;
+      await db.prepare("INSERT INTO canvases (id, account_id, name, write_hash, status, version, bytes, files, boards, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, 'open', 'v1', ?5, 6, 3, ?6, ?6)").bind(cvid, acc, `캔버스 ${i + 1}`, "0".repeat(64), [2.1, 14, 6.1, 0.4][i] * 1048576, Date.now() - (i + 1) * 86400000).run();
+      await db.prepare("INSERT INTO views (canvas_id, day, n) VALUES (?1, ?2, ?3)").bind(cvid, d, [1840, 56, 7, 3210][i]).run();
+      rep.push(cvid);
+    }
+    const kinds = [["phishing", 3, true], ["copyright", 1, false], ["other", 1, true]];
+    for (const [i, [kind, count, link]] of kinds.entries())
+      for (let k = 0; k < count; k++)
+        await db.prepare("INSERT INTO reports (id, canvas_id, kind, link, text, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(`rp${i}${k}`, rep[i], kind, link && k === 0 ? `${local.shellOrigin}/live/#c.${rep[i]}.${"Q".repeat(22)}` : null, i === 0 && k === 0 ? "은행 로그인 화면처럼 보이고 아이디·비밀번호를 받습니다." : "확인 부탁드립니다.", Date.now() - (k + 1) * 3600000).run();
+    const actx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "ko-KR", deviceScaleFactor: 2 });
+    const adm = await signIn(actx, "admin@d-t-it.com", "admin");
+    await adm.waitForSelector("table");
+    const acc0 = `ac_${"0".padStart(16, "x")}`;
+    await adm.goto(`${srv.url}/admin?a=${acc0}`);
+    await wait(300);
+    await adm.screenshot({ path: path.join(OUT, "admin-accounts.png") });
+    console.log("captured admin-accounts");
+    await adm.goto(`${srv.url}/admin/canvases?f=reports&c=${rep[0]}`);
+    await wait(300);
+    await adm.screenshot({ path: path.join(OUT, "admin-canvases.png") });
+    console.log("captured admin-canvases");
+    await adm.goto(`${srv.url}/admin/audit`);
+    await wait(300);
+    await adm.screenshot({ path: path.join(OUT, "admin-audit.png") });
+    console.log("captured admin-audit");
+    await actx.close();
+    env.PUBLIC_URL = API;
   } finally {
     await local.close();
     await srv.close();
