@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="board-size" content="1440x900">
+<title>Proposal · Live share · Edit together · Flow</title>
+<link rel="stylesheet" href="../assets/easel.css">
+<style>
+/* Drawn from the running app (0.6.2, demo project, Korean, 2026-12-06): its own markup and classes.
+   Everything with an le- class is the edit-together proposal; orange numbers match the decisions board. */
+html,body,#root{width:1440px;height:900px}
+.app *{transition:none!important}
+/* ---- Live edit proposal (le-) ---- */
+.le-num{position:absolute;z-index:600;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:11px;background:var(--accent);color:var(--accent-text);font:600 13px/1 var(--sans,system-ui);box-shadow:0 0 0 2px var(--panel)}
+.le-layer{position:absolute;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+.le-held{position:absolute;pointer-events:none;box-shadow:0 0 0 2px var(--c);border-radius:2px}
+.le-held span{position:absolute;left:-2px;bottom:100%;margin-bottom:2px;height:22px;padding:0 8px;border-radius:6px 6px 6px 0;background:var(--c);color:#fff;font-size:13px;line-height:22px;font-weight:600;white-space:nowrap}
+.le-pen{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;color:var(--text)}
+/* history: a guest's changes as one group */
+.le-hgroup{display:flex;flex-direction:column;margin:2px 0 4px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line)}
+.le-hhead{display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 10px}
+.le-hhead strong{font-size:13px;font-weight:600}
+.le-hhead .le-meta{font-size:13px;color:var(--muted)}
+.le-hhead .btn{margin-left:auto;height:28px;padding:0 10px;border:0;border-radius:8px;background:var(--panel-2);color:var(--text);font-size:13px;font-weight:600}
+.le-hgroup .oc-who{visibility:hidden}
+
+html,body{background:var(--canvas,#ebe9e4);color:var(--text);font-size:13px;line-height:18px;word-break:keep-all}
+.le-page{padding:48px 40px;box-sizing:border-box;width:1440px;height:900px}
+h1{margin:0 0 6px;font-size:28px;line-height:36px;font-weight:700}
+.lead{margin:0 0 28px;font-size:15px;line-height:22px;color:var(--muted)}
+.le-flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.le-step{display:flex;flex-direction:column;gap:10px;min-width:0;position:relative}
+.le-step+.le-step::before{content:"";position:absolute;left:-13px;top:255px;width:10px;height:10px;border-top:1.5px solid var(--muted);border-right:1.5px solid var(--muted);transform:rotate(45deg)}
+.le-shot{position:relative;height:520px;border-radius:12px;background:var(--canvas-2,var(--panel-2));box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.le-shot>*{position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important}
+.le-who{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--muted)}
+.le-sn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:11px;background:var(--text);color:var(--panel);font-size:13px;font-weight:600}
+.le-step h2{margin:0;font-size:18px;line-height:24px;font-weight:600;display:flex;align-items:center;gap:6px}
+.le-step h2 .le-n{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:10px;background:var(--accent);color:var(--accent-text);font-size:13px;font-weight:600}
+.le-step p{margin:0;font-size:15px;line-height:23px}
+.le-shot .dialog{width:236px;padding:16px;box-shadow:var(--float)}
+.le-shot .dialog p{font-size:13px;line-height:19px}
+.le-shot .live-modal{width:240px;padding:22px}
+.le-shot .le-panel{width:244px;box-sizing:border-box;border-radius:12px;background:var(--panel);box-shadow:var(--float);padding:4px 14px 10px;height:auto!important;max-height:none!important;align-self:center;flex:none}
+.le-shot .le-panel .pp-group{border:0}
+.le-shot .le-crop2{width:240px;height:300px;position:relative;overflow:hidden;border-radius:10px;box-shadow:var(--float)}
+.le-shot .le-crop2 .le-scene{position:absolute!important;width:1440px;height:900px;transform:translateZ(0)}
+.le-shot .le-crop2 .app{position:absolute;inset:0}
+.le-shot .le-stack{display:flex;flex-direction:column;gap:12px;width:244px}
+.le-shot .le-stack .menu{position:relative;width:auto;padding:6px}
+.le-shot .le-stack .le-hgroup{margin:0}
+.le-shot .le-stack .share-pop{position:relative;width:auto;padding:4px 12px}
+.le-shot .le-stack .live-sec{border:0;box-shadow:none;margin:0;padding-bottom:4px}
+.le-shot .le-stack .live-head h4{white-space:nowrap}
+
+</style>
+</head>
+<body><div class="le-page"><h1>같이 고치기 · 흐름</h1><p class="lead">편집 링크를 켜는 데서 되돌리기까지 다섯 칸. 칸마다 누가 무엇을 보는지 한 문장으로 적었다. 주황 번호는 설계 결정과 짝이다.</p><ol class="le-flow"><li class="le-step"><div class="le-shot"><div class="dialog" role="dialog" aria-label="편집 링크를 켤까요?"><h2>편집 링크를 켤까요?</h2><p>이 링크를 가진 사람은 이 컴퓨터의 디자인 파일을 고칠 수 있어요. 바꾼 것은 기록에 이름과 함께 남고, 언제든 멈출 수 있어요.</p><div class="dialog-actions"><button>취소</button><button class="primary">편집 링크 켜기</button></div></div></div><div class="le-who"><span class="le-sn">1</span>공유한 사람</div><h2>편집 링크 켜기<span class="le-n">1</span></h2><p>공유 팝오버에서 ‘편집’을 처음 누르면 확인 한 장이 뜨고, 켜면 편집 링크가 생긴다.</p></li><li class="le-step"><div class="le-shot"><form class="live-modal" role="dialog" aria-labelledby="live-join"><h2 id="live-join">한결님의 캔버스에 들어가요</h2><p class="live-sub">Intercut No.14 — city film festival</p><label class="live-label"><span>다른 사람에게 보일 이름</span><input maxlength="40" value="지우"></label><p class="live-can"><span class="live-dot" aria-hidden="true"></span>이 링크로는 보고, 댓글을 남기고, 고칠 수 있어요</p><button class="btn live-wide" type="submit">들어가기</button></form></div><div class="le-who"><span class="le-sn">2</span>게스트</div><h2>이름 쓰고 들어가기</h2><p>편집 링크를 연 게스트는 이름을 쓰고, 이 링크로 무엇을 할 수 있는지 한 줄로 본다.</p></li><li class="le-step"><div class="le-shot"><div class="le-panel oc-right"><div class="pp"><section class="pp-group"><h3 class="pp-group-h">채우기</h3><label class="pp-row" title="color"><span class="pp-l">색</span><button class="fillv " aria-expanded="false" aria-label="채우기: 바꾸기" title="color"><span class="sw" style="background: rgb(255, 255, 255);"></span><span class="fillv-name">Ink</span><span class="muted">#FFFFFF</span></button></label><div class="pp-row"><span class="pp-note contrast ok" title="배경과의 명도 대비 (본문 4.5 이상, 큰 글자 3 이상)">Field 위 명도 대비 19.8:1 · AAA</span></div></section><section class="pp-group"><h3 class="pp-group-h">텍스트</h3><label class="pp-row" title="font-family"><span class="pp-l">글꼴</span><input aria-label="글꼴" placeholder="Anton" value="" style=""></label><label class="pp-row" title="font-size"><span class="pp-l">크기<span class="tok-warn" title="토큰 글자 크기: 12·16·20·28·40·56·80·120·160·320·480" aria-label="토큰에 없는 값: 토큰 글자 크기: 12·16·20·28·40·56·80·120·160·320·480"> ⚠</span></span><input aria-label="크기" placeholder="112" value="112" style=""></label><label class="pp-row" title="font-weight"><span class="pp-l">굵기</span><select aria-label="굵기"><option value="" selected="">(Regular · 400)</option><option value="100">Thin · 100</option><option value="200">Extra light · 200</option><option value="300">Light · 300</option><option value="400">Regular · 400</option><option value="500">Medium · 500</option><option value="600">Semibold · 600</option><option value="700">Bold · 700</option><option value="800">Extra bold · 800</option><option value="900">Black · 900</option></select></label><label class="pp-row" title="letter-spacing"><span class="pp-l">자간</span><input aria-label="자간" placeholder="" value="-2" style=""></label></section></div></div></div><div class="le-who"><span class="le-sn">3</span>게스트</div><h2>값을 고치기<span class="le-n">2</span></h2><p>요소를 고르면 요소 도구 막대와 속성 탭이 열린다. 고친 값만 공유한 사람에게 간다.</p></li><li class="le-step"><div class="le-shot"><div class="le-crop2"><div class="le-scene" style="left:-690px;top:-212px"><div class="app oc oc-cd rs-0        "><div class="canvas-wrap"><div class="canvas tool-select" role="application" aria-label="디자인 캔버스"><div class="world" style="transform: translate(705px, -885px) scale(0.752417);"><div class="board     interactive " data-file="home.html" role="group" aria-label="보드 My cut" style="left: 0px; top: 1320px; width: 390px; height: 844px;"><div class="board-label   tagged " title="My cut · home.html" style="transform: scale(1.32905); width: 293.443px;"><span class="act-tags" role="group" aria-label="다른 사람의 변경 3개"><button class="act-tag " data-tag="home.html|p:지우" title="지우 · 5분 · 변경 3개 — 클릭해 변경 내용, 전/후, 실행 취소 보기" aria-haspopup="dialog" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M9 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM3.5 15.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"></path></svg><span class="act-tag-text">지우 · 5분 · 변경 3개</span></button></span><span class="lab-row"><span class="dot" aria-label="재생할 수 있는 보드"></span><span class="board-title">My cut</span><span class="board-file">home.html</span><span class="board-btns "><button class="icon-btn sm board-tool" aria-label="전체 창으로 열기" title="전체 창으로 열기"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M10.5 2.5H15.5V7.5M15.5 2.5L10.5 7.5M7.5 15.5H2.5V10.5M2.5 15.5L7.5 10.5"></path></svg></button><button class="icon-btn sm board-tool" aria-label="이 보드 내보내기 (PNG)" title="이 보드 내보내기 (PNG)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M8.5 2.5V11.5M5.5 8.5L8.5 11.5L11.5 8.5M3.5 9.5V15.5H13.5V9.5"></path></svg></button><button class="icon-btn sm board-play pill always " aria-label="재생" aria-haspopup="menu" title="재생 (P)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg><span class="pill-label">재생</span></button></span></span></div><div class="board-frame" data-easel-file="screens/home.html" aria-label="Easel 보드 My cut" style="border-radius: 36px;"><iframe title="My cut" style="pointer-events: none;" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;board-size&quot; content=&quot;390x844&quot;&gt;
+&lt;title&gt;My cut&lt;/title&gt;
+&lt;style&gt;
+/* ===== Intercut base: the same block opens every board ===== */
+@font-face{font-family:&quot;Anton&quot;;src:url(&quot;../assets/fonts/anton-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+@font-face{font-family:&quot;JetBrains Mono&quot;;src:url(&quot;../assets/fonts/jetbrains-mono-latin-400.woff2&quot;) format(&quot;woff2&quot;);font-display:block}
+:root{
+  /* colour tokens: tokens.json, theme Night */
+  --field:#0A0A0A; --ink:#FFFFFF; --muted:#9C9C9C; --rule:#333333; --safelight:#FF3D14; --on-safelight:#0A0A0A; --signal:#FF3D14;
+  /* faces: swap them here, then retune the two numbers below */
+  --display:&quot;Anton&quot;,&quot;HelveticaNeue-CondensedBlack&quot;,Impact,sans-serif;
+  --mono:&quot;JetBrains Mono&quot;,Menlo,monospace;
+  --cap:.86;           /* cap height ÷ font size: a display line box is exactly its caps */
+  --cap-nudge:.0065em; /* moves the caps down onto the box, so cap top = box top */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--field);color:var(--ink)}
+body{font-family:var(--mono);font-size:16px;line-height:24px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+/* display: Anton caps in a box exactly cap-high, so stacked lines butt and the waist sits at 50% */
+.display{display:block;font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:var(--cap);translate:0 var(--cap-nudge);white-space:nowrap}
+/* small print: JetBrains Mono caps */
+.mono{font-family:var(--mono);font-size:12px;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+/* the splice: one live text node cut at the cap waist by an SVG filter (the filters sit in .defs at the end of body) */
+.splice{filter:url(#splice)}
+.cut-red{color:var(--safelight)} /* the wordmark under 56px: the cut becomes colour */
+.slit{flood-color:var(--safelight)}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+/* ===== end of base ===== */
+/* ===== Home: My cut ===== */
+.screen{width:390px;height:844px;position:relative;overflow:clip}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 24px}
+.status .time{font-family:var(--display);font-size:20px;line-height:20px}
+.topbar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 0 0 16px;border-bottom:1px solid var(--rule)}
+.wordmark{display:flex;align-items:center;height:55px}
+.wordmark .display{font-size:28px}
+.topbar .when{margin-left:auto;padding-right:12px;text-align:right;color:var(--muted)}
+.light-switch{width:56px;height:55px;display:flex;align-items:center;justify-content:center;border-left:1px solid var(--rule)}
+.light-switch::before{content:&quot;&quot;;width:20px;height:20px;border:2px solid var(--ink);background:linear-gradient(90deg,var(--ink) 50%,var(--field) 50%)}
+/* day strip: one 48px cell per festival day, runs off the right edge */
+.days{display:flex;height:48px;border-bottom:1px solid var(--rule);width:max-content}
+.day-cell{width:48px;height:47px;border-right:1px solid var(--rule);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.day-cell .display{font-size:20px}
+.day-cell .mono{color:var(--muted)}
+.day-cell.past{color:var(--muted)}
+.day-cell.today{background:var(--safelight);color:var(--on-safelight)}
+.day-cell.today .mono{color:var(--on-safelight)}
+/* next screening: the only spliced title on the screen */
+.next{display:block;padding:16px 0 16px}
+.next .label{padding:0 16px;color:var(--signal)}
+.next .label span{color:var(--muted)}
+.next-title{font-size:120px;padding-left:12px;margin-top:16px}
+.next-title + .next-title{margin-top:8px}
+.facts{display:grid;grid-template-columns:88px 1fr 64px 72px;border-top:1px solid var(--rule)}
+.fact{height:64px;padding:12px 0 0 16px;border-right:1px solid var(--rule)}
+.fact:last-child{border-right:0}
+.fact .mono{display:block;color:var(--muted)}
+.fact .display{font-size:28px;margin-top:8px}
+.ticket-bar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--safelight);color:var(--on-safelight)}
+.ticket-bar .display{font-size:28px}
+/* today's cut */
+.today-head{display:flex;justify-content:space-between;padding:12px 16px 8px;color:var(--muted);border-bottom:1px solid var(--rule)}
+.film-row{height:48px;display:grid;grid-template-columns:64px 1fr 32px;align-items:center;padding:0 16px;border-bottom:1px solid var(--rule)}
+.film-row .display{font-size:28px}
+.film-row .cinema{text-align:right}
+.film-row.seen{color:var(--muted)}
+.film-row.seen .display{text-decoration:line-through;text-decoration-thickness:4px}
+.film-row.now{color:var(--signal)}
+.film-row.now .display{color:var(--safelight)}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:56px;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule);background:var(--field)}
+.tab{display:flex;align-items:center;justify-content:center;color:var(--muted);position:relative}
+.tab.on{color:var(--ink)}
+.tab.on::before{content:&quot;&quot;;position:absolute;left:0;right:0;top:-1px;height:4px;background:var(--safelight)}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;main class=&quot;screen&quot;&gt;
+  &lt;div class=&quot;status&quot;&gt;&lt;span class=&quot;time&quot;&gt;18:52&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;5G · 82%&lt;/span&gt;&lt;/div&gt;
+
+  &lt;header class=&quot;topbar&quot;&gt;
+    &lt;a class=&quot;wordmark&quot; href=&quot;home.html&quot; aria-label=&quot;Intercut, my cut&quot;&gt;&lt;span class=&quot;display&quot;&gt;Inter&lt;/span&gt;&lt;span class=&quot;display cut-red&quot;&gt;Cut&lt;/span&gt;&lt;/a&gt;
+    &lt;span class=&quot;when mono&quot;&gt;Day 3 of 11&lt;br&gt;Sat 06.03&lt;/span&gt;
+    &lt;a class=&quot;light-switch&quot; href=&quot;home-daylight.html&quot; aria-label=&quot;Daylight&quot;&gt;&lt;/a&gt;
+  &lt;/header&gt;
+
+  &lt;nav class=&quot;days&quot; aria-label=&quot;Festival days&quot;&gt;
+    &lt;a class=&quot;day-cell past&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;04&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Th&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell past&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;05&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Fr&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell today&quot; href=&quot;home.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;06&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Sa&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;07&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Su&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;08&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Mo&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;09&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Tu&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;empty-day.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;10&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;We&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;11&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Th&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;day-cell&quot; href=&quot;programme.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;12&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Fr&lt;/span&gt;&lt;/a&gt;
+  &lt;/nav&gt;
+
+  &lt;a class=&quot;next&quot; href=&quot;film.html&quot;&gt;
+    &lt;span class=&quot;label mono&quot; style=&quot;color:#9C9C9C&quot;&gt;Next in your cut &lt;span&gt;· starts in 38 min&lt;/span&gt;&lt;/span&gt;
+    &lt;span class=&quot;next-title display&quot; style=&quot;font-size:112px&quot;&gt;Salt&lt;/span&gt;
+    &lt;span class=&quot;next-title display splice&quot; style=&quot;letter-spacing:-2px&quot;&gt;Winter&lt;/span&gt;
+  &lt;/a&gt;
+
+  &lt;div class=&quot;facts&quot;&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Time&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;19:30&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Cinema&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;C1 Meridian&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Seat&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;F12&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;fact&quot;&gt;&lt;span class=&quot;mono&quot;&gt;Run&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;112′&lt;/span&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;a class=&quot;ticket-bar&quot; href=&quot;ticket.html&quot;&gt;&lt;span class=&quot;display&quot;&gt;Show ticket&lt;/span&gt;&lt;span class=&quot;mono&quot;&gt;Doors 19:10&lt;/span&gt;&lt;/a&gt;
+
+  &lt;section class=&quot;today&quot;&gt;
+    &lt;h2 class=&quot;today-head mono&quot;&gt;&lt;span&gt;Today · 4 films&lt;/span&gt;&lt;span&gt;6 h 35 min in the dark&lt;/span&gt;&lt;/h2&gt;
+    &lt;a class=&quot;film-row seen&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;11:00&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Glass Orchard&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C5&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row seen&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;14:15&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Nobody Swims&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C3&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row now&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;19:30&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Salt Winter&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C1&lt;/span&gt;&lt;/a&gt;
+    &lt;a class=&quot;film-row&quot; href=&quot;film.html&quot;&gt;&lt;span class=&quot;mono&quot;&gt;22:45&lt;/span&gt;&lt;span class=&quot;display&quot;&gt;Feral Monday&lt;/span&gt;&lt;span class=&quot;cinema mono&quot;&gt;C6&lt;/span&gt;&lt;/a&gt;
+  &lt;/section&gt;
+
+  &lt;nav class=&quot;tabs mono&quot; aria-label=&quot;Sections&quot;&gt;
+    &lt;a class=&quot;tab&quot; href=&quot;programme.html&quot;&gt;Programme&lt;/a&gt;
+    &lt;a class=&quot;tab on&quot; href=&quot;home.html&quot;&gt;My cut&lt;/a&gt;
+    &lt;a class=&quot;tab&quot; href=&quot;ticket.html&quot;&gt;Tickets&lt;/a&gt;
+  &lt;/nav&gt;
+&lt;/main&gt;
+
+&lt;svg class=&quot;defs&quot; aria-hidden=&quot;true&quot; focusable=&quot;false&quot;&gt;
+  &lt;!-- The splice: one text node, cut at the cap waist. Fractions of the filter box; Anton's cap waist sits at 50% of it in every
+       engine, so only the slit's two y numbers retune with the face. dx = shift ÷ element width; change dx if the width changes. --&gt;
+  &lt;filter id=&quot;splice&quot; x=&quot;-.2&quot; y=&quot;-.05&quot; width=&quot;1.6&quot; height=&quot;1.1&quot; primitiveUnits=&quot;objectBoundingBox&quot; color-interpolation-filters=&quot;sRGB&quot;&gt;
+    &lt;feOffset in=&quot;SourceGraphic&quot; dx=&quot;0&quot; x=&quot;-.2&quot; y=&quot;-.05&quot; width=&quot;1.6&quot; height=&quot;.5258&quot; result=&quot;upper&quot;&gt;&lt;/feOffset&gt;
+    &lt;feFlood class=&quot;slit&quot; x=&quot;0&quot; y=&quot;.4758&quot; width=&quot;1&quot; height=&quot;.0398&quot; result=&quot;slit&quot;&gt;&lt;/feFlood&gt;
+    &lt;feOffset in=&quot;SourceGraphic&quot; dx=&quot;.1231&quot; x=&quot;-.2&quot; y=&quot;.5156&quot; width=&quot;1.6&quot; height=&quot;.5344&quot; result=&quot;lower&quot;&gt;&lt;/feOffset&gt;
+    &lt;feMerge&gt;&lt;feMergeNode in=&quot;upper&quot;&gt;&lt;/feMergeNode&gt;&lt;feMergeNode in=&quot;slit&quot;&gt;&lt;/feMergeNode&gt;&lt;feMergeNode in=&quot;lower&quot;&gt;&lt;/feMergeNode&gt;&lt;/feMerge&gt;
+  &lt;/filter&gt;
+&lt;/svg&gt;
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe><div class="overlay"><div class="box change-outline" style="left: 0px; top: 169px; width: 300.812px; height: 16px; --px: 1.3290501385739482px;"></div></div></div><div class="pin-layer"><div class="pins live"><button class="pin  " title="Can the ticket bar show the seat too? In the queue people look for F12, not the doors time." aria-label="Mara의 댓글 1: Can the ticket bar show the seat too? In the queue people look for F12, not the " aria-pressed="false" tabindex="0" data-comment="c1" style="top: 480.5px; transform: scale(1.32905); left: 378px;">1</button></div></div></div></div></div><div class="le-layer" aria-hidden="true"><div class="le-held" style="--c:#7a5af8;left:705px;top:262.23131431117656px;width:293.442626953125px;height:72.4671615600586px"><span>지우 편집 중</span></div><div class="live-cursor" style="left:855px;top:302.23131431117656px;color:#7a5af8" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 1.5 L2 13 L5.2 10.2 L7.4 15 L9.4 14.1 L7.2 9.4 L11.6 9.4 Z" fill="currentColor" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"></path></svg><span class="live-cursor-name" style="background:#7a5af8">지우</span></div><div class="live-cursor" style="left:1190px;top:470px;color:#0e9384" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 1.5 L2 13 L5.2 10.2 L7.4 15 L9.4 14.1 L7.2 9.4 L11.6 9.4 Z" fill="currentColor" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"></path></svg><span class="live-cursor-name" style="background:#0e9384">민서</span></div></div></div><aside class="oc-card oc-right is-rest   " aria-label="인스펙터"><div class="oc-rhead"><span class="oc-cmts-pair"><button class="oc-abtn oc-cmts " aria-label="댓글, 열린 것 3" aria-pressed="false" title="댓글 모드 (⌥C)" style="width: 41px;"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M2.5 3.5H15.5V12.5H7.5L4.5 15.5V12.5H2.5Z"></path></svg><span class="oc-acount">3</span></button><button class="oc-abtn oc-cmts-all " aria-label="모든 댓글" aria-pressed="false" title="모든 댓글"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button></span><button class="ask-ai " aria-label="AI에게 요청" aria-pressed="false" title="AI에게 요청 (⌘J)" style="width: 29px;"><span class="ask-ai-label">AI</span><span class="ask-ai-short" aria-hidden="true">AI</span></button><div class="share-wrap"><button class="share-btn  is-live" aria-haspopup="dialog" aria-expanded="false" aria-label="공유, 실시간 공유 중, 편집 중: 지우" title="지금 보는 사람: 지우, 민서" style=""><span class="le-pen" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3.5 14.5V11.5L11.5 3.5L14.5 6.5L6.5 14.5ZM9.5 5.5L12.5 8.5"></path></svg></span><span class="live-avatars" style="--av: 20px;"><span class="live-av" title="지우" style="background:#7a5af8">지</span><span class="live-av more">+2</span></span><span class="live-n">2</span></button></div><button class="icon-btn oc-ib oc-play " aria-label="재생" aria-haspopup="menu" aria-expanded="false" title="재생"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 3.5V14.5L14.5 9Z"></path></svg></button><button class="icon-btn oc-ib oc-ptoggle " aria-label="속성 패널" aria-pressed="false" title="속성 패널 (⌘\)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 3.5H15A0.5 0.5 0 0 1 15.5 4V14A0.5 0.5 0 0 1 15 14.5H3A0.5 0.5 0 0 1 2.5 14V4A0.5 0.5 0 0 1 3 3.5ZM11.5 3.5V14.5"></path></svg></button><button class="oc-zoom-btn " aria-haspopup="menu" aria-expanded="false" aria-label="확대 75%"><span class="zoom-pct">75%</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M5.5 7L9 10.5L12.5 7"></path></svg></button></div><div class="chat-wrap" hidden=""><section class="chat" aria-label="AI 채팅"><div class="chat-head "><div class="chat-head-row sub"><span class="muted small">새 대화</span><div class="spacer"></div><button class="icon-btn sm new-chat" aria-label="새 채팅" title="새 채팅" disabled=""><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 8.5H15M8.5 3V15"></path></svg> <span>새 채팅</span></button></div></div><div class="chat-list" aria-live="polite"><div class="chat-empty"><p>선택한 보드와 요소, 화면에 보이는 보드를 맥락으로 Claude Code에게 보내요. 에이전트가 소스 HTML을 바로 편집하고, 캔버스는 곧바로 다시 그려져요.</p><div class="chat-suggest"><button class="btn">AI 리뷰: 접근성, 명도 대비, 위계</button><button class="btn">이 화면의 시안 3개</button><button class="btn">선택한 버튼 문구 줄이기</button><button class="btn">새 빈 상태 화면 만들기</button></div></div></div><div class="composer"><div class="chips"></div><textarea rows="3" placeholder="무엇을 바꿀까요? (Enter로 보내기 · Shift+Enter로 줄바꿈)" aria-label="AI에게 보낼 메시지" value="" style=""></textarea><div class="composer-bar"><button class="icon-btn sm" aria-label="파일이나 이미지 첨부" title="파일이나 이미지 첨부 (끌어다 놓거나 붙여 넣어도 돼요)"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M3 8.5H15M8.5 3V15"></path></svg></button><button class="icon-btn sm" aria-label="참고 링크 추가" title="참고 링크 추가"><svg width="14" height="14" viewBox="2 2 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true"><path d="M7.5 11.5H5.5a3 3 0 0 1 0-6h2M10.5 5.5h2a3 3 0 0 1 0 6h-2M6 8.5H12"></path></svg></button><input multiple="" hidden="" accept="image/*,.pdf,.md,.txt,.html,.csv,.json" type="file" value="" style=""><label class="variants" title="보드를 하나 선택하면 쓸 수 있어요"><select disabled="" aria-label="시안 개수"><option value="1">시안 1개</option><option value="2">시안 2개</option><option value="3">시안 3개</option><option value="4">시안 4개</option></select></label><div class="spacer"></div><button class="primary" disabled="">보내기</button></div></div></section></div></aside><div class="sr-only" role="status" aria-live="polite"></div></div></div></div></div><div class="le-who"><span class="le-sn">4</span>공유한 사람</div><h2>화면과 파일에 반영<span class="le-n">3</span></h2><p>지우 색 테두리로 고치는 곳을 보고, 파일은 바로 바뀌며 기록에 ‘지우’로 남는다.</p></li><li class="le-step"><div class="le-shot"><div class="le-stack"><div class="menu oc-hist" role="menu"><div class="le-hgroup"><div class="le-hhead"><span class="live-avatars" style="--av:20px"><span class="live-av" style="background:#7a5af8">지</span></span><strong>지우</strong><span class="le-meta">변경 3개</span><button class="btn" title="지우의 변경 3개를 한 번에 실행 취소해요">모두 실행 취소</button></div></div></div><div class="share-pop oc-share"><section class="live-sec on"><div class="live-head"><h4><span class="live-dot" aria-hidden="true"></span>실시간 공유 중</h4><button class="btn le-pause" style="margin-left:auto">편집 멈추기</button></div></section></div></div></div><div class="le-who"><span class="le-sn">5</span>공유한 사람</div><h2>되돌리기 · 멈추기<span class="le-n">5</span><span class="le-n">6</span></h2><p>기록에서 지우의 변경을 묶음째 실행 취소하거나, 편집 멈추기로 편집 링크만 막는다.</p></li></ol></div>
+
+</body>
+</html>
