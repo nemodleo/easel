@@ -2670,6 +2670,9 @@ const ko: Strings = {
       const EL: Record<string, string> = { Delete: "요소 삭제", Duplicate: "요소 복제", Move: "요소 이동", Add: "요소 추가" };
       const BOARD: Record<string, string> = { "Add board": "보드 추가", "Duplicate board": "보드 복제", "Delete board": "보드 삭제", "Rename board": "보드 이름 변경", "Move board": "보드 이동", "Resize board": "보드 크기 변경", "Change board": "보드 변경", "Board options": "보드 옵션", "Bring to front": "맨 앞으로", "Send to back": "맨 뒤로", "Move to page": "페이지로 이동", "Set launch screen": "시작 화면 지정" };
       let m: RegExpMatchArray | null;
+      if ((m = name.match(/^Undo (\d+) changes by (.+)$/))) return `${m[2]} 님의 변경 ${m[1]}개 실행 취소`;
+      if (name === "Add note") return "메모 추가";
+      if (name === "Edit note") return "메모 편집";
       if ((m = name.match(/^Undo (\d+) changes$/))) return `변경 ${m[1]}개 실행 취소`;
       if ((m = name.match(/^Undo (.+)$/))) return `실행 취소: ${ko.activity.stepName(m[1])}`;
       if ((m = name.match(/^Change (.+) on (.+)$/)) && N[m[1]]) return `${m[2]} · ${N[m[1]]} 변경`;

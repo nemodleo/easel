@@ -1039,6 +1039,7 @@ button.danger { color: var(--warn); }
 /* Another person's selected element: their colour around it, "(name) editing" outside the box above it (the first line stays readable) */
 .live-sel { position: absolute; z-index: 30; box-sizing: border-box; border-style: solid; border-radius: 2px; pointer-events: none; }
 .live-sel-tag { position: absolute; left: -2px; bottom: 100%; margin-bottom: 2px; padding: 2px 6px; border-radius: 4px 4px 4px 0; color: #fff; font-size: 13px; line-height: 16px; font-weight: 600; white-space: nowrap; transform-origin: 0 100%; }
+.live-sel-tag.below { bottom: auto; top: 100%; margin: 2px 0 0; border-radius: 0 4px 4px 4px; transform-origin: 0 0; }
 /* History: a live-share guest's changes together, with Undo all */
 .oc-hgroup { margin: 4px 8px; padding: 0 0 4px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); }
 .oc-hgroup-h { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px 0 10px; font-size: 13px; }
@@ -1046,6 +1047,7 @@ button.danger { color: var(--warn); }
 .oc-hgroup-n { flex: 1; color: var(--muted); white-space: nowrap; }
 .oc-hgroup-undo { flex: none; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--panel-2); color: var(--text); font-size: 13px; font-weight: 600; }
 /* Live share, edit link: the guest's right card (Properties only), its offline note and Duplicate · Delete at the foot */
+.oc-right.guest-props { width: 320px; }
 .guest-props .guest-tab { height: 28px; padding: 0 8px; border-radius: 8px; background: var(--pressed); color: var(--text); font-size: 13px; font-weight: 600; line-height: 28px; }
 .guest-props .guest-off { flex: none; display: flex; align-items: flex-start; gap: 8px; margin: 0 var(--card-pad) 8px; padding: 8px 10px; border-radius: 8px; background: var(--panel-2); font-size: 13px; line-height: 18px; color: var(--text); }
 .guest-props .guest-off svg { flex: none; margin-top: 1px; color: var(--muted); }

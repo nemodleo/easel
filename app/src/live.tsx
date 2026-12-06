@@ -3,6 +3,7 @@
 // cursor sent back, the avatar stack in the top-right card and the "Live share" section at the top of the Share popover. Cursors and
 // avatars are shared with the guest page (guestMain.tsx), which draws the same people.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 
 import { api, sendLiveCursor } from "./api";
 import { elementAt, rectOf } from "./editor";
@@ -328,7 +329,8 @@ function EditConfirm({ anchor, onCancel, onOk }: { anchor: DOMRect; onCancel: ()
   const w = 380;
   const left = Math.max(8, Math.min(window.innerWidth - w - 8, anchor.left - w / 2));
   const top = Math.max(8, Math.min(window.innerHeight - 200, anchor.top + 300));
-  return (
+  // On the page itself (not inside the popover, whose box would hold a fixed layer): the whole window dims behind the question
+  return createPortal(
     <div className="live-confirm-back" onPointerDown={(e) => e.target === e.currentTarget && onCancel()}>
       <div
         className="live-confirm"
@@ -352,7 +354,8 @@ function EditConfirm({ anchor, onCancel, onOk }: { anchor: DOMRect; onCancel: ()
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -395,7 +398,8 @@ export function LiveSelBoxes({ sels, frame, zoom, tick }: { sels: LiveSel[]; fra
         const c = personColor(p.color);
         return (
           <div key={p.id} className="live-sel" style={{ left: r.x, top: r.y, width: r.w, height: r.h, borderColor: c, borderWidth: 2 * k }} aria-hidden="true">
-            <span className="live-sel-tag" style={{ background: c, transform: `scale(${k})` }}>
+            {/* Above the element; an element at the board's top edge has no room there (the board clips), so it goes below */}
+            <span className={`live-sel-tag ${r.y < 22 * k ? "below" : ""}`} style={{ background: c, transform: `scale(${k})` }}>
               {strings.live.editingBy(p.name)}
             </span>
           </div>

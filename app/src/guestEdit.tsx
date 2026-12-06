@@ -97,6 +97,20 @@ export function useGuestSelect(getFrame: (f: string) => HTMLIFrameElement | null
   return { sel, select, refresh: () => sel && setSel(read(sel.file, sel.path)) };
 }
 
+/** An element's words for its layer row: text nodes only, never what is inside style or script */
+function shownText(el: Element, max = 200): string {
+  let out = "";
+  const walk = (n: Node) => {
+    for (const c of Array.from(n.childNodes)) {
+      if (out.length > max) return;
+      if (c.nodeType === 3) out += `${c.nodeValue} `;
+      else if (c.nodeType === 1 && !/^(STYLE|SCRIPT|TEMPLATE|NOSCRIPT)$/.test((c as Element).tagName)) walk(c);
+    }
+  };
+  walk(el);
+  return out;
+}
+
 /** The layer tree of the board as shown (the same paths the server uses: element children from <body>) */
 export function domTree(doc: Document | null | undefined, maxDepth = 12): LayerNode[] {
   if (!doc?.body) return [];
@@ -104,7 +118,7 @@ export function domTree(doc: Document | null | undefined, maxDepth = 12): LayerN
     Array.from(el.children).map((c, i) => {
       const p = path ? `${path}/${i}` : String(i);
       const cls = c.getAttribute("class")?.trim().split(/\s+/)[0];
-      const text = (c instanceof HTMLElement ? c.innerText : c.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 40);
+      const text = shownText(c).replace(/\s+/g, " ").trim().slice(0, 40);
       return { path: p, tag: c.tagName.toLowerCase(), ...(cls ? { cls } : {}), text, children: depth < maxDepth ? walk(c, p, depth + 1) : [] };
     });
   return walk(doc.body, "", 0);
@@ -271,7 +285,6 @@ export function GuestInspector(p: {
             </div>
           </div>
           <section className="pp-group">
-            <h3 className="pp-group-h">{strings.sections.layers}</h3>
             <Layers file={s.file} version={p.version} selected={[s.path]} tree={tree} onSelect={(x) => p.onSelectPath(x)} onMove={p.onMove} />
           </section>
           <Properties
