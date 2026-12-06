@@ -157,6 +157,8 @@ export const extraRoutes = [
       const props = b.op === "setStyle" ? [b.prop] : b.op === "batch" && Array.isArray(b.ops) ? [...new Set(b.ops.filter((o) => o.op === "setStyle").map((o) => o.prop))] : [];
       ctx.history.push(`${to.file} ${b.op}`, [{ path: p, before: html, after: next }], props.length === 1 && props[0] ? { prop: props[0] } : {});
       ctx.broadcast({ type: "history-changed" });
+      // Live share: guests who have this element selected hear that the owner changed it (the last save wins, the other side is told)
+      if (!to.forked) ctx.live?.edited?.({ file: to.file, path: typeof b.path === "string" ? b.path : "" });
       // base/hash: the file's content hash before and after; live: the DOM change that turns a board showing base into one showing
       // hash, when that is proven (server/livePatch.mjs). Never for a fork: the caller's board is not the file written
       const live = to.forked ? null : livePatch(html, next, b);

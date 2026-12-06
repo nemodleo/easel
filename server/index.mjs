@@ -399,6 +399,8 @@ export async function createServer({ dir, port, dev = true, extraRoutes = [], au
       }
       // The owner's cursor on the canvas, for live-share guests (ignored when no room is on)
       if (m?.type === "live-cursor") return ctx.live?.ownerCursor(m.at ?? null);
+      // The owner's selected element, shown to guests as "(owner) is editing" while editing is open
+      if (m?.type === "live-select") return ctx.live?.ownerSelect(m.sel ?? null);
       if (m?.type !== "editing") return;
       const file = m.file == null ? null : isTrackedRel(`screens/${m.file}`) ? m.file : undefined;
       if (file === undefined) return;

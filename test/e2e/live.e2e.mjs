@@ -138,9 +138,10 @@ test("the owner starts live share from Share and gets one link per role", async 
   assert.ok(links.view.startsWith(`${local.shellOrigin}/live/#`));
   assert.ok(links.comment.startsWith(`${local.shellOrigin}/live/#`));
   assert.notEqual(links.view, links.comment);
-  // Comment is the role picked first; the edit role is shown but not available in this stage
+  // Comment is the role picked first; the edit link starts off (it is made only after a confirm: live-edit.e2e.mjs)
   assert.equal(await page.inputValue(".live-sec .live-link input"), links.comment);
-  assert.ok(await page.isDisabled(".live-role .oc-seg button:nth-child(3)"));
+  assert.equal(links.edit, null);
+  assert.equal(state.edit, "off");
   await page.click(".live-role .oc-seg button:nth-child(1)");
   assert.equal(await page.inputValue(".live-sec .live-link input"), links.view);
 });

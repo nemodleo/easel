@@ -162,7 +162,8 @@ export function ElementBar(p: {
   tokens: Tokens | null;
   vars: Record<string, string>;
   onStyle: (prop: string, value: string) => void;
-  onAskAi: () => void;
+  /** Ask AI; left out (a live-share guest) the bar has no AI button */
+  onAskAi?: () => void;
   onComment: () => void;
   /** ⋯: the element's menu (the same as its right-click menu), at a point of the window */
   onMore: (at: { clientX: number; clientY: number }) => void;
@@ -253,7 +254,7 @@ export function ElementBar(p: {
     { id: "fill", label: fillName, pop: "fill", title: `${fillName} (${fill.css})` },
     { id: "radius", label: S.radius, icon: "radius", pop: "radius", title: `${D.cornerRadius} (border-radius)` },
     { id: "spacing", label: S.spacing, icon: "spacing", pop: "spacing", title: `${D.padding} · ${D.gap}` },
-    { id: "ask", label: S.askAi, aria: S.askAiAria, icon: "ai", cls: "accent", title: S.askAiTitle, run: p.onAskAi },
+    ...(p.onAskAi ? ([{ id: "ask", label: S.askAi, aria: S.askAiAria, icon: "ai", cls: "accent", title: S.askAiTitle, run: p.onAskAi }] as Item[]) : []),
     { id: "comment", label: S.comment, icon: "comment", title: S.commentTitle, run: p.onComment },
     { id: "more", label: S.more, icon: "more", title: S.more, run: () => {
       const r = btns.current[ITEMS.length - 1]?.getBoundingClientRect();

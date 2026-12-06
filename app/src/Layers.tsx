@@ -7,6 +7,7 @@ import { Icon } from "./icons";
 import { strings } from "./strings";
 
 type Node = { path: string; tag: string; cls?: string; text: string; children: Node[] };
+export type LayerNode = Node;
 
 const parentOf = (p: string) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
 const indexOf = (p: string) => Number(p.split("/").pop());
@@ -19,6 +20,8 @@ export function Layers(props: {
   onMove: (path: string, toParentPath: string, index: number) => void;
   /** Inside the page outline: the tree alone, one step in, first level closed */
   bare?: boolean;
+  /** The tree, when the caller has it (a live-share guest reads it from the board it shows); otherwise asked from the server */
+  tree?: LayerNode[];
 }) {
   const [tree, setTree] = useState<Node[]>([]);
   const [open, setOpen] = useState<Record<string, boolean>>(() => (props.bare ? ({} as Record<string, boolean>) : { "0": true }));
@@ -27,11 +30,12 @@ export function Layers(props: {
   const [focus, setFocus] = useState<string | null>(null);
 
   useEffect(() => {
+    if (props.tree) return setTree(props.tree);
     api
       .get<{ tree: Node[] }>(`/api/outline?f=${encodeURIComponent(props.file)}`)
       .then((r) => setTree(r.tree))
       .catch(() => setTree([]));
-  }, [props.file, props.version]);
+  }, [props.file, props.version, props.tree]);
 
   // Expand ancestors so the selected element is visible
   useEffect(() => {

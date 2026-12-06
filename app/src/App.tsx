@@ -4,8 +4,8 @@
 // undo) and the context line above it (hint or element toolbar). Context menus, a single undo history. PLAN.md section 5.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { BoardTags, ChangeOutline, HistoryMenu, TagPopover, useActivity, type Step, type Tag } from "./activity";
-import { api, clientId, connectEvents, reportEditing, setAuthorName, type ServerEvent, type UpdateInfo } from "./api";
+import { BoardTags, ChangeOutline, HistoryMenu, TagPopover, useActivity, type GuestGroup, type Step, type Tag } from "./activity";
+import { api, clientId, connectEvents, reportEditing, sendLiveSelect, setAuthorName, type ServerEvent, type UpdateInfo } from "./api";
 import { Canvas, clamp, fitView, isTyping, MAX_ZOOM, MIN_ZOOM, type BoardAction, type ContextTarget, type Rect } from "./Canvas";
 import { AssetGrid, AssetPicker, uploadAssets, type Asset } from "./assets";
 import { ChatPanel, type Attach, type ChatEvent, type ChatHandle, type RunEnd } from "./chat";
@@ -29,7 +29,7 @@ import { pKey } from "./playKey";
 import { pngFailure, pngName, shortReason } from "./exportPng";
 import { Properties } from "./Properties";
 import { hasMarker, inClaudeDesktop, IntroCard, isReq, ReqCount, RequestComposer, RequestMarker, RequestsPanel, useDismissed, useRequests, waitingOn, WaitingTag, type ComposerTarget, type StatusActions } from "./requests";
-import { LiveCursors, refreshLive, useLivePeers, useLiveState, useOwnerCursor, liveEvent } from "./live";
+import { LiveCursors, LiveSelBoxes, refreshLive, useLiveEdited, useLivePeers, useLiveSels, useLiveState, useOwnerCursor, liveEvent } from "./live";
 import { ShareButton } from "./share";
 import { FullView, type FullMode } from "./FullView";
 import { CommentComposer, PinCard } from "./CommentPop";
@@ -110,8 +110,12 @@ export function App() {
   // The view lives in a store: a pan or zoom step re-renders the canvas, the minimap and the zoom row, not the whole app
   const viewStore = useViewStore({ x: 0, y: 0, zoom: 0.1 });
   // Live share: guests' cursors on the canvas, and ours sent to them while a room is on
-  const liveOn = useLiveState().status === "on";
+  const liveState = useLiveState();
+  const liveOn = liveState.status === "on";
   const livePeers = useLivePeers();
+  // Edit links: what each guest has selected (drawn on that board), and the last element a guest saved
+  const liveSels = useLiveSels();
+  const liveEdited = useLiveEdited();
   useOwnerCursor(viewStore, liveOn);
   useEffect(() => void refreshLive(), []);
   const setView = viewStore.set;
@@ -810,6 +814,17 @@ export function App() {
   const elementMenuRef = useRef<((path: string, at: { clientX: number; clientY: number }) => void) | null>(null);
   const edit = useElementSelect(editFile, getFrame);
   editRef.current = edit;
+  // Live share with editing open: guests see what the owner has selected ("(owner) editing"); a guest saving that element is told here
+  const ownSel = editFile && edit.state.paths.length === 1 ? `${editFile}\n${edit.state.paths[0]}` : "";
+  useEffect(() => {
+    if (!liveOn || liveState.edit !== "on") return;
+    const [file, path] = ownSel ? ownSel.split("\n") : [];
+    sendLiveSelect(ownSel ? { file, path } : null);
+  }, [ownSel, liveOn, liveState.edit]);
+  useEffect(() => {
+    if (!liveEdited || Date.now() - liveEdited.at > 2000) return;
+    if (liveEdited.file === editFile && edit.state.paths.includes(liveEdited.path)) toast({ tone: "info", text: strings.live.changedBy(liveEdited.name) });
+  }, [liveEdited]);
   /** Each change from the toolbar or the panel: a fresh hash, then one edit (one undo step), one after another */
   const styleQueue = useRef<Promise<unknown>>(Promise.resolve());
   const setElementStyle = (prop: string, value: string) => {
@@ -2441,6 +2456,21 @@ export function App() {
       act.reload();
     }
   };
+  /** History › a live-share guest's group › Undo all: their changes still standing, taken back as one step of yours */
+  const undoGuest = async (g: GuestGroup) => {
+    setHistBusy(true);
+    try {
+      const r = await api.post<{ done: number; blocked: number }>("/api/live/undo-guest", { key: g.key });
+      toast(r.done ? { tone: "ok", text: strings.live.undoAllDone(g.name, r.done, r.blocked) } : { text: strings.live.undoAllNone(g.name) });
+      await load();
+    } catch (e) {
+      toast({ tone: "error", text: String((e as Error).message) });
+    } finally {
+      setHistBusy(false);
+      void loadHistory();
+      act.reload();
+    }
+  };
   const closeHist = useCallback(() => setHistOpen(false), []);
   const openHist = () => {
     act.reload();
@@ -2742,7 +2772,8 @@ export function App() {
     const png = exportingPng.includes(f);
     // The elements requests point at, outlined while their marker is out (a finished one has the change's own outline)
     const reqEls = doc && !clean && inlinePlay !== f ? [...new Set(comments.filter((c) => c.file === f && c.path && c.request?.state !== "done" && hasMarker(c, mkDismissed)).map((c) => c.path))].map((p) => elementAt(doc, p)).filter((e): e is Element => !!e) : [];
-    if (!editing && !lg.length && !changed && !hov && !mq && !png && !reqEls.length) return null;
+    const sels = liveSels.filter((x) => x.file === f);
+    if (!editing && !lg.length && !changed && !hov && !mq && !png && !reqEls.length && !sels.length) return null;
     // Outlines stay the same width on screen whatever the zoom
     const px = 1 / Math.max(zoom, 0.05);
     return (
@@ -2753,6 +2784,7 @@ export function App() {
         {reqEls.map((e, i) => <Box key={`req${i}`} r={rectOf(e)} cls="req-out" px={px} />)}
         {hov && <Box r={hov.rect} cls="hover" px={px} />}
         {editing && edit.state.rects.map((r, i) => <Box key={i} r={r} cls="sel" px={px} />)}
+        {sels.length > 0 && <LiveSelBoxes sels={sels} frame={frames.current.get(f)} zoom={zoom} />}
         {mq && <Box r={mq} cls="marquee-el" px={px} />}
         {editing && typing !== f && doc && edit.state.paths.length === 1 && edit.state.rects[0] && (
           <EditHandles
@@ -4134,7 +4166,7 @@ export function App() {
           onClose={() => setTagCmp(null)}
         />
       )}
-      {histOpen && <HistoryMenu steps={act.data?.steps ?? []} me={me} now={act.now} anchor={caretRef.current?.getBoundingClientRect() ?? null} busy={histBusy} onGo={(s) => void goBack(s)} onClose={closeHist} />}
+      {histOpen && <HistoryMenu steps={act.data?.steps ?? []} me={me} now={act.now} anchor={caretRef.current?.getBoundingClientRect() ?? null} busy={histBusy} onGo={(s) => void goBack(s)} onClose={closeHist} guests={act.data?.guests} onUndoGuest={(g) => void undoGuest(g)} />}
       {draft && board.boards[draft.file] && (
         <CommentComposer
           at={{ x: draft.x, y: draft.y }}

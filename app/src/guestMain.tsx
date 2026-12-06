@@ -6,10 +6,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
+import type { Tokens } from "./ds";
+import type { ViewerEdit } from "./guestEdit";
 import type { Comment } from "./Inspector";
-import type { LivePeer, LivePerson, LiveRole } from "./live";
+import type { LivePeer, LivePerson, LiveRole, LiveSel } from "./live";
 import { lang, strings } from "./strings";
 import type { Board, ExportData, ScreenSource } from "./types";
+import { ToastHost, useToast } from "./ui";
 import { Viewer } from "./Viewer";
 import "./style.css";
 
@@ -24,8 +27,8 @@ type Hello = { role: LiveRole; owner: string; title: string; you: { id: number; 
 type FromShell =
   | ({ t: "hello" } & Hello)
   | { t: "people"; people: LivePerson[] }
-  | { t: "pres"; peers: LivePeer[] }
-  | { t: "ev"; ev: { type: string; file?: string; kind?: string; via?: string; stamp?: string } }
+  | { t: "pres"; peers: LivePeer[]; sels?: LiveSel[] }
+  | { t: "ev"; ev: { type: string; file?: string; kind?: string; via?: string; stamp?: string; editing?: boolean; path?: string; name?: string } }
   | { t: "state"; s: "off" | "back" }
   | ({ t: "res"; id: number } & Res);
 
@@ -143,6 +146,8 @@ const encodePath = (f: string) => f.split("/").map(encodeURIComponent).join("/")
 
 function Guest() {
   const [hello, setHello] = useState<Hello | null>(null);
+  const helloRef = useRef<Hello | null>(null);
+  helloRef.current = hello;
   const [people, setPeople] = useState<LivePerson[]>([]);
   const [peers, setPeers] = useState<LivePeer[]>([]);
   // off: the connection dropped (the owner's laptop slept, Easel quit without Stop, the network): the last state stays, read-only
@@ -156,6 +161,26 @@ function Guest() {
   const joinedRef = useRef<string | null>(null);
   const stampsRef = useRef<Record<string, string> | null>(null);
   const youRef = useRef<number | null>(null);
+  // Edit link: whether the owner has editing open, this guest's undo/redo, the project's tokens, others' selections
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [counts, setCounts] = useState({ canUndo: false, canRedo: false });
+  const [tokens, setTokens] = useState<Tokens | null>(null);
+  const [sels, setSels] = useState<LiveSel[]>([]);
+  const [edited, setEdited] = useState<ViewerEdit["edited"]>(null);
+  const editingRef = useRef(false);
+  editingRef.current = editing;
+  const ownerRef = useRef("");
+  ownerRef.current = hello?.owner ?? "";
+  const loadEditState = () =>
+    getJson<{ editing: boolean; canUndo: boolean; canRedo: boolean; tokens: Tokens | null }>("/api/guest/state").then(
+      (d) => {
+        setEditing(!!d.editing);
+        setCounts({ canUndo: !!d.canUndo, canRedo: !!d.canRedo });
+        setTokens(d.tokens?.registered ? d.tokens : null);
+      },
+      () => {},
+    );
 
   const bump = (files: string[]) => files.length && setReloadKeys((k) => Object.fromEntries([...Object.entries(k), ...files.map((f) => [f, (k[f] ?? 0) + 1])]));
   /** The board list; after a reconnect, boards whose render stamp moved meanwhile are redrawn (and what they load asked again) */
@@ -190,6 +215,7 @@ function Guest() {
         else if (m.t === "hello" && m.rejoin) join(m.rejoin);
         void loadBoard(resume);
         void loadComments();
+        if ((m.t === "hello" ? m.role : helloRef.current?.role) === "edit") void loadEditState();
       } else if (m.t === "state") {
         online = false;
         setConn("off");
@@ -200,7 +226,10 @@ function Guest() {
         const o = m.people.find((p) => p.owner);
         if (o) setHello((h) => (h && h.owner !== o.name ? { ...h, owner: o.name } : h));
       }
-      else if (m.t === "pres") setPeers(m.peers);
+      else if (m.t === "pres") {
+        setPeers(m.peers);
+        setSels(m.sels ?? []);
+      }
       else if (m.t === "ev") {
         const ev = m.ev;
         if (ev.type === "file-changed" && ev.file) {
@@ -210,7 +239,13 @@ function Guest() {
           if (ev.stamp && stampsRef.current) stampsRef.current[ev.file] = ev.stamp;
           if (ev.kind === "change") bump([ev.file]);
           else void loadBoard();
-        } else if (ev.type === "board-changed") void loadBoard();
+        } else if (ev.type === "live-edit") {
+          const on = !!ev.editing;
+          if (on !== editingRef.current) toast(on ? { tone: "ok", text: strings.live.editReopened } : { text: strings.live.editStoppedBy(ownerRef.current), ms: 6000 });
+          setEditing(on);
+          if (on) void loadEditState();
+        } else if (ev.type === "live-edited" && ev.file != null) setEdited({ file: ev.file, path: ev.path ?? "", name: ev.name ?? "", at: Date.now() });
+        else if (ev.type === "board-changed") void loadBoard();
         else if (ev.type === "comments-changed") void loadComments();
       }
     };
@@ -239,6 +274,50 @@ function Guest() {
   const exportData = useMemo<ExportData | null>(() => (data ? { version: 1, title: data.board.title, stamp: { at: new Date().toISOString() }, board: data.board, files: data.files, comments } : null), [data, comments]);
   const offline = conn === "off" ? new Date(offAt).toLocaleTimeString(lang === "ko" ? "ko-KR" : "en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : null;
 
+  /** One guest edit request; the reason shown when it is refused (editing stopped, the element changed, too fast) */
+  const editReq = async (p: string, body: object) => {
+    const r = await request("POST", p, body);
+    let b: { error?: string; canUndo?: boolean; canRedo?: boolean; by?: string | null; blocked?: boolean } = {};
+    try {
+      b = JSON.parse(dec.decode(r.body));
+    } catch {}
+    if (typeof b.canUndo === "boolean") setCounts({ canUndo: b.canUndo, canRedo: !!b.canRedo });
+    if (r.status === 403 && /stopped/.test(b.error ?? "")) {
+      if (editingRef.current) toast({ text: strings.live.editStoppedBy(ownerRef.current), ms: 6000 });
+      setEditing(false);
+    }
+    return { status: r.status, body: b };
+  };
+  const edit: ViewerEdit | undefined =
+    hello?.role === "edit"
+      ? {
+          state: conn !== "on" ? "offline" : editing ? "on" : "stopped",
+          ...counts,
+          tokens,
+          sels: conn === "on" && editing ? sels : [],
+          edited,
+          op: async (body) => {
+            // Disconnected: nothing is sent (no offline merge); the reason instead of a failure
+            if (!online) return toast({ text: strings.live.editOffline }), false;
+            const r = await editReq("/api/guest/edit", body);
+            if (r.status === 200) return true;
+            if (r.status !== 403) toast({ tone: "error", text: strings.live.editFailed });
+            return false;
+          },
+          undo: async () => {
+            const r = await editReq("/api/guest/undo", {});
+            if (r.status === 409 && r.body.blocked) toast({ text: strings.live.undoBlocked(r.body.by ?? null) });
+          },
+          redo: async () => {
+            const r = await editReq("/api/guest/redo", {});
+            if (r.status === 409 && r.body.blocked) toast({ text: strings.live.redoBlocked(r.body.by ?? null) });
+          },
+          select: (sel) => {
+            if (editingRef.current && online) void request("POST", "/api/guest/select", sel ?? { file: null });
+          },
+        }
+      : undefined;
+
   const send = async (body: object) => {
     const r = await request("POST", "/api/comments", body);
     if (r.status !== 200) throw new Error(`${r.status}`);
@@ -262,6 +341,7 @@ function Guest() {
             onCursor: (at) => joined && conn === "on" && post({ t: "pres", at }),
             onComment: (file, text) => send({ file, path: "", text }),
             onReply: (id, text) => send({ action: "reply", id, text }),
+            edit,
           }}
         />
       ) : (
@@ -302,7 +382,7 @@ function NamePrompt({ hello, onJoin }: { hello: Hello; onJoin: (name: string) =>
         </label>
         <p className="live-can">
           <span className="live-dot" aria-hidden="true" />
-          {hello.role === "comment" ? strings.live.canComment : strings.live.canView}
+          {hello.role === "edit" ? strings.live.canEdit : hello.role === "comment" ? strings.live.canComment : strings.live.canView}
         </p>
         <button className="btn live-wide" type="submit" disabled={!ok}>
           {strings.live.join}
@@ -316,4 +396,9 @@ function NamePrompt({ hello, onJoin }: { hello: Hello; onJoin: (name: string) =>
 document.documentElement.lang = lang;
 // Opened on its own (not inside the shell page), there is nothing to show and nobody to ask
 if (window.parent === window || !SHELL || !/^[A-Za-z0-9_-]{16}$/.test(room)) document.getElementById("root")!.textContent = strings.live.badLink;
-else createRoot(document.getElementById("root")!).render(<Guest />);
+else
+  createRoot(document.getElementById("root")!).render(
+    <ToastHost>
+      <Guest />
+    </ToastHost>,
+  );
