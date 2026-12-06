@@ -191,6 +191,8 @@ test("edit: style goes through the allow-list; other attributes and locked eleme
     { op: "setTweaks", file: "a.html", values: {} },
     { op: "batch", file: "a.html", ops: [] },
     { op: "wrap", file: "a.html", paths: ["0"] },
+    { op: "wrap", file: "a.html", paths: ["0"], tags: ["h1"], display: "<div>" },
+    { op: "wrap", file: "a.html", paths: ["1", "2"], tags: ["p", "script"], display: "flex" },
     { op: "__proto__", file: "a.html" },
     { op: "toString", file: "a.html" },
     // Code and raw-text elements: their text is code
@@ -228,6 +230,8 @@ test("edit: duplicate copies what is there, delete takes one element, move stays
   assert.equal((await edit(g, { op: "move", file: "a.html", path: "3/0", tag: "span", toParentPath: "3", index: -1 })).status, 400);
   assert.equal((await edit(g, { op: "move", file: "a.html", path: "3/0", tag: "span", toParentPath: "3", index: 0, freeze: [{ path: "3", props: { background: "url(x)" } }] })).status, 400);
   assert.equal((await edit(g, { op: "move", file: "a.html", path: "3/0", tag: "span", toParentPath: "3", index: 0, freeze: [{ path: "3", props: { width: "120px" } }] })).status, 200);
+  assert.equal((await edit(g, { op: "wrap", file: "a.html", paths: ["3/0", "3/1"], tags: ["span", "span"], display: "grid" })).status, 200);
+  assert.match(await readA(), /<div style="display:grid;gap:8px"><span>/);
 });
 
 test("edit: boards move by x and y only; notes are added, edited and moved", async () => {
@@ -247,6 +251,11 @@ test("edit: boards move by x and y only; notes are added, edited and moved", asy
   assert.equal((await edit(g, { op: "note-add", kind: "image", x: 0, y: 0 })).status, 400);
   assert.equal((await edit(g, { op: "note-add", kind: "sticky", x: 0, y: 0, page: "nope" })).status, 400);
   assert.equal((await edit(g, { op: "note-delete", id: add.id })).status, 400, "no deleting notes");
+  // Undo takes the edit back, then the note itself
+  assert.equal((await undo(g)).status, 200);
+  assert.equal((await app.ctx.store.readBoard()).notes[add.id].text, "hello");
+  assert.equal((await undo(g)).status, 200);
+  assert.equal((await app.ctx.store.readBoard()).notes[add.id], undefined);
 });
 
 test("edit: roles, stopped editing, a name first, body size and speed", async () => {

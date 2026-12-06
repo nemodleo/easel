@@ -1,8 +1,8 @@
 // AI-generated with Claude Code, 2026-12-06, reviewed by Hyun Park
 // Live share, edit links: what a guest with the edit link may change, checked here before any file is written. Board HTML runs in the
 // owner's browser (and every other guest's), so a guest never sends markup or CSS text: only a small set of structured operations
-// (text, a style property from an allow-list with a grammar per property, duplicate / delete / move of an element that is already in
-// the file, a board's position, notes), each validated and then carried out by the server's own edit functions (edit.mjs applyEdit).
+// (text, a style property from an allow-list with a grammar per property, duplicate / delete / move / wrap of elements that are
+// already in the file, a board's position, notes), each validated and then carried out by the server's own edit functions (edit.mjs applyEdit).
 // Every change is a history step with the guest's name (decided by the owner's side) and a mark that it came from a guest.
 //
 // Undo is per person: a guest takes back only their own changes, and only while nobody changed the same thing since (element source,
@@ -310,6 +310,8 @@ export function createGuestEdits(ctx, { onEdited = () => {} } = {}) {
   /* --- applying one change (state transitions, checked against what is there now) --- */
 
   /** rec kinds: el (one element's source at path), file (a whole board file), board (a board's x/y), note (one note) */
+  /** Two notes alike whatever their keys' order */
+  const same = (x, y) => JSON.stringify(x, x && Object.keys(x).sort()) === JSON.stringify(y, y && Object.keys(y).sort());
   function check(rec, dir, cur) {
     const want = dir === "undo" ? rec.b : rec.a;
     if (rec.kind === "el") return inspect(cur, rec.path)?.source === want;
@@ -318,7 +320,7 @@ export function createGuestEdits(ctx, { onEdited = () => {} } = {}) {
       const b = cur.boards[rec.file];
       return !!b && b.x === want.x && b.y === want.y;
     }
-    if (rec.kind === "note") return JSON.stringify(cur.notes[rec.id] ?? null) === JSON.stringify(want);
+    if (rec.kind === "note") return same(cur.notes[rec.note] ?? null, want);
     return false;
   }
   function turn(rec, dir, cur) {
@@ -332,8 +334,8 @@ export function createGuestEdits(ctx, { onEdited = () => {} } = {}) {
       cur.boards[rec.file] = { ...cur.boards[rec.file], x: to.x, y: to.y };
       return cur;
     }
-    if (to == null) delete cur.notes[rec.id];
-    else cur.notes[rec.id] = { ...to };
+    if (to == null) delete cur.notes[rec.note];
+    else cur.notes[rec.note] = { ...to };
     return cur;
   }
 
@@ -463,6 +465,21 @@ export function createGuestEdits(ctx, { onEdited = () => {} } = {}) {
         { struct: true },
       );
     },
+    /** Wrap consecutive siblings in a flex or grid box: the box is the server's own markup (edit.mjs wrapElements), never the guest's */
+    async wrap(g, b) {
+      if (!Array.isArray(b.paths) || !b.paths.length || b.paths.length > 50 || !Array.isArray(b.tags) || b.tags.length !== b.paths.length) throw err(400, "paths is required");
+      if (!["flex", "grid"].includes(b.display)) throw err(400, "display must be flex or grid");
+      return editScreen(
+        g,
+        { ...b, file: b.file },
+        "wrap",
+        async (html) => {
+          b.paths.forEach((p, i) => element(html, p, b.tags[i]));
+          return { next: applyEdit(html, { op: "wrap", paths: b.paths, display: b.display }), path: b.paths[0] };
+        },
+        { struct: true },
+      );
+    },
     /** A board's place on the canvas (not its size, name or page) */
     async board(g, b) {
       const { board } = await boardFile(ctx, b.file);
@@ -482,7 +499,7 @@ export function createGuestEdits(ctx, { onEdited = () => {} } = {}) {
       do id = `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
       while (Object.hasOwn(board.notes, id));
       const note = { kind: b.kind, x: num(b.x), y: num(b.y), text, ...(b.kind === "title" ? { maxW: 2000 } : { w: 400 }), ...(b.page ? { page: b.page } : {}) };
-      const r = await boardStep(g, "Add note", (bd) => void (bd.notes[id] = note), { kind: "note", id, a: null, b: note });
+      const r = await boardStep(g, "Add note", (bd) => void (bd.notes[id] = note), { kind: "note", note: id, a: null, b: note });
       return { ...r, id };
     },
     async "note-update"(g, b) {
@@ -500,7 +517,7 @@ export function createGuestEdits(ctx, { onEdited = () => {} } = {}) {
       if (!Object.keys(patch).length) throw err(400, "nothing to change");
       const after = { ...before, ...patch };
       if (JSON.stringify(after) === JSON.stringify(before)) return { changed: false };
-      return boardStep(g, "Edit note", (bd) => void (bd.notes[b.id] = after), { kind: "note", id: b.id, a: before, b: after });
+      return boardStep(g, "Edit note", (bd) => void (bd.notes[b.id] = after), { kind: "note", note: b.id, a: before, b: after });
     },
   };
   function num(v) {
@@ -512,6 +529,8 @@ export function createGuestEdits(ctx, { onEdited = () => {} } = {}) {
     const board = await ctx.store.readBoard();
     mutate(board);
     await ctx.store.writeBoard(board);
+    // A note as the board list keeps it (reading fills in what writing left out), so undo compares like with like
+    if (rec.kind === "note") rec.b = (await ctx.store.readBoard()).notes[rec.note] ?? null;
     const stepId = push(label, [{ path: ctx.store.boardPath, before, after: formatBoard(board) }], g);
     ctx.broadcast({ type: "board-changed", source: "server:live-guest" });
     remember(person(g), { ...rec, id: `e${++seq}`, stepId, label });
@@ -577,11 +596,12 @@ export function createGuestEdits(ctx, { onEdited = () => {} } = {}) {
         .filter((x) => x.steps.length);
     },
     counts: (key) => counts(people.get(key)),
-    /** Tokens for the guest's colour swatches and weights (names and values only) */
+    /** The project's design tokens, for the guest's swatches, sizes and weights (the same values the board's styles use) */
     async tokens() {
       const t = await readTokens(ctx.dir).catch(() => null);
       if (!t?.registered) return { registered: false };
-      return { registered: true, themes: t.themes, active: t.active, fontWeights: t.fontWeights };
+      const pick = ["version", "active", "themes", "fontSizes", "fontWeights", "radii", "spacing", "fontFamily", "minTarget"];
+      return { registered: true, ...Object.fromEntries(pick.filter((k) => k in t).map((k) => [k, t[k]])) };
     },
     /** Everything is forgotten when the room ends */
     clear() {
