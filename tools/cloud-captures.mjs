@@ -15,7 +15,9 @@ import { createIssuer } from "../cloud/test-issuer.mjs";
 import { handle } from "../cloud/src/worker.mjs";
 import { createServer } from "../server/index.mjs";
 import { attach, extraRoutes } from "../server/routes.mjs";
-import { fakeD1, fakeR2 } from "../test/cloud-shim.mjs";
+import { startLocal } from "../relay/node.mjs";
+import { b64u, commentAad, deriveCloud, parseCloudFragment, sealJson } from "../server/cloud/proto.mjs";
+import { fakeD1, fakeR2, serveWorker } from "../test/cloud-shim.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT = path.resolve(process.argv[2] ?? path.join(ROOT, "docs/pr/cloud"));
@@ -160,6 +162,75 @@ try {
   await open();
   await shot("4-uploaded", { all: true });
   await db.prepare("DELETE FROM comments").run();
+  await page.keyboard.press("Escape");
+
+  // ---- the guest side: the link page and board host (relay/node.mjs) reading the copy from the Worker over loopback HTTP
+  const srv = await serveWorker(handle, env);
+  const local = await startLocal({ port: await freePort(), shellPort: await freePort(), roomPort: await freePort(), cloud: srv.url });
+  env.GUEST_ORIGIN = local.shellOrigin;
+  try {
+    const st = await (await realFetch(`${base}/api/cloud`)).json();
+    const frag = new URL(st.links.comment).hash;
+    const f = parseCloudFragment(frag);
+    // 민아 left a comment from her own browser earlier; the owner's Easel has not taken it yet
+    const key = await deriveCloud(f.secret, f.id);
+    const board0 = (await realFetch(`${base}/api/board`).then((r) => r.json())).files[0];
+    await realFetch(`${srv.url}/g/${f.id}/comments`, { method: "POST", headers: { "X-Easel-Write": b64u(f.write), Origin: local.shellOrigin }, body: b64u(await sealJson(key, commentAad(f.id), { file: board0, path: "", text: "시간표 줄 간격이 좁아 보여요.", author: "민아" })) });
+    const gctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "ko-KR", deviceScaleFactor: 2 });
+    const g = await gctx.newPage();
+    const roomFrame = async () => {
+      for (let i = 0; i < 100; i++) {
+        const fr = g.frames().find((x) => x.url().startsWith(local.roomOrigin));
+        if (fr) return fr;
+        await wait(100);
+      }
+      throw new Error("no board host frame");
+    };
+    await g.goto(`${local.shellOrigin}/live/${frag}`);
+    let room = await roomFrame();
+    await room.waitForSelector(".live-modal input");
+    await wait(300);
+    await g.screenshot({ path: path.join(OUT, "guest-name.png") });
+    console.log("captured guest-name");
+    await room.fill(".live-modal input", "지우");
+    await room.click(".live-modal button[type=submit]");
+    await room.waitForSelector(".board iframe");
+    await wait(2500);
+    await g.screenshot({ path: path.join(OUT, "guest-copy.png") });
+    console.log("captured guest-copy");
+    // A view link: no name asked, no comment box
+    await g.goto(`${local.shellOrigin}/live/${new URL(st.links.view).hash}`);
+    room = await roomFrame();
+    await room.waitForSelector(".board iframe");
+    await wait(2000);
+    await g.screenshot({ path: path.join(OUT, "guest-view.png") });
+    console.log("captured guest-view");
+    // Why a link does not open
+    const cid = f.id;
+    const down = async (by, kind = null) => db.prepare("UPDATE canvases SET status = 'down', down_by = ?1, down_kind = ?2, down_at = ?3, delete_at = ?4 WHERE id = ?5").bind(by, kind, Date.now(), Date.now() + 30 * 86400000, cid).run();
+    const msg = async (name, hash) => {
+      await g.goto("about:blank");
+      await g.goto(`${local.shellOrigin}/live/${hash}`);
+      await g.waitForSelector("#msg:not([hidden]) h1");
+      await wait(300);
+      await g.screenshot({ path: path.join(OUT, `guest-${name}.png`) });
+      console.log("captured", `guest-${name}`);
+    };
+    await down("plan");
+    await msg("paused", frag);
+    await down("admin", "phishing");
+    await msg("removed", frag);
+    await down("owner");
+    await msg("owner-down", frag);
+    await db.prepare("UPDATE canvases SET status = 'open', down_by = NULL, down_kind = NULL, down_at = NULL, delete_at = NULL WHERE id = ?1").bind(cid).run();
+    await msg("missing", `#c.${"A".repeat(16)}.${"B".repeat(22)}`);
+    await msg("bad-link", `#c.${f.id}.${"B".repeat(22)}`);
+    await gctx.close();
+    await db.prepare("DELETE FROM comments").run();
+  } finally {
+    await local.close();
+    await srv.close();
+  }
 
   // a: offline
   offline = true;

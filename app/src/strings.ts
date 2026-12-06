@@ -395,6 +395,13 @@ const en = {
     reasons: { phishing: "Phishing · impersonation", illegal: "Illegal", copyright: "Copyright", other: "Other" } as Record<string, string>,
     downPlan: (date: string) => `The Cloud plan ended, so this canvas is paused. It is kept until ${date}; if Cloud opens again before then, it comes back as it was.`,
     keyNote: "The key that opens the copy stays on this computer and in the link.",
+    // The guest side of a cloud link
+    copyStamp: (owner: string, uploaded: string) => `Cloud copy${owner ? ` · ${owner}` : ""} · ${uploaded}`,
+    copyShort: "Cloud copy",
+    copyTitle: (owner: string, when: string) => `A copy ${owner || "the owner"} uploaded on ${when}. It opens even when ${owner ? `${owner}'s` : "their"} Easel is closed.`,
+    pendingNote: (owner: string) => `Reaches ${owner || "the owner"} when they open Easel`,
+    composeNote: (owner: string) => `Comments wait in the cloud and reach ${owner || "the owner"} the next time they open Easel.`,
+    report: "Report",
   },
   live: {
     title: "Live share",
@@ -1934,6 +1941,13 @@ const ko: Strings = {
     reasons: { phishing: "피싱·사칭", illegal: "불법", copyright: "저작권", other: "기타" } as Record<string, string>,
     downPlan: (date: string) => `Cloud 기간이 끝나 이 캔버스가 멈췄어요. ${date}까지 보관되고, 그 안에 다시 열리면 그대로 돌아와요.`,
     keyNote: "사본을 여는 열쇠는 이 컴퓨터와 링크에만 있어요.",
+    // 클라우드 링크를 받은 사람 쪽
+    copyStamp: (owner: string, uploaded: string) => `클라우드 사본${owner ? ` · ${owner}` : ""} · ${uploaded}`,
+    copyShort: "클라우드 사본",
+    copyTitle: (owner: string, when: string) => `${owner ? `${owner}님이` : "공유한 사람이"} ${when}에 올린 사본이에요. ${owner ? `${owner}님의` : "공유한 사람의"} Easel이 꺼져 있어도 열려요.`,
+    pendingNote: (owner: string) => `${owner ? `${owner}님이` : "공유한 사람이"} Easel을 열면 전해져요`,
+    composeNote: (owner: string) => `댓글은 클라우드에 남았다가 ${owner ? `${owner}님이` : "공유한 사람이"} 다음에 Easel을 열 때 전해져요.`,
+    report: "신고",
   },
   live: {
     title: "실시간 공유",

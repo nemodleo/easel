@@ -1123,6 +1123,10 @@ button.danger { color: var(--warn); }
 .oc-left .oc-made { flex: none; display: flex; align-items: center; height: 36px; margin: 8px 0 -8px; padding: 0 16px; box-shadow: inset 0 1px 0 var(--line); font-size: 13px; }
 .oc-left .oc-made a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 .oc-left .oc-made a:hover { color: var(--text); }
+.oc-left .oc-made .oc-report { margin-left: auto; }
+/* An Easel Cloud copy (guest): the dock says whose copy and when; comments not yet delivered to the owner say so */
+.oc-vdock .cloud-stamp { color: var(--text); }
+.c-pending { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--muted); }
 /* Right card: the comments, as tall as the list (a long one scrolls inside) */
 .oc-right.oc-cards { height: auto; padding-bottom: 8px; }
 .oc-right.oc-cards.is-rest { padding-bottom: 0; }

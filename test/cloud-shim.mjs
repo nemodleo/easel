@@ -92,3 +92,33 @@ export function fakeR2() {
     },
   };
 }
+
+/**
+ * The Worker's handler on a loopback HTTP port, for a real browser in captures (tools/cloud-captures.mjs). handle: cloud/src/worker.mjs
+ * handle(req, env). Resolves to { url, close }.
+ */
+export async function serveWorker(handle, env, { port = 0 } = {}) {
+  const http = await import("node:http");
+  const server = http.createServer(async (req, res) => {
+    try {
+      const url = `http://127.0.0.1:${server.address().port}${req.url}`;
+      const headers = new Headers();
+      for (const [k, v] of Object.entries(req.headers)) if (v != null) headers.set(k, Array.isArray(v) ? v.join(", ") : v);
+      headers.set("CF-Connecting-IP", req.socket.remoteAddress ?? "127.0.0.1");
+      const body = req.method === "GET" || req.method === "HEAD" ? undefined : req;
+      const r = await handle(new Request(url, { method: req.method, headers, body, duplex: "half" }), env);
+      const out = {};
+      r.headers.forEach((v, k) => {
+        if (k !== "set-cookie") out[k] = v;
+      });
+      const cookies = r.headers.getSetCookie?.() ?? [];
+      res.writeHead(r.status, cookies.length ? { ...out, "set-cookie": cookies } : out);
+      res.end(r.body ? Buffer.from(await r.arrayBuffer()) : undefined);
+    } catch (e) {
+      res.writeHead(500, { "Content-Type": "text/plain" });
+      res.end(String(e?.stack ?? e));
+    }
+  });
+  await new Promise((r) => server.listen(port, "127.0.0.1", r));
+  return { url: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((r) => (server.closeAllConnections?.(), server.close(() => r()))) };
+}
