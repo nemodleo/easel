@@ -29,6 +29,7 @@ import { pKey } from "./playKey";
 import { pngFailure, pngName, shortReason } from "./exportPng";
 import { Properties } from "./Properties";
 import { hasMarker, inClaudeDesktop, IntroCard, isReq, ReqCount, RequestComposer, RequestMarker, RequestsPanel, useDismissed, useRequests, waitingOn, WaitingTag, type ComposerTarget, type StatusActions } from "./requests";
+import { cloudEvent } from "./cloud";
 import { FollowFrame, followPerson, LiveSelBoxes, OwnerCursors, ownerViews, refreshLive, SHARE_VIEW_MS, useFollow, useLiveEdited, useLiveSels, useLiveState, useOwnerCursor, useShareView, liveEvent } from "./live";
 import { ShareButton } from "./share";
 import { FullView, type FullMode } from "./FullView";
@@ -841,6 +842,7 @@ export function App() {
     () =>
       connectEvents((e: ServerEvent) => {
         liveEvent(e);
+        cloudEvent(e);
         if (e.type === "file-changed") {
           setVersions(bump(e.file));
           if (e.stamp) setStamps((s) => (s[e.file] === e.stamp ? s : { ...s, [e.file]: e.stamp! }));

@@ -78,6 +78,8 @@ export type ServerEvent =
   | { type: "occupancy"; boards: import("./occupancy").Occupancy }
   /** Live share changed (on, off, a guest came or left): GET /api/live */
   | { type: "live" }
+  /** Easel Cloud changed (sign-in, upload progress, a pull): GET /api/cloud */
+  | { type: "cloud" }
   /** Guests' cursors on the canvas, world coordinates */
   | { type: "live-presence"; peers: import("./live").LivePeer[]; sels?: import("./live").LiveSel[]; vps?: import("./live").LiveViewport[] }
   /** Live share: someone saved an element (a guest, or the owner) */

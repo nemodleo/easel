@@ -1,0 +1,202 @@
+// AI-generated with Claude Code, 2026-12-07, reviewed by Hyun Park
+// Korean captures of the Easel Cloud popover states for the PR (docs/pr/cloud/popover-*.png). The real Easel server and app (dist must be
+// built) against the cloud Worker run in this process (test/cloud-shim.mjs, cloud/test-issuer.mjs): nothing leaves this machine.
+// States are reached the way they happen (sign-in through the loopback, uploads) or, for the operator's side, by setting the row.
+// Run: node tools/cloud-captures.mjs [outdir]
+import fs from "node:fs/promises";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { chromium } from "playwright";
+
+import { createIssuer } from "../cloud/test-issuer.mjs";
+import { handle } from "../cloud/src/worker.mjs";
+import { createServer } from "../server/index.mjs";
+import { attach, extraRoutes } from "../server/routes.mjs";
+import { fakeD1, fakeR2 } from "../test/cloud-shim.mjs";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const OUT = path.resolve(process.argv[2] ?? path.join(ROOT, "docs/pr/cloud"));
+const API = "https://cloud.easel.d-t-it.com";
+const ISS = "http://issuer.test";
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const freePort = () => new Promise((r) => { const s = net.createServer(); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => r(p)); }); });
+
+const issuer = await createIssuer({ issuer: ISS });
+const env = { DB: fakeD1(), BLOBS: fakeR2(), PUBLIC_URL: API, GUEST_URL: "https://easel.d-t-it.com/live/", GUEST_ORIGIN: "https://easel.d-t-it.com", CONTACT: "hello@d-t-it.com", GOOGLE_ISSUER: ISS, GOOGLE_AUTH_URL: `${ISS}/authorize`, GOOGLE_TOKEN_URL: `${ISS}/token`, GOOGLE_JWKS_URL: `${ISS}/jwks`, GOOGLE_CLIENT_ID: "test-client", GOOGLE_CLIENT_SECRET: "test-secret", __mailSink: [], DEBUG: process.env.CLOUD_DEBUG };
+const realFetch = globalThis.fetch;
+/** gate: while set, uploads of files wait on it (the "uploading" capture); offline: uploads fail as if the network were gone */
+let gate = null;
+let offline = false;
+async function cloudFetch(input, init = {}) {
+  const url = String(input instanceof Request ? input.url : input);
+  if (url.startsWith(API)) {
+    if (/\/uploads\/[^/]+\/\d+$/.test(url) && init.method === "PUT") {
+      if (offline) throw new TypeError("fetch failed");
+      if (gate && !url.endsWith("/0")) await gate.promise;
+    }
+    const h = new Headers(init.headers ?? {});
+    h.set("CF-Connecting-IP", "203.0.113.7");
+    return handle(new Request(url, { ...init, headers: h, duplex: "half" }), env);
+  }
+  if (url === `${ISS}/jwks`) return Response.json(issuer.jwks());
+  if (url === `${ISS}/token`) {
+    const r = await issuer.token(new URLSearchParams(String(init.body)));
+    return Response.json(r.body, { status: r.status });
+  }
+  return realFetch(input, init);
+}
+globalThis.fetch = cloudFetch;
+async function browserSignIn(url, email, cancel = false) {
+  const start = await cloudFetch(url, { redirect: "manual" });
+  const bind = start.headers.getSetCookie()[0].split(";")[0];
+  const auth = new URL(start.headers.get("Location"));
+  const q = cancel ? `error=access_denied&state=${auth.searchParams.get("state")}` : `code=${issuer.approve(auth.searchParams, email)}&state=${auth.searchParams.get("state")}`;
+  const back = await cloudFetch(`${API}/auth/callback?${q}`, { headers: { Cookie: bind }, redirect: "manual" });
+  if (process.env.CAP_DEBUG) console.log("sign-in", start.status, back.status, back.headers.get("Location"));
+  await realFetch(back.headers.get("Location"), { redirect: "manual" });
+}
+
+const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "easel-cloud-cap-"));
+const dir = path.join(tmp, "온보딩 리디자인");
+await fs.cp(path.join(ROOT, "examples/demo"), dir, { recursive: true });
+let signInUrl = null;
+const app = await createServer({ dir, port: await freePort(), dev: false, extraRoutes });
+await attach(app, { cloud: API, cloudOptions: { home: path.join(tmp, "home"), fetchImpl: cloudFetch, open: (u) => (signInUrl = u), quietMs: 3600_000 } });
+const base = app.url ?? `http://localhost:${app.port}`;
+await fs.mkdir(OUT, { recursive: true });
+const browser = await chromium.launch();
+try {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "ko-KR", deviceScaleFactor: 2 });
+  await ctx.addInitScript(() => {
+    localStorage.setItem("design-canvas:author", "박현");
+    localStorage.setItem("design-canvas:lang", "ko");
+  });
+  const page = await ctx.newPage();
+  await page.goto(base);
+  await page.waitForSelector(".board iframe");
+  await wait(800);
+  const pop = page.locator(".share-pop");
+  async function open() {
+    if (await pop.count()) await page.keyboard.press("Escape");
+    await wait(150);
+    await page.click(".share-btn");
+    await wait(700);
+  }
+  /** The live share and cloud sections of the popover (the export rows below are unchanged) */
+  async function shot(name, { all = false } = {}) {
+    await page.evaluate(() => document.activeElement?.blur());
+    await wait(300);
+    const box = await pop.boundingBox();
+    const sec = await page.locator(".cloud-sec").boundingBox();
+    const clip = all ? box : { x: box.x, y: box.y, width: box.width, height: sec.y + sec.height - box.y + 8 };
+    await page.screenshot({ path: path.join(OUT, `popover-${name}.png`), clip });
+    console.log("captured", name);
+  }
+  const db = env.DB;
+  const acct = () => db.prepare("SELECT id FROM accounts WHERE email = 'hyun.park@gmail.com'").first("id");
+
+  await open();
+  await shot("1-signed-out", { all: true });
+  await page.click(".cloud-sec .cloud-primary");
+  await wait(400);
+  await shot("1b-signing-in");
+  await browserSignIn(signInUrl, "hyun.park@gmail.com", true);
+  await wait(400);
+  await shot("1c-signin-failed");
+  await page.click(".cloud-sec .cloud-primary");
+  await wait(300);
+  await browserSignIn(signInUrl, "hyun.park@gmail.com");
+  await wait(600);
+  await shot("2-free");
+  await page.click(".cloud-sec .cloud-primary");
+  await wait(400);
+  await shot("2b-requested");
+
+  // The operator opens Cloud; three canvases already up elsewhere (46MB)
+  const a = await acct();
+  await db.prepare("UPDATE accounts SET plan = 'cloud', requested_at = NULL WHERE id = ?1").bind(a).run();
+  for (const [i, mb] of [[1, 20], [2, 14], [3, 12]]) await db.prepare("INSERT INTO canvases (id, account_id, name, write_hash, status, version, bytes, files, boards, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, 'open', 1, ?5, 10, 4, ?6, ?6)").bind(`o${String(i).padStart(15, "0")}`, a, `다른 캔버스 ${i}`, "0".repeat(64), mb * 1048576, Date.now()).run();
+  await open();
+  await shot("3-cloud-not-uploaded");
+
+  // f: the canvas count is full
+  for (let i = 4; i <= 20; i++) await db.prepare("INSERT INTO canvases (id, account_id, name, write_hash, status, version, bytes, files, boards, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, 'open', 1, 1048576, 1, 1, ?5, ?5)").bind(`o${String(i).padStart(15, "0")}`, a, `캔버스 ${i}`, "0".repeat(64), Date.now()).run();
+  await open();
+  await shot("f-count-full");
+  await db.prepare("DELETE FROM canvases WHERE name LIKE '캔버스 %'").run();
+
+  // f: one canvas over 100MB (a 101MB video in assets)
+  const big = path.join(dir, "assets/hero.mp4");
+  await fs.mkdir(path.dirname(big), { recursive: true });
+  await fs.writeFile(big, Buffer.alloc(101 * 1048576, 1));
+  const screen = path.join(dir, "screens", (await fs.readdir(path.join(dir, "screens"))).find((f) => f.endsWith(".html")));
+  const before = await fs.readFile(screen, "utf8");
+  await fs.writeFile(screen, before.replace("</body>", '<video src="../assets/hero.mp4"></video></body>'));
+  await open();
+  await wait(1500);
+  await shot("f-too-big");
+  await fs.rm(big);
+  await fs.writeFile(screen, before);
+
+  // a: uploading (held at the files), then done
+  gate = Promise.withResolvers();
+  await open();
+  await wait(800);
+  await page.click(".cloud-sec .cloud-primary");
+  await wait(1200);
+  await shot("a-uploading");
+  gate.resolve();
+  gate = null;
+  await page.waitForSelector(".cloud-sec.on");
+  // A few views and two comments left in the cloud since
+  const cid = await db.prepare("SELECT id FROM canvases WHERE name NOT LIKE '다른%' AND account_id = ?1").bind(a).first("id");
+  const d = Math.floor(Date.now() / 86400000);
+  await db.prepare("INSERT INTO views (canvas_id, day, n) VALUES (?1, ?2, 42)").bind(cid, d).run();
+  for (const n of [1, 2]) await db.prepare("INSERT INTO comments (id, canvas_id, ct, created_at) VALUES (?1, ?2, 'x', ?3)").bind(`cm${n}`, cid, Date.now()).run();
+  await db.prepare("UPDATE canvases SET updated_at = ?1 WHERE id = ?2").bind(Date.now() - 120_000, cid).run();
+  await open();
+  await shot("4-uploaded", { all: true });
+  await db.prepare("DELETE FROM comments").run();
+
+  // a: offline
+  offline = true;
+  await db.prepare("UPDATE canvases SET updated_at = ?1 WHERE id = ?2").bind(Date.now() - 2 * 3600_000, cid).run();
+  await open();
+  await page.click(".cloud-acts .btn >> nth=0");
+  await wait(800);
+  await shot("a-offline");
+  offline = false;
+  await page.click(".cloud-sec .cloud-primary");
+  await page.waitForSelector(".cloud-sec.on");
+
+  // g: taken down by the owner, then Delete now asks
+  await page.click(".cloud-acts .cloud-danger");
+  await page.waitForSelector(".cloud-sec.down");
+  await shot("g-owner-down");
+  await page.click(".cloud-acts .cloud-danger");
+  await wait(200);
+  await shot("g-delete-ask");
+  await page.click(".cloud-ask .btn >> nth=0");
+  await page.click(".cloud-acts .btn >> nth=0");
+  await page.waitForSelector(".cloud-sec.on");
+
+  // g: taken down by the operator (phishing)
+  const at = Date.parse("2026-12-07T03:00:00Z");
+  await db.prepare("UPDATE canvases SET status = 'down', down_by = 'admin', down_kind = 'phishing', down_at = ?1, delete_at = ?2 WHERE id = ?3").bind(at, at + 30 * 86400000, cid).run();
+  await open();
+  await shot("g-admin-down");
+
+  // g: the plan was lowered
+  await db.prepare("UPDATE accounts SET plan = 'free' WHERE id = ?1").bind(a).run();
+  await db.prepare("UPDATE canvases SET status = 'down', down_by = 'plan', down_kind = NULL, down_at = ?1, delete_at = ?2 WHERE account_id = ?3").bind(at - 86400000, Date.parse("2027-01-05T03:00:00Z"), a).run();
+  await open();
+  await shot("g-plan-down");
+} finally {
+  await browser.close();
+  await app.close();
+  globalThis.fetch = realFetch;
+  await fs.rm(tmp, { recursive: true, force: true });
+}

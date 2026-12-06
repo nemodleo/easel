@@ -115,4 +115,6 @@ def("play", () => p(`M5.5 3.5V14.5L14.5 9Z`));
 def("stop", () => p(RECT(4, 4, 14, 14)));
 def("clock", () => p(`M9 15.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z`, `M8.5 5V9.5H12`));
 def("eye", () => p(`M2.5 9c1.9-3.2 4-4.5 6.5-4.5s4.6 1.3 6.5 4.5c-1.9 3.2-4 4.5-6.5 4.5S4.4 12.2 2.5 9Z`, `M9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z`));
+/** the cloud copy (Easel Cloud): three bumps over a flat base, the middle one the largest */
+def("cloud", () => p(`M6 13.5A3 3 0 0 1 5.53 7.54A4 4 0 0 1 13.47 7.54A3 3 0 0 1 13 13.5Z`));
 export const ICONS = I; export const PARTS = P;

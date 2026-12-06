@@ -77,6 +77,7 @@ export function createCloud(ctx, { api = DEFAULT_CLOUD, home, open = openBrowser
     canvas: null, // the server's view of this folder's canvas
     keys: null, // { id, secret, write, auto, owner }
     guestUrl: null,
+    contact: null, // where the operator is reached (takedown notices)
     upload: { phase: "idle", sent: 0, total: 0, error: null, why: null, at: null },
     pulled: 0,
     pending: null, // the loopback listener while signing in
@@ -142,6 +143,7 @@ export function createCloud(ctx, { api = DEFAULT_CLOUD, home, open = openBrowser
   async function config() {
     if (st.guestUrl) return st.guestUrl;
     const c = await call("GET", "/api/config");
+    st.contact = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}$/.test(String(c?.contact ?? "")) ? c.contact : null;
     const url = String(c?.guestUrl ?? "");
     // Links must point at https, or at a loopback page for a local cloud
     st.guestUrl = /^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\//.test(url) ? url : null;
@@ -203,6 +205,7 @@ export function createCloud(ctx, { api = DEFAULT_CLOUD, home, open = openBrowser
       auto: st.keys ? st.keys.auto !== false : true,
       upload: st.upload,
       pulled: st.pulled,
+      contact: st.contact,
     };
   }
 
@@ -282,13 +285,14 @@ export function createCloud(ctx, { api = DEFAULT_CLOUD, home, open = openBrowser
     notify();
   }
   /** Uploads now. owner: the name guests see. Resolves with the state; failures are in state.upload */
-  function upload({ owner } = {}) {
+  function upload({ owner, auto } = {}) {
     if (owner != null && st.keys) st.keys.owner = cleanName(owner);
     if (uploading) return uploading;
-    uploading = doUpload(owner).finally(() => (uploading = null));
+    uploading = doUpload(owner, auto).finally(() => (uploading = null));
     return uploading;
   }
-  async function doUpload(owner) {
+  /** auto: re-upload on save for a canvas uploaded for the first time (the switch shown before it exists; on unless turned off) */
+  async function doUpload(owner, auto) {
     clearTimeout(retryTimer);
     if (!st.token) throw Object.assign(new Error("Sign in first"), { status: 401 });
     setUpload({ phase: "uploading", sent: 0, total: 0, error: null, why: null });
@@ -310,7 +314,7 @@ export function createCloud(ctx, { api = DEFAULT_CLOUD, home, open = openBrowser
         const secret = randomBytes(16);
         const write = randomBytes(16);
         const c = await call("POST", "/api/canvases", { name, writeHash: await writeHash(write) });
-        st.keys = { id: c.id, secret: b64u(secret), write: b64u(write), auto: true, owner: cleanName(owner ?? "") };
+        st.keys = { id: c.id, secret: b64u(secret), write: b64u(write), auto: auto !== false, owner: cleanName(owner ?? "") };
         await saveKeys(st.keys);
         st.canvas = c;
       } else {

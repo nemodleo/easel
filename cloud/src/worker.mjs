@@ -50,7 +50,7 @@ export async function handle(req, env) {
 
   // ---- the owner's API (Bearer only) and the guests' API (link id only)
   if (p === "/api/app/token" && m === "POST") return appToken(req, env);
-  if (p === "/api/config" && m === "GET") return json(200, { guestUrl: env.GUEST_URL ?? "https://easel.d-t-it.com/live/", limits: { canvases: LIMITS.canvases, canvasBytes: LIMITS.canvasBytes, accountBytes: LIMITS.accountBytes, files: LIMITS.files } }, {}, env);
+  if (p === "/api/config" && m === "GET") return json(200, { guestUrl: env.GUEST_URL ?? "https://easel.d-t-it.com/live/", contact: env.CONTACT ?? "hello@d-t-it.com", limits: { canvases: LIMITS.canvases, canvasBytes: LIMITS.canvasBytes, accountBytes: LIMITS.accountBytes, files: LIMITS.files } }, {}, env);
   if (p.startsWith("/api/")) {
     const a = await tokenAccount(req, env);
     if (!a) return err(401, "Sign in again");
