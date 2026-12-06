@@ -297,6 +297,8 @@ function Guest() {
           sels: conn === "on" && editing ? sels : [],
           edited,
           op: async (body) => {
+            // Disconnected: nothing is sent (no offline merge); the reason instead of a failure
+            if (!online) return toast({ text: strings.live.editOffline }), false;
             const r = await editReq("/api/guest/edit", body);
             if (r.status === 200) return true;
             if (r.status !== 403) toast({ tone: "error", text: strings.live.editFailed });
