@@ -6,9 +6,17 @@ import { deleteCanvas, deletePrefix, pauseCanvas, restoreCanvas } from "./lifecy
 import { CLOUD_ID_RE, unb64u } from "../../server/cloud/proto.mjs";
 import { ID_RE, LIMITS, audit, cleanText, clientKey, day, err, headers, json, now, rateOk, readJson, readCapped, rid, same, sha256Hex } from "./util.mjs";
 
-/** Usage that counts against the plan: open canvases, plus uploads in progress (reserved), optionally leaving one canvas out */
+/**
+ * Usage that counts against the plan: open canvases, plus uploads in progress (reserved), optionally leaving one canvas out. Canvases the
+ * owner took down themselves still count for storage while they are kept (otherwise taking down and uploading again would store without
+ * limit); ones paused by the plan or removed by the operator do not, since the owner cannot bring those back alone.
+ */
 export async function usage(env, accountId, except = null) {
-  const c = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(bytes), 0) AS b FROM canvases WHERE account_id = ?1 AND status = 'open' AND id IS NOT ?2").bind(accountId, except).first();
+  const c = await env.DB.prepare(
+    "SELECT COALESCE(SUM(status = 'open'), 0) AS n, COALESCE(SUM(bytes), 0) AS b FROM canvases WHERE account_id = ?1 AND (status = 'open' OR (status = 'down' AND down_by = 'owner')) AND id IS NOT ?2",
+  )
+    .bind(accountId, except)
+    .first();
   const u = await env.DB.prepare("SELECT COALESCE(SUM(bytes), 0) AS b FROM uploads WHERE account_id = ?1 AND canvas_id IS NOT ?2").bind(accountId, except).first();
   return { canvases: c.n, bytes: c.b + u.b };
 }
