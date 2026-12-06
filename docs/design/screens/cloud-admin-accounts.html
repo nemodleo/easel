@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud · Admin · Accounts</title>
+<link rel="stylesheet" href="../assets/easel.css">
+<style>
+/* Easel Cloud proposal, drawn with the app's own stylesheet (0.7.0, Korean). Everything with an ec- class is the proposal; orange letters match the decisions boards. */
+html,body,#root{width:1440px;height:900px}
+/* ---- Easel Cloud proposal (ec-) ---- */
+.ec-l{position:absolute;z-index:600;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:11px;background:var(--accent);color:var(--accent-text);font:600 13px/1 var(--sans,system-ui);box-shadow:0 0 0 2px var(--panel)}
+.ec-li{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;border-radius:10px;background:var(--accent);color:var(--accent-text);font-size:13px;line-height:1;font-weight:600;vertical-align:-4px}
+.ec-note{position:absolute;z-index:500;display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:12px;background:var(--panel);box-shadow:var(--float),inset 0 0 0 1px var(--line);font-size:14px;line-height:21px;color:var(--text);word-break:keep-all}
+.ec-note h3{margin:0;display:flex;align-items:center;gap:8px;font-size:15px;line-height:22px;font-weight:600}
+.ec-note p{margin:0}
+.ec-note .ec-why{color:var(--muted)}
+.ec-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:13px;line-height:20px;font-weight:600;white-space:nowrap}
+.ec-tag.free{background:var(--panel-2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.ec-tag.paid{background:var(--accent-weak);color:var(--accent)}
+.ec-cloud{flex:none}
+
+html,body{margin:0;background:var(--canvas,#ebe9e4);color:var(--text);font-size:13px;line-height:18px;word-break:keep-all}
+
+.w{position:relative;width:1440px;height:900px;background:var(--panel-2);display:flex;flex-direction:column}
+.w-top{flex:none;display:flex;align-items:center;gap:12px;height:60px;padding:0 32px;background:var(--panel);box-shadow:inset 0 -1px 0 var(--line)}
+.w-top .w-prod{font-size:15px;font-weight:600;color:var(--muted);padding-left:10px;margin-left:2px;box-shadow:inset 1px 0 0 var(--line)}
+.w-top .w-nav{display:flex;gap:4px;margin-left:28px}
+.w-top .w-nav a{height:32px;padding:0 12px;border-radius:8px;display:flex;align-items:center;font-size:14px;color:var(--muted)}
+.w-top .w-nav a.on{background:var(--pressed);color:var(--text);font-weight:600}
+.w-me{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.av{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:14px;background:var(--select);color:#fff;font-size:13px;font-weight:600}
+.w-main{flex:1;min-height:0;display:grid;gap:24px;padding:28px 32px 0}
+.w h1{margin:0;font-size:24px;line-height:32px;font-weight:700}
+.w h2{margin:0;font-size:16px;line-height:22px;font-weight:600}
+.card{background:var(--panel);border-radius:12px;box-shadow:var(--shadow-1)}
+.w table{width:100%;border-collapse:collapse;font-size:14px;line-height:20px}
+.w th{height:40px;padding:0 14px;text-align:left;font-size:13px;font-weight:600;color:var(--muted);box-shadow:inset 0 -1px 0 var(--line);white-space:nowrap}
+.w td{height:56px;padding:0 14px;box-shadow:inset 0 -1px 0 var(--line);vertical-align:middle}
+.w tr:last-child td{box-shadow:none}
+.w td.r,.w th.r{text-align:right;font-variant-numeric:tabular-nums}
+.w .sub{display:block;font-size:13px;line-height:18px;color:var(--muted)}
+.w .mono{font:13px/18px var(--mono);color:var(--muted)}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;border:0;border-radius:8px;background:var(--panel-2);color:var(--text);font-size:13px;font-weight:400;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line)}
+.b.k{background:var(--text);color:var(--panel);font-weight:600;box-shadow:none}
+.b.red{background:transparent;color:var(--warn);box-shadow:none;padding:0 6px}
+.b.danger{background:var(--warn);color:#fff;font-weight:600;box-shadow:none}
+.b.ghost{background:transparent;box-shadow:none;color:var(--text);text-decoration:underline;text-underline-offset:2px;padding:0 4px}
+.b[disabled]{opacity:.4}
+.pl{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:13px;font-weight:600;white-space:nowrap}
+.pl.cloud{background:var(--accent-weak);color:var(--accent)}
+.pl.free{background:var(--panel-2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.pl.req{background:var(--select-weak);color:var(--select)}
+.pl.down{background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--warn)}
+.pl.paused{background:var(--panel-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.meter{display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:20px}
+.meter .top{display:flex;justify-content:space-between}
+.meter .top span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
+.meter i{display:block;height:6px;border-radius:3px;background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.meter i b{display:block;height:100%;background:var(--text)}
+.w-foot{flex:none;display:flex;gap:18px;padding:16px 32px;font-size:13px;color:var(--muted)}
+.w-foot a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+.w-foot span{margin-left:auto}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.field .in{height:34px;padding:0 10px;border-radius:8px;background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;font-size:14px;color:var(--text)}
+.field textarea{height:64px;padding:8px 10px;border:0;border-radius:8px;background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line);font:inherit;font-size:14px;line-height:20px;color:var(--text);resize:none}
+.radio{display:flex;gap:6px}
+.radio span{height:32px;padding:0 12px;border-radius:8px;display:flex;align-items:center;font-size:14px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);background:var(--panel)}
+.radio span.on{background:var(--text);color:var(--panel);font-weight:600;box-shadow:none}
+.search{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:8px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;color:var(--muted)}
+.tabs{display:flex;gap:4px}
+.tabs span{height:32px;padding:0 12px;border-radius:8px;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+.tabs span.on{background:var(--pressed);color:var(--text);font-weight:600}
+.tabs em{font-style:normal;font-weight:600;color:var(--accent)}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.log li{display:grid;grid-template-columns:96px 1fr;gap:2px 12px;padding:10px 0;box-shadow:inset 0 -1px 0 var(--line);font-size:13px;line-height:19px}
+.log li:last-child{box-shadow:none}
+.log .t{color:var(--muted);font-variant-numeric:tabular-nums}
+.log .why{grid-column:2;color:var(--muted)}
+.w .switch{position:relative;flex:none;width:28px;height:16px;padding:0;border:0;border-radius:8px;background:var(--box-ring)}
+.w .switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:6px;background:var(--panel)}
+.w .switch.on{background:var(--select)}
+.w .switch.on::after{left:14px}
+.acts{display:flex;gap:10px;align-items:center}
+.tr-on td{background:color-mix(in srgb,var(--select) 7%,transparent)}
+
+.w-main{grid-template-columns:1fr 440px;padding-top:24px}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.bar{display:flex;align-items:center;gap:12px}
+.bar .search{width:300px}
+.panel{display:flex;flex-direction:column;gap:14px;padding:20px 22px;overflow:hidden}
+.panel h2{display:flex;align-items:center;gap:8px}
+.panel .muted{font-size:13px;line-height:19px;color:var(--muted);margin:0}
+.panel .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sep{height:1px;background:var(--line);margin:2px -22px}
+.req{color:var(--select);font-weight:600}
+
+</style>
+</head>
+<body><div id="root"><div class="w"><div class="w-top"><svg aria-label="Easel" xmlns="http://www.w3.org/2000/svg" width="77" height="20" viewBox="0 0 77 20"><rect x="0" y="0" width="20" height="20" rx="4.38" fill="#111111"/><path fill="#ebeae6" shape-rendering="crispEdges" d="M5 3h10v2h-10zM5 9h9v2h-9zM5 15h10v2h-10zM5 5h2v1h-2zM5 14h2v1h-2z"/><path fill="#111111" d="M28 17.2V2.8H30.6V17.2ZM29.24 17.2V15.15H38.36V17.2ZM29.24 10.81V8.78H37.65V10.81ZM29.24 4.85V2.8H38.15V4.85ZM46.54 17.2Q46.43 16.79 46.39 16.31Q46.35 15.83 46.35 15.17H46.26V10.33Q46.26 9.53 45.81 9.11Q45.36 8.69 44.43 8.69Q43.54 8.69 43.01 9.02Q42.48 9.35 42.36 9.97H39.94Q40.11 8.56 41.3 7.68Q42.49 6.8 44.52 6.8Q46.62 6.8 47.7 7.75Q48.78 8.71 48.78 10.53V15.17Q48.78 15.65 48.85 16.14Q48.91 16.64 49.05 17.2ZM43 17.4Q41.46 17.4 40.55 16.63Q39.64 15.86 39.64 14.56Q39.64 13.17 40.66 12.34Q41.68 11.51 43.55 11.24L46.72 10.76V12.36L43.96 12.79Q43.05 12.93 42.61 13.28Q42.16 13.63 42.16 14.27Q42.16 14.87 42.58 15.17Q42.99 15.48 43.74 15.48Q44.81 15.48 45.54 14.94Q46.26 14.39 46.26 13.61L46.53 15.15Q46.13 16.25 45.22 16.83Q44.31 17.4 43 17.4ZM55.03 17.4Q52.91 17.4 51.66 16.51Q50.41 15.62 50.27 14.03H52.57Q52.69 14.81 53.32 15.22Q53.95 15.63 55.05 15.63Q56.03 15.63 56.51 15.31Q57 15 57 14.42Q57 13.99 56.72 13.72Q56.44 13.45 55.66 13.27L54.02 12.91Q52.34 12.53 51.53 11.77Q50.73 11.01 50.73 9.85Q50.73 8.42 51.81 7.61Q52.9 6.8 54.82 6.8Q56.72 6.8 57.87 7.61Q59.01 8.41 59.14 9.85H56.84Q56.74 9.23 56.21 8.9Q55.69 8.57 54.76 8.57Q53.9 8.57 53.46 8.85Q53.02 9.13 53.02 9.63Q53.02 10.05 53.36 10.31Q53.71 10.58 54.51 10.77L56.27 11.17Q57.77 11.51 58.53 12.35Q59.3 13.19 59.3 14.35Q59.3 15.79 58.18 16.6Q57.06 17.4 55.03 17.4ZM65.97 17.4Q64.35 17.4 63.13 16.72Q61.92 16.05 61.25 14.85Q60.57 13.65 60.57 12.09Q60.57 10.51 61.24 9.32Q61.91 8.13 63.12 7.47Q64.33 6.8 65.91 6.8Q67.44 6.8 68.56 7.43Q69.69 8.07 70.3 9.2Q70.92 10.33 70.92 11.87Q70.92 12.15 70.9 12.39Q70.89 12.63 70.85 12.86H62.15V11.09H68.91L68.39 11.58Q68.39 10.14 67.72 9.42Q67.06 8.69 65.89 8.69Q64.59 8.69 63.85 9.58Q63.11 10.46 63.11 12.12Q63.11 13.77 63.85 14.64Q64.59 15.51 65.98 15.51Q66.79 15.51 67.38 15.2Q67.97 14.9 68.26 14.27H70.65Q70.15 15.73 68.95 16.56Q67.75 17.4 65.97 17.4ZM72.79 17.2V2.8H75.33V17.2Z"/></svg>
+<span class="w-prod">Cloud · 관리자</span><nav class="w-nav"><a class="on">계정</a><a class="">캔버스</a><a class="">기록</a></nav><div class="w-me"><span class="pl free">관리자 · 세션 7시간 남음</span>admin@d-t-it.com<span class="av" style="background:var(--text)">관</span></div></div>
+<div class="w-main">
+<div class="col">
+<div class="bar"><h1>계정</h1><div class="search"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1"><path d="M8 13.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11ZM12 12L15.5 15.5"/></svg>이메일로 찾기</div></div>
+<div class="tabs"><span class="on">전체 128</span><span>요청함 <em>2</em></span><span>Cloud 14</span><span>무료 112</span></div>
+<div class="card"><table><thead><tr><th>계정</th><th>요금제</th><th class="r">캔버스</th><th class="r">용량</th><th>가입</th><th>마지막 활동</th></tr></thead><tbody><tr class="tr-on"><td>minji.k@gmail.com</td><td><span class="pl req">요청함 · 12월 7일</span></td><td class="r">0</td><td class="r">—</td><td>12월 7일</td><td>방금</td></tr><tr class=""><td>seoyeon.design@gmail.com</td><td><span class="pl req">요청함 · 12월 6일</span></td><td class="r">0</td><td class="r">—</td><td>12월 6일</td><td>12월 6일</td></tr><tr class=""><td>hyun.park@gmail.com</td><td><span class="pl cloud">Cloud · ~1월 6일</span></td><td class="r">3 / 20</td><td class="r">46MB</td><td>12월 7일</td><td>2분 전</td></tr><tr class=""><td>jw.lee@studio-ar.kr</td><td><span class="pl cloud">Cloud</span></td><td class="r">11 / 20</td><td class="r">1.4GB</td><td>11월 30일</td><td>어제</td></tr><tr class=""><td>team@farm.club</td><td><span class="pl free">무료</span></td><td class="r">0</td><td class="r">—</td><td>12월 2일</td><td>12월 4일</td></tr><tr class=""><td>d.choi@gmail.com</td><td><span class="pl free">무료 · 12월 5일 낮춤</span></td><td class="r">4 멈춤</td><td class="r">212MB</td><td>11월 29일</td><td>12월 5일</td></tr><tr class=""><td>nara.ux@gmail.com</td><td><span class="pl cloud">Cloud · ~12월 31일</span></td><td class="r">2 / 20</td><td class="r">18MB</td><td>11월 28일</td><td>12월 3일</td></tr></tbody></table></div>
+<p class="keyline" style="margin:0;font-size:13px;color:var(--muted)">요청함이 위로 온다. 캔버스 이름과 내용은 여기에 없다. 이메일·크기·날짜만.</p>
+</div>
+<div class="card panel">
+<h2>minji.k@gmail.com <span class="pl req">요청함</span></h2>
+<p class="muted">Google 로그인 · 12월 7일 가입 · 12월 7일 14:02에 Cloud 요청</p>
+<div class="sep"></div>
+<h2 style="font-size:15px">요금제 바꾸기</h2>
+<div class="radio"><span>무료</span><span class="on">Cloud</span></div>
+<div class="grid2"><label class="field">끝나는 날 (선택)<span class="in">2027-01-06</span></label><label class="field">빠른 선택<span class="radio"><span>30일</span><span>90일</span><span>끝 없음</span></span></label></div>
+<label class="field">사유 (꼭 쓰세요)<textarea>체험 요청. 12월 7일 요청 확인, 디자인 스튜디오 1인.</textarea></label>
+<div class="acts"><button class="b k">Cloud로 바꾸기</button><span class="muted">이 계정에 메일이 가고 기록에 남아요.</span></div>
+<div class="sep"></div>
+<h2 style="font-size:15px">이 계정의 기록</h2>
+<ul class="log">
+<li><span class="t">12월 7일 14:02</span><span>본인 · Cloud 요청</span></li>
+<li><span class="t">12월 7일 13:58</span><span>본인 · Google로 가입</span></li>
+</ul>
+<p class="muted">관리자가 바꾸면 ‘admin@d-t-it.com · 무료 → Cloud (1월 6일까지)’와 사유 한 줄이 이 목록 맨 위에 붙어요. 기록은 고치거나 지울 수 없어요.</p>
+</div>
+</div>
+<div class="w-foot"><span style="margin-left:0">관리자 화면은 허용 목록(ADMIN_EMAILS)의 계정만 열려요. 모든 바꾸기는 사유와 함께 기록에 남아요.</span></div>
+</div></div>
+<span class="ec-l" style="left:956px;top:190px">f</span>
+<span class="ec-l" style="left:956px;top:342px">h</span>
+<span class="ec-l" style="left:956px;top:509px">h</span>
+<div class="ec-note" style="left:32px;top:668px;width:900px"><h3><span class="ec-li">f</span>결제가 없는 동안의 ‘요청 → 열어 주기’</h3><p>무료 계정의 ‘Cloud 요청하기’가 여기 ‘요청함’으로 온다. 관리자는 끝나는 날을 고를 수 있고(체험은 30일), 끝나는 날이 지나면 저절로 무료로 낮아져 결정 g의 규칙(링크 멈춤, 30일 보관)을 따른다. 낮추기도 같은 칸에서 하고, 사유가 비어 있으면 버튼이 눌리지 않는다.</p><p class="ec-why">하지 않은 쪽: 요청 없이 메일로만 받기. 관리자 화면에서 누가 기다리는지 안 보인다.</p></div>
+</body>
+</html>
