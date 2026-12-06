@@ -2,6 +2,7 @@
 // Every app route, classified for live share. "view"/"comment": a guest with that link gets a guest version of it (dispatch.mjs
 // GUEST_ROUTES must implement exactly these). "later": a guest may get it in a later stage (editing). "owner": never reaches a
 // guest. test/live-inventory.test.mjs fails when the server has a route this table does not name, so a new route is a decision.
+// Edit links add guest-only routes under /api/guest/ (dispatch.mjs GUEST_ROUTES, role "edit"): they are not app routes, so not here.
 // Static files (screens/**, assets/**, a board's root paths) are served by dispatch.mjs staticFile, not by this table.
 export const INVENTORY = {
   // index.mjs
@@ -12,7 +13,7 @@ export const INVENTORY = {
   "GET /api/board": "view", // guest version: no dir, no screens path
   "GET /api/file": "later",
   // routes.mjs
-  "POST /api/edit": "later", // stage 2: setText and setStyle only, guarded
+  "POST /api/edit": "owner", // guests with the edit link use their own routes instead (/api/guest/*, dispatch.mjs and guestEdit.mjs)
   "POST /api/undo": "owner",
   "POST /api/redo": "owner",
   "GET /api/thumb": "later", // renders with a headless browser on the owner's machine
@@ -98,4 +99,6 @@ export const INVENTORY = {
   "POST /api/live/stop": "owner",
   "POST /api/live/rotate": "owner",
   "POST /api/live/owner": "owner",
+  "POST /api/live/edit": "owner",
+  "POST /api/live/undo-guest": "owner",
 };

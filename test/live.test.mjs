@@ -14,7 +14,7 @@ import { WebSocket } from "ws";
 import { fromGuest, fromOwner, parseConnect } from "../relay/core.mjs";
 import { startRelay } from "../relay/node.mjs";
 import { createServer } from "../server/index.mjs";
-import { GUEST_ROUTES, dispatch, guestEvent, splitPath } from "../server/live/dispatch.mjs";
+import { GUEST_ONLY, GUEST_ROUTES, dispatch, guestEvent, splitPath } from "../server/live/dispatch.mjs";
 import { INVENTORY } from "../server/live/inventory.mjs";
 import { CLOSE, KIND, b64u, deriveLink, frame, linkFragment, open, parseFragment, randomBytes, seal, text, unframe, untext } from "../server/live/proto.mjs";
 import { attach, extraRoutes } from "../server/routes.mjs";
@@ -126,7 +126,7 @@ after(async () => {
   if (dir) await fs.rm(dir, { recursive: true, force: true });
 });
 
-test("inventory: every server route is classified, and guests get exactly the view and comment ones", () => {
+test("inventory: every server route is classified, guests get exactly the view and comment ones, and edit routes are their own", () => {
   const table = app.ctx.routeTable;
   assert.ok(table.length > 60, "the route table is exposed");
   const missing = table.filter((r) => !(r in INVENTORY));
@@ -136,7 +136,10 @@ test("inventory: every server route is classified, and guests get exactly the vi
     .filter(([, v]) => v === "view" || v === "comment")
     .map(([k, v]) => `${k} ${v}`)
     .sort();
-  assert.deepEqual(GUEST_ROUTES.map(([m, p, r]) => `${m} ${p} ${r}`).sort(), guest);
+  // Guest-only routes (edit links) are not app routes; every other guest route is the guest version of a classified app route
+  const own = GUEST_ROUTES.filter(([, p]) => GUEST_ONLY(p));
+  assert.ok(own.every(([m, p, r]) => r === "edit" && !table.includes(`${m} ${p}`)), "guest-only routes need the edit link and are never app routes");
+  assert.deepEqual(GUEST_ROUTES.filter(([, p]) => !GUEST_ONLY(p)).map(([m, p, r]) => `${m} ${p} ${r}`).sort(), guest);
   const stale = Object.keys(INVENTORY).filter((r) => !table.includes(r));
   assert.deepEqual(stale, [], "the inventory names only routes that exist");
 });
@@ -261,7 +264,8 @@ test("connector: links per role, guests see boards, roles hold, events and prese
   assert.equal(s.status, "on", s.error);
   assert.match(s.links.view, /^http:\/\/localhost:1\/live\/#[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22}$/);
   assert.notEqual(s.links.view, s.links.comment);
-  assert.equal(s.links.edit, undefined, "no edit link in stage 1");
+  assert.equal(s.links.edit, null, "every room starts without an edit link");
+  assert.equal(s.edit, "off");
 
   const v = await guest(s.links.view, { name: "Mina" });
   const c = await guest(s.links.comment, { name: "Joon" });

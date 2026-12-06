@@ -8,12 +8,13 @@ import zlib from "node:zlib";
 import { WebSocket } from "ws";
 
 import { dispatch, guestEvent } from "./dispatch.mjs";
+import { createGuestEdits } from "./guestEdit.mjs";
 import { CHUNK, CLOSE, KIND, b64u, deriveLink, frame, linkFragment, open, randomBytes, seal, untext, unframe } from "./proto.mjs";
 
 /** Where owners connect when nothing else is configured: the production relay (see docs/live-share-deploy.md) */
 export const DEFAULT_RELAY = "wss://easel.d-t-it.com/live/ws";
-/** Roles a link can carry in this stage (edit comes with stage 2) */
-export const ROLES = ["view", "comment"];
+/** Roles a link can carry: view < comment < edit (each includes the ones before). The edit link exists only once the owner opens it */
+export const ROLES = ["view", "comment", "edit"];
 export const LIMITS = {
   /** Requests a guest may have in flight; more wait in a queue of QUEUE, beyond that 429 */
   concurrent: 8,
@@ -54,9 +55,13 @@ const cleanName = (s) =>
 export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits = LIMITS } = {}) {
   let st = fresh();
   function fresh() {
-    return { status: "off", error: null, room: null, token: null, links: {}, guestUrl: null, guests: new Map(), owner: "", sock: null, retry: 0, timer: null, ownerCursor: null, reconnecting: false };
+    return { status: "off", error: null, room: null, token: null, links: {}, guestUrl: null, guests: new Map(), owner: "", sock: null, retry: 0, timer: null, ownerCursor: null, ownerSel: null, reconnecting: false, edit: "off" };
   }
+  // edit: "off" (no edit link yet: every room starts so), "on", or "paused" (the link stays, its guests keep view and comment)
   const notify = () => ctx.broadcast({ type: "live" });
+  /** Each guest's changes, for their own undo and the owner's Undo all (kept until the room ends) */
+  const edits = createGuestEdits(ctx, { onEdited: (e) => edited(e) });
+  const editing = (g) => g.link?.role === "edit" && st.edit === "on";
 
   /** One link per role: a 16-byte secret only ever in the link's fragment, its key and the id the relay sees */
   async function makeLink(role) {
@@ -75,6 +80,7 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
       reconnecting: st.status === "on" && st.reconnecting,
       relay,
       links: st.status === "on" ? Object.fromEntries(ROLES.map((r) => [r, linkUrl(r)])) : {},
+      edit: st.status === "on" ? st.edit : "off",
       guests: [...st.guests.values()].filter((g) => g.link && g.name).map((g) => ({ id: g.conn, name: g.name, role: g.link.role, color: g.color })),
     };
   }
@@ -106,9 +112,14 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
       const peers = ready()
         .filter((g) => g.name && g.cursor)
         .map((g) => ({ id: g.conn, name: g.name, color: g.color, ...g.cursor }));
-      ctx.broadcast({ type: "live-presence", peers });
+      // What each editing person has selected: "(name) is editing" around that element on everyone else's canvas
+      const sels = ready()
+        .filter((g) => g.name && g.sel && editing(g))
+        .map((g) => ({ id: g.conn, name: g.name, color: g.color, ...g.sel }));
+      ctx.broadcast({ type: "live-presence", peers, sels });
       const all = st.ownerCursor ? [{ id: 0, name: st.owner, color: "owner", ...st.ownerCursor }, ...peers] : peers;
-      for (const g of ready()) void sendTo(g, { t: "pres", peers: all.filter((p) => p.id !== g.conn) });
+      const allSels = st.ownerSel && st.edit === "on" ? [{ id: 0, name: st.owner, color: "owner", ...st.ownerSel }, ...sels] : sels;
+      for (const g of ready()) void sendTo(g, { t: "pres", peers: all.filter((p) => p.id !== g.conn), sels: allSels.filter((p) => p.id !== g.conn) });
     }, 50);
     presTimer.unref?.();
   }
@@ -131,7 +142,19 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
     }
     g.inflight++;
     try {
-      const res = await dispatch(ctx, { role: g.link.role, name: g.name, key: `${g.link.linkId}:${g.conn}` }, { m: hdr.m, p: hdr.p, body: body.length > limits.body ? null : body, tooBig: body.length > limits.body });
+      const guest = {
+        role: g.link.role,
+        name: g.name,
+        key: `${g.link.linkId}:${g.conn}`,
+        color: g.color,
+        editing: editing(g),
+        edits,
+        select: (sel) => {
+          g.sel = sel;
+          schedulePresence();
+        },
+      };
+      const res = await dispatch(ctx, guest, { m: hdr.m, p: hdr.p, body: body.length > limits.body ? null : body, tooBig: body.length > limits.body });
       await reply(g, hdr.id, res);
     } catch (e) {
       await reply(g, hdr.id, { status: 500, type: "text/plain", body: new TextEncoder().encode("error") });
@@ -207,6 +230,18 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
       g.cursor = h.at && Number.isFinite(h.at.x) && Number.isFinite(h.at.y) ? { x: Math.round(h.at.x), y: Math.round(h.at.y) } : null;
       schedulePresence();
     }
+  }
+
+  /** An element changed (by a guest, or by the owner in the app): people who have it selected hear who changed it */
+  function edited({ file, path, name, key }) {
+    if (st.status !== "on") return;
+    const by = key ? (ready().find((g) => `${g.link.linkId}:${g.conn}` === key)?.conn ?? -1) : 0;
+    ctx.broadcast({ type: "live-edited", file, path, name, guest: !!key });
+    for (const g of ready()) if (g.conn !== by) void sendTo(g, { t: "ev", ev: { type: "live-edited", file, path, name } });
+  }
+  /** Tells the edit link's guests whether they can edit now */
+  function sendEditState() {
+    for (const g of ready()) if (g.link.role === "edit") void sendTo(g, { t: "ev", ev: { type: "live-edit", editing: st.edit === "on" } });
   }
 
   function kick(conn) {
@@ -300,7 +335,9 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
       st.owner = cleanName(owner);
       st.room = b64u(randomBytes(12));
       st.token = b64u(randomBytes(16));
-      for (const r of ROLES) await makeLink(r);
+      edits.clear();
+      // The edit link is made only when the owner opens editing (after a confirmation), for each room anew
+      for (const r of ["view", "comment"]) await makeLink(r);
       notify();
       try {
         await connect();
@@ -318,6 +355,7 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
       clearTimeout(st.timer);
       st = fresh();
       st.sock = null;
+      edits.clear();
       try {
         s?.close(1000, "stopped");
       } catch {
@@ -338,12 +376,40 @@ export function createLive(ctx, { relay = DEFAULT_RELAY, WS = WebSocket, limits 
     },
     /** A new link for this role: the old one stops working now and the guests who came by it are closed */
     async rotate(role) {
-      if (st.status !== "on" || !ROLES.includes(role)) return publicState();
+      if (st.status !== "on" || !ROLES.includes(role) || !st.links[role]) return publicState();
       const old = st.links[role];
       await makeLink(role);
       for (const g of [...st.guests.values()]) if (g.link === old) kick(g.conn);
       sendPeople();
       return publicState();
+    },
+    /** Editing for the edit link: "on" opens it (the first time, the link is made), "paused" stops it: guests who came by it stay and keep
+     *  view and comment, their edit tools go until it is on again */
+    async setEdit(state) {
+      if (st.status !== "on" || !["on", "paused"].includes(state)) return publicState();
+      if (st.edit === "off" && state === "paused") return publicState();
+      if (state === "on" && !st.links.edit) await makeLink("edit");
+      st.edit = state;
+      if (state !== "on") for (const g of st.guests.values()) g.sel = null;
+      sendEditState();
+      sendPeople();
+      schedulePresence();
+      return publicState();
+    },
+    /** The owner's Undo all for one guest (History) */
+    undoGuest: (key) => edits.undoAll(key),
+    /** Guests' changes still standing, per guest (History groups them) */
+    guestGroups: () => edits.groups(),
+    /** The name guests see for the owner */
+    ownerName: () => st.owner,
+    /** An element the owner changed in the app (routes.mjs /api/edit): guests who have it selected hear it */
+    edited: (e) => edited({ ...e, name: st.owner, key: null }),
+    /** The owner's selected element ({ file, path } or null), from the app's socket */
+    ownerSelect(sel) {
+      if (st.status !== "on") return;
+      const ok = sel && typeof sel.file === "string" && sel.file.length <= 200 && typeof sel.path === "string" && /^(\d{1,4}(\/\d{1,4}){0,63})?$/.test(sel.path);
+      st.ownerSel = ok ? { file: sel.file, path: sel.path } : null;
+      schedulePresence();
     },
     /** A canvas event: passed on (filtered, see dispatch.mjs guestEvent) to every guest */
     forward(msg) {
