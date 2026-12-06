@@ -160,7 +160,13 @@
 
     "live-share-built.html": {"x":0,"y":39300,"w":1440,"h":900,"title":"Built · Live share stage 1 · Owner"},
     "live-share-built-guest.html": {"x":1520,"y":39300,"w":1440,"h":900,"title":"Built · Live share stage 1 · Guest"},
-    "live-share-built-offline.html": {"x":3040,"y":39300,"w":1440,"h":900,"title":"Built · Live share stage 1 · Disconnected and ended"}
+    "live-share-built-offline.html": {"x":3040,"y":39300,"w":1440,"h":900,"title":"Built · Live share stage 1 · Disconnected and ended"},
+    "live-edit-decisions.html": {"x":0,"y":40900,"w":1440,"h":900,"title":"Live share · Edit together · Decisions"},
+    "live-edit-flow.html": {"x":1520,"y":40900,"w":1440,"h":900,"title":"Live share · Edit together · Flow"},
+    "live-edit-popover.html": {"x":3040,"y":40900,"w":1440,"h":900,"title":"Live share · Edit together · Share popover, edit link"},
+    "live-edit-guest.html": {"x":0,"y":41960,"w":1440,"h":900,"title":"Live share · Edit together · Guest view (edit link)"},
+    "live-edit-owner.html": {"x":1520,"y":41960,"w":1440,"h":900,"title":"Live share · Edit together · Your canvas while a guest edits"},
+    "live-edit-states.html": {"x":3040,"y":41960,"w":1440,"h":900,"title":"Live share · Edit together · Edge states"}
   },
   "order": [
     "canvas-light.html",
@@ -231,9 +237,17 @@
     "brand-09-in-use.html",
     "brand-10-donts.html",
     "brand-11-assets.html",
-    "brand-heel-compare.html"
+    "brand-heel-compare.html",
+    "live-edit-decisions.html",
+    "live-edit-flow.html",
+    "live-edit-popover.html",
+    "live-edit-guest.html",
+    "live-edit-owner.html",
+    "live-edit-states.html"
   ],
   "notes": {
+    "le0": {"kind":"title","x":0,"y":40600,"maxW":4500,"text":"Live share · Edit together — built in 0.7.0 (guest panel is a floating card; follow a person added)"},
+
     "a0": {"kind":"sticky","x":4240,"y":0,"w":760,"text":"Built 2026-11-15 · direction A, Open canvas\nRule: the work reaches all four edges of the window. Tools sit on top of it: two cards, one dock.\nThree decisions came with it:\na. The context line. One slot 8px above the dock holds the hint or the element toolbar, never both; nothing floats next to a selection.\nb. A card is as tall as what it has to say. At rest the inspector is its 48px header; a card grows in height only and the boards never move.\nc. Boards run under the cards. Fit all and zoom to selection keep to the clear area between them.\nEvery board on this canvas except the live link proposal is drawn from the running app.","color":"blue"},
 
     "h0": {"kind":"title","x":0,"y":20800,"maxW":3800,"text":"Built 2026-11-29 · AI requests go to the agent you're talking to"},
