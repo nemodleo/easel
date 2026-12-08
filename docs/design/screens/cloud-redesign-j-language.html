@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud redesign · J · Language control</title>
+<link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
+<style>
+:lang(ja) { font-family: "Instrument Sans", "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; }
+:lang(zh-Hans) { font-family: "Instrument Sans", "PingFang SC", "Hiragino Sans GB", sans-serif; }
+.side { position: absolute; left: 64px; top: 56px; width: 440px; display: grid; gap: 24px; }
+.side ol { display: grid; gap: 14px; }
+.side li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; font-size: 16px; line-height: 24px; }
+.side li p { color: var(--muted); text-wrap: pretty; }
+.side li b { color: var(--ink); font-weight: 600; }
+.demo { position: absolute; left: 568px; top: 56px; width: 808px; }
+.strip { position: relative; height: 312px; border-radius: 12px; background: var(--paper); box-shadow: 0 0 0 1px rgba(17,17,17,.14); overflow: hidden; }
+.strip .cr-foot { position: absolute; left: 24px; right: 24px; bottom: 0; }
+.strip .cr-menu { right: 24px; bottom: 72px; width: 260px; }
+.strip .cap { position: absolute; left: 24px; top: 20px; }
+.cap { font-size: 13px; line-height: 20px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+.st { margin-top: 32px; }
+.grid4 { margin-top: 12px; display: grid; grid-template-columns: 104px repeat(4, minmax(0, 1fr)); border-radius: 12px; background: var(--sheet); box-shadow: var(--frame); overflow: hidden; }
+.grid4 > * { padding: 12px 14px; box-shadow: inset 0 -1px 0 var(--line), inset -1px 0 0 var(--line); display: flex; flex-wrap: wrap; align-items: center; align-content: center; row-gap: 4px; min-height: 64px; }
+.grid4 .h { min-height: 40px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.grid4 .k { font-size: 13px; color: var(--muted); }
+.grid4 .t20 { font-size: 20px; }
+</style>
+</head>
+<body>
+<div class="bd">
+  <div class="side">
+    <div><p class="bd-k">J · Language</p><h1 class="bd-h">언어는 바닥 오른쪽, 그 언어 글자로</h1></div>
+    <ol>
+      <li><span class="bd-n">1</span><p><b>자리는 모든 페이지 바닥 오른쪽 한 곳.</b> 로그인·대시보드·관리자·안내·약관 페이지가 같은 자리다. 계정 탭에도 같은 목록을 둔다.</p></li>
+      <li><span class="bd-n">2</span><p><b>이름은 그 언어로.</b> English · 한국어 · 日本語 · 简体中文. 국기는 쓰지 않는다(언어는 나라가 아니다). 옆에 작게 영어 이름을 붙여 못 읽는 글자도 찾게 한다.</p></li>
+      <li><span class="bd-n">3</span><p><b>기본은 English.</b> 처음엔 브라우저 언어로 고르고, 고른 것은 쿠키에 남긴다. 주소는 그대로(언어별 경로 없음).</p></li>
+      <li><span class="bd-n">4</span><p><b>글꼴은 lang 속성이 고른다.</b> 라틴은 Instrument Sans, 한글은 Pretendard, 일본어·중국어는 각자의 고딕. 같은 한자도 lang이 맞아야 글자 모양이 맞다.</p></li>
+      <li><span class="bd-n">5</span><p><b>줄바꿈 규칙은 언어마다.</b> 한국어만 낱말 단위(keep-all), 일본어·중국어는 글자 단위. keep-all을 몸통 전체에 걸면 중국어 제목이 한 줄로 넘쳐 잘린다(지금 시안을 만들며 실제로 겪었다). 버튼은 글자만큼 는다.</p></li>
+    </ol>
+  </div>
+
+  <div class="demo">
+    <div class="strip">
+      <span class="cap">Footer, menu open</span>
+      <ul class="cr-menu">
+        <li class="on">English</li>
+        <li lang="ko">한국어<span class="en">Korean</span></li>
+        <li lang="ja">日本語<span class="en">Japanese</span></li>
+        <li lang="zh-Hans">简体中文<span class="en">Chinese</span></li>
+        <li class="sep" style="height:1px;padding:0;margin:6px 4px;background:var(--line)"></li>
+        <li class="note" style="height:auto;padding:6px 12px 8px">Saved for this browser.</li>
+      </ul>
+      <footer class="cr-foot" lang="en">
+        <a href="#">Privacy Policy</a><a href="#">Terms</a><a href="#">Report a canvas</a><a href="#">hello@d-t-it.com</a>
+        <span class="sp"></span>
+        <span class="cr-lang">English <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7.5l3-3 3 3"/></svg></span>
+      </footer>
+    </div>
+    <p class="cap st">Same parts, four languages</p>
+    <div class="grid4">
+      <span class="h"></span><span class="h" lang="en">English</span><span class="h" lang="ko">한국어</span><span class="h" lang="ja">日本語</span><span class="h" lang="zh-Hans">简体中文</span>
+      <span class="k">Heading</span><span class="t20" lang="en">3 links are live.</span><span class="t20" lang="ko">링크 3개가 열려 있어요.</span><span class="t20" lang="ja">3件のリンクが公開中です。</span><span class="t20" lang="zh-Hans">3 个链接正在开放。</span>
+      <span class="k">Status</span><span class="t13" lang="en">Live · 44 views this week</span><span class="t13" lang="ko">열림 · 이번 주 조회 44</span><span class="t13" lang="ja">公開中 · 今週の閲覧 44</span><span class="t13" lang="zh-Hans">已开放 · 本周浏览 44</span>
+      <span class="k">Buttons</span><span lang="en" style="gap:8px"><span class="btn sm">Copy link</span><span class="btn sm q">Take down</span></span><span lang="ko" style="gap:8px"><span class="btn sm">링크 복사</span><span class="btn sm q">내리기</span></span><span lang="ja" style="gap:8px"><span class="btn sm">リンクをコピー</span><span class="btn sm q">取り下げ</span></span><span lang="zh-Hans" style="gap:8px"><span class="btn sm">复制链接</span><span class="btn sm q">下线</span></span>
+      <span class="k">Primary</span><span lang="en"><span class="btn acc">Request Cloud</span></span><span lang="ko"><span class="btn acc">Cloud 요청하기</span></span><span lang="ja"><span class="btn acc">Cloud を申請</span></span><span lang="zh-Hans"><span class="btn acc">申请 Cloud</span></span>
+    </div>
+    <p class="t13 mut" style="margin-top:12px">Japanese and Chinese strings here are placeholders to test widths; they need a native reviewer before they ship.</p>
+  </div>
+</div>
+</body>
+</html>

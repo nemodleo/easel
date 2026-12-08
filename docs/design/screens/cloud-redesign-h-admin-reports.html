@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud redesign · H · Admin, canvases and reports</title>
+<link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
+<style>
+.band { padding-top: 56px; align-items: end; }
+
+.band { padding-top: 32px; }
+.md { margin-top: 32px; align-items: start; }
+.tools { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.tools .field { margin-left: auto; width: 240px; height: 36px; font-size: 13px; }
+.seg.sm span { height: 30px; padding: 0 12px; font-size: 13px; }
+.seg.sm span b { margin-left: 6px; font-weight: 600; color: var(--ink); }
+.ar { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px; min-height: 72px; padding: 0 20px; box-shadow: inset 0 -1px 0 var(--line); }
+.ar:last-child { box-shadow: none; }
+.ar.sel { background: var(--select-weak); box-shadow: inset 3px 0 0 var(--select), inset 0 -1px 0 var(--line); }
+.ar .e { font-size: 16px; line-height: 24px; font-weight: 600; }
+.pn { padding: 28px; display: grid; gap: 20px; }
+.pn .hd { display: grid; gap: 4px; }
+.cons { padding: 14px 16px; border-radius: 8px; background: var(--sheet-2); box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; line-height: 20px; color: var(--muted); }
+.cons b { color: var(--ink); font-weight: 600; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
+.two div { display: grid; }
+.two span:first-child { font-size: 13px; line-height: 20px; color: var(--muted); }
+.two span:last-child { font-size: 20px; line-height: 28px; font-weight: 600; }
+
+.rep { padding: 12px 14px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: 6px; }
+.rep .h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.rep.c { padding: 8px 14px; }
+.reps { display: grid; gap: 8px; }
+.dec { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.idm { font: 600 16px/24px var(--mono); }
+.ar .idm { font-size: 13px; line-height: 20px; }
+.ar .r { display: flex; align-items: center; gap: 16px; }
+.ar .r .n { font-size: 13px; color: var(--muted); text-align: right; min-width: 80px; white-space: nowrap; }
+.nav-hack { display: none; }
+
+</style>
+</head>
+<body>
+<div class="cr">
+  <header class="cr-w cr-top">
+    <a class="lock" href="#"><img src="../assets/cloud-redesign/lockup-20.svg" alt="Easel"></a><span class="prod">Cloud · Admin</span>
+    <nav class="cr-nav"><a href="#">Accounts<b>1</b></a><a class=on href="#">Canvases<b>3</b></a><a href="#">Log</a></nav>
+    <div class="cr-me"><span class="cr-chip"><span class="dot"></span>Admin session · 8 h left</span>admin@d-t-it.com <span class="cr-av">A</span></div>
+  </header>
+  <main class="cr-main cr-w">
+
+    <section class="band">
+      <h1 class="t40">3 canvases reported.<span class="mut"> One got 3 reports in 2 hours.</span></h1>
+    </section>
+    <section class="g12 md">
+      <div class="c1-7">
+        <div class="tools"><span class="seg sm"><span class="on">Reported<b>3</b></span><span>All canvases 8</span><span>Taken down 0</span></span><span class="field ph">Find by canvas id or email</span></div>
+        <div class="sheet">
+          <div class="ar sel"><div><p class="idm">cv_r7Fq2kWm0aLx</p><p class="t13 mut">jw.lee@studio-ar.kr · new account, Dec 6 · 2.1 MB</p></div><div class="r"><span class="n">1,840 views</span><span class="tag warn">3 · Phishing</span></div></div>
+          <div class="ar"><div><p class="idm">cv_9pLm3QeZr1Tb</p><p class="t13 mut">nara.ux@gmail.com · 14.0 MB</p></div><div class="r"><span class="n">56 views</span><span class="tag">1 · Copyright</span></div></div>
+          <div class="ar"><div><p class="idm">cv_X0dK8nVs2YhC</p><p class="t13 mut">team@farm.club · 6.1 MB</p></div><div class="r"><span class="n">7 views</span><span class="tag">1 · Other</span></div></div>
+        </div>
+        <p class="t13 mut" style="margin-top:12px">Views are for the last 7 days. Look closer when they jump, or when reports pile up on a new account.</p>
+      </div>
+      <div class="c8-12 sheet pn" style="gap:16px">
+        <div class="hd"><p class="idm">cv_r7Fq2kWm0aLx</p><p class="t13 mut">jw.lee@studio-ar.kr · Cloud · joined Dec 6</p></div>
+        <div class="two"><div><span>Uploaded</span><span>Dec 7</span></div><div><span>Views, 7 days</span><span>1,840</span></div></div>
+        <div class="reps">
+          <div class="rep"><p class="h"><span class="t13s">Phishing · impersonation</span><span class="t13 mut">Dec 8, 13:06 · link attached</span></p>
+            <p class="t16">Looks like a bank sign-in page and asks for an ID and password.</p>
+            <p class="h"><span class="btn sm">Open the reporter&#8217;s link</span><span class="t13 mut">Opening it is logged.</span></p></div>
+          <div class="rep c"><p class="h"><span class="t13s">Phishing</span><span class="t13 mut">12:06 · no link · &#8220;Please check this.&#8221;</span></p></div>
+          <div class="rep c"><p class="h"><span class="t13s">Phishing</span><span class="t13 mut">11:06 · no link · &#8220;Please check this.&#8221;</span></p></div>
+        </div>
+        <div class="hr"></div>
+        <div><span class="lbl">Reason · required, kept in the log</span><div class="field area" style="min-height:48px">Bank sign-in look-alike, checked via the link.</div></div>
+        <div class="dec"><span class="btn">No problem · close</span><span class="btn red">Take down</span></div>
+        <p class="t13 mut">Stops the link now; data is deleted after 30 days. The owner is emailed. Restore within 30 days to undo.</p>
+      </div>
+    </section>
+
+  </main>
+  <footer class="cr-w cr-foot">
+    <a href="#">Privacy Policy</a><a href="#">Terms</a><a href="#">Report a canvas</a><a href="#">hello@d-t-it.com</a>
+    <span class="sp"></span>
+    <span class="cr-lang">English <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5l3 3 3-3"/></svg></span>
+  </footer>
+</div>
+</body>
+</html>

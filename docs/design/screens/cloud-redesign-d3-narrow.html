@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud redesign · D3 · Dashboard at 390</title>
+<link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
+<style>
+.side { position: absolute; left: 64px; top: 56px; width: 400px; display: grid; gap: 24px; }
+.side ol { display: grid; gap: 16px; }
+.side li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; font-size: 16px; line-height: 24px; }
+.side li p { color: var(--muted); text-wrap: pretty; }
+.side li b { color: var(--ink); font-weight: 600; }
+.ph { position: absolute; top: 28px; width: 390px; height: 844px; border-radius: 28px; overflow: hidden; background: var(--paper); box-shadow: 0 0 0 1px rgba(17,17,17,.12), 0 24px 48px -24px rgba(17,17,17,.35); }
+.ph1 { left: 560px; } .ph2 { left: 986px; }
+.ph .in { padding: 0 20px; }
+.ph .top { height: 56px; display: flex; align-items: center; gap: 10px; }
+.ph .top img { height: 20px; }
+.ph .top .prod { padding-left: 10px; box-shadow: inset 1px 0 0 var(--line-strong); font-size: 16px; line-height: 20px; color: var(--muted); }
+.ph .top .cr-av { margin-left: auto; }
+.ph .tabs { display: flex; gap: 20px; height: 44px; box-shadow: inset 0 -1px 0 var(--line); }
+.ph .tabs a { display: flex; align-items: center; text-decoration: none; font-size: 16px; color: var(--muted); }
+.ph .tabs a.on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); }
+.ph h1 { margin-top: 6px; }
+.ph .ms { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+.ph .lh { display: flex; justify-content: space-between; margin: 28px 0 12px; }
+.ph .card { margin: 0 -8px; }
+.ph .it { padding: 16px; box-shadow: inset 0 -1px 0 var(--line); display: grid; gap: 4px; }
+.ph .it:last-child { box-shadow: none; }
+.ph .it .nm { font-size: 16px; line-height: 24px; font-weight: 600; }
+.ph .it .l1 { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; margin-top: 4px; }
+.ph .it .a { display: flex; gap: 8px; margin-top: 8px; }
+.ph .it.down .nm { color: var(--muted); }
+.ph .foot { margin-top: 24px; padding: 16px 0 20px; box-shadow: inset 0 1px 0 var(--line); display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; line-height: 20px; color: var(--muted); }
+.ph .foot .cr-lang { margin-top: 8px; }
+.ph2 .cr-menu { left: 12px; bottom: 12px; width: 366px; }
+.ph .foot .cr-lang { flex-basis: auto; }
+.ph .foot .br { flex-basis: 100%; height: 0; }
+.ph2 .scrim { position: absolute; inset: 0; background: rgba(17,17,17,.18); }
+</style>
+</head>
+<body>
+<div class="bd">
+  <div class="side">
+    <div><p class="bd-k">D3 · Narrow · 390 px</p><h1 class="bd-h">같은 문장, 한 줄씩 쌓는다</h1></div>
+    <ol>
+      <li><span class="bd-n">1</span><p><b>답이 먼저.</b> 40px 제목은 28px로 줄고, 문장은 그대로다. 계기 둘은 반반 나눠 한 줄에 둔다.</p></li>
+      <li><span class="bd-n">2</span><p><b>행은 카드가 된다.</b> 456 · 360 · 264 세 칸이 이름 → 상태 → 버튼 순서로 위아래에 쌓인다. 읽는 순서는 넓은 화면과 같다.</p></li>
+      <li><span class="bd-n">3</span><p><b>버튼은 32px, 손가락 간격 8px.</b> 내리기는 여전히 조용한 버튼이다.</p></li>
+      <li><span class="bd-n">4</span><p><b>언어는 바닥.</b> 좁은 화면에선 아래에서 올라오는 목록. 각 언어는 그 언어 글자로 쓴다.</p></li>
+    </ol>
+    <p class="t13 mut">넘어가는 폭: 1176px 아래에서 여백 24px, 720px 아래에서 한 칸.</p>
+  </div>
+
+  <div class="ph ph1" lang="en">
+    <div class="in">
+      <div class="top"><img src="../assets/cloud-redesign/lockup-20.svg" alt="Easel"><span class="prod">Cloud</span><span class="cr-av">H</span></div>
+      <nav class="tabs"><a class="on">Canvases</a><a>Account</a></nav>
+      <p class="t13 mut" style="margin-top:24px">Cloud plan · until Jan 6, 2027</p>
+      <h1 class="t28">3 links are live.<span class="mut" style="display:block">2 new comments on Intercut No.14.</span></h1>
+      <div class="ms">
+        <div class="meter"><div class="h"><span>Canvases</span><span>3 / 20</span></div><i><b style="width:15%"></b></i></div>
+        <div class="meter"><div class="h"><span>Storage</span><span>28 MB / 2 GB</span></div><i><b style="width:2%"></b></i></div>
+      </div>
+      <div class="lh"><span class="t13s">4 canvases</span><span class="t13 mut" style="display:flex;align-items:center;gap:6px"><span class="dot"></span>Links unlocked</span></div>
+      <div class="sheet card">
+        <div class="it"><p class="nm">Intercut No.14 — city film festival</p><p class="t13 mut">12 boards · 156 KB · 2 min ago</p>
+          <p class="l1"><span class="dot"></span>Live · 44 views <span class="new">2 new</span></p>
+          <div class="a"><span class="btn sm">Copy link</span><span class="btn sm q">Take down</span></div></div>
+        <div class="it"><p class="nm">Farmclub order flow</p><p class="t13 mut">9 boards · 6.1 MB · Dec 3</p>
+          <p class="l1"><span class="dot"></span>Live · 7 views · no new comments</p>
+          <div class="a"><span class="btn sm">Copy link</span><span class="btn sm q">Take down</span></div></div>
+        <div class="it"><p class="nm">Easel UI</p><p class="t13 mut">75 boards · 21.7 MB · Dec 3</p>
+          <p class="l1"><span class="dot"></span>Live · 120 views · no new comments</p>
+          <div class="a"><span class="btn sm">Copy link</span><span class="btn sm q">Take down</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ph ph2" lang="en">
+    <div class="in" style="margin-top:-8px">
+      <div class="sheet card">
+        <div class="it"><p class="nm">Easel UI</p><p class="t13 mut">75 boards · 21.7 MB · Dec 3</p>
+          <p class="l1"><span class="dot"></span>Live · 120 views · no new comments</p>
+          <div class="a"><span class="btn sm">Copy link</span><span class="btn sm q">Take down</span></div></div>
+        <div class="it down"><p class="nm">Old landing draft</p><p class="t13 mut">4 boards · 1.2 MB · Nov 20</p>
+          <p class="l1 mut"><span class="dot off"></span>Down · deleted on Dec 30 unless restored</p>
+          <div class="a"><span class="btn sm">Restore</span><span class="btn sm q">Delete now</span></div></div>
+      </div>
+      <p class="t13 mut" style="margin-top:16px">The server sees names, sizes and counts only. What is on the boards stays encrypted.</p>
+      <div class="foot"><span>Privacy Policy</span><span>Terms</span><span>Report a canvas</span><span>hello@d-t-it.com</span><span class="br"></span>
+        <span class="cr-lang">English <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5l3 3 3-3"/></svg></span></div>
+    </div>
+    <div class="scrim"></div>
+    <ul class="cr-menu">
+      <li class="on">English</li>
+      <li lang="ko">한국어<span class="en">Korean</span></li>
+      <li lang="ja">日本語<span class="en">Japanese</span></li>
+      <li lang="zh-Hans">简体中文<span class="en">Chinese</span></li>
+      <li class="sep" style="height:1px;padding:0;margin:6px 4px;background:var(--line)"></li>
+      <li class="note" style="height:auto;padding:6px 12px 8px">Saved for this browser. Dates and numbers follow the language.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

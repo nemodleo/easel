@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud redesign · J · Sign in, Korean</title>
+<link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
+<style>
+.hero { padding-top: 96px; align-items: start; }
+.wm { height: 96px; width: auto; }
+.say { margin-top: 56px; }
+.lead { margin-top: 20px; max-width: 648px; }
+.card { padding: 32px; display: grid; gap: 16px; margin-top: 8px; }
+.card .t13 a { color: var(--ink); text-underline-offset: 2px; }
+.newto { display: grid; gap: 8px; }
+.facts { margin-top: 56px; padding-top: 28px; box-shadow: inset 0 1px 0 var(--line-strong); }
+.facts > div { display: grid; gap: 8px; align-content: start; }
+.facts .no { font: 13px/20px var(--mono); color: var(--muted); }
+.cr-foot { margin-top: auto; }
+</style>
+</head>
+<body>
+<div class="cr">
+  <main class="cr-main cr-w">
+    <section class="g12 hero">
+      <div class="c1-7">
+        <img class="wm" src="../assets/cloud-redesign/wordmark.svg" alt="Easel">
+        <h1 class="t40 say">Easel을 닫아도 열려 있는 링크.</h1>
+        <p class="t20r mut lead">Easel Cloud는 공유한 캔버스를 온라인에 둬요. 손님은 계정 없이 보고 댓글을 남기고, 그 댓글은 Easel에서 읽어요.</p>
+      </div>
+      <div class="c9-12 sheet card">
+        <h2 class="t20">Easel Cloud 로그인</h2>
+        <p class="t16 mut">Easel에서 쓰는 Google 계정으로 들어오세요.</p>
+        <span class="btn lg ink full"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Google로 계속하기</span>
+        <p class="t13 mut">로그인하면 <a href="#">이용약관</a>에 동의하고 <a href="#">개인정보처리방침</a>을 확인한 것으로 봐요.</p>
+        <div class="hr"></div>
+        <div class="newto">
+          <p class="t13s">Easel이 처음인가요?</p>
+          <p class="t13 mut">Easel은 코딩 에이전트가 함께 일하는 디자인 캔버스예요. 먼저 설치하세요. Cloud는 그 공유 링크가 머무는 곳이에요.</p>
+          <div class="cmd"><span class="p">$</span>npx easel-canvas@latest<span class="btn sm acc">복사</span></div>
+        </div>
+      </div>
+    </section>
+    <section class="g12 facts">
+      <div class="c1-4"><span class="no">01</span><p class="t16s">내 컴퓨터에서 암호화</p><p class="t16 mut">서버에는 암호문만 있어요. 보드에 무엇이 있는지 볼&nbsp;수 없어요.</p></div>
+      <div class="c5-8"><span class="no">02</span><p class="t16s">계정 없이 댓글</p><p class="t16 mut">손님은 링크를 열고 댓글을 남겨요. 댓글은 암호화된 채 Easel을 열 때까지 기다려요.</p></div>
+      <div class="c9-12"><span class="no">03</span><p class="t16s">사지 않고 요청</p><p class="t16 mut">결제는 없어요. 로그인한 뒤 Cloud를 요청하면 관리자가 열고 메일로 알려 드려요.</p></div>
+    </section>
+  </main>
+  <footer class="cr-w cr-foot">
+    <a href="#">개인정보처리방침</a><a href="#">이용약관</a><a href="#">캔버스 신고</a><a href="#">hello@d-t-it.com</a>
+    <span class="sp"></span>
+    <span class="cr-lang">한국어 <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5l3 3 3-3"/></svg></span>
+  </footer>
+</div>
+</body>
+</html>

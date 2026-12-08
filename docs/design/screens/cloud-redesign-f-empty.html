@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud redesign · F · Dashboard, Cloud with nothing uploaded</title>
+<link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
+<style>
+.band { padding-top: 56px; align-items: end; }
+
+.band .meters { display: grid; gap: 16px; }
+.how { margin-top: 56px; }
+.how .st { display: grid; gap: 12px; align-content: start; }
+.stage { height: 176px; border-radius: 12px; background: var(--sheet); box-shadow: var(--frame); position: relative; overflow: hidden; }
+.stage .no { position: absolute; left: 16px; top: 14px; font: 13px/20px var(--mono); color: var(--muted); }
+.tb { position: absolute; left: 24px; right: 24px; top: 64px; height: 48px; border-radius: 10px; background: var(--sheet-2); box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; font-size: 13px; color: var(--muted); }
+.tb .sp { margin-left: auto; }
+.tb .btn { height: 32px; }
+.pop { position: absolute; left: 24px; right: 24px; top: 48px; border-radius: 10px; background: var(--sheet); box-shadow: var(--float); padding: 12px 14px; display: grid; gap: 8px; }
+.pop .r { display: flex; align-items: center; justify-content: space-between; font-size: 13px; line-height: 20px; }
+.link { position: absolute; left: 24px; right: 24px; top: 64px; height: 48px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line-strong); display: flex; align-items: center; padding: 0 6px 0 14px; font: 13px/20px var(--mono); color: var(--muted); }
+.link .btn { margin-left: auto; font-family: var(--sans); }
+.ring { box-shadow: 0 0 0 2px var(--sheet), 0 0 0 4px var(--ink) !important; }
+
+</style>
+</head>
+<body>
+<div class="cr">
+  <header class="cr-w cr-top">
+    <a class="lock" href="#"><img src="../assets/cloud-redesign/lockup-20.svg" alt="Easel"></a><span class="prod">Cloud</span>
+    <nav class="cr-nav"><a class=on href="#">Canvases</a><a href="#">Account</a></nav>
+    <div class="cr-me">hyun.park@gmail.com <span class="cr-av">H</span></div>
+  </header>
+  <main class="cr-main cr-w">
+
+    <section class="g12 band">
+      <div class="c1-8">
+        <p class="t13 mut">Cloud plan · until Jan 6, 2027</p>
+        <h1 class="t40" style="margin-top:8px">Cloud is open.<br><span class="mut">Upload a canvas from Easel to get its link.</span></h1>
+      </div>
+      <div class="c9-12 meters">
+        <div class="meter"><div class="h"><span>Canvases</span><span>0 of 20</span></div><i><b style="width:0"></b></i></div>
+        <div class="meter"><div class="h"><span>Storage</span><span>0 of 2 GB</span></div><i><b style="width:0"></b></i></div>
+      </div>
+    </section>
+    <section class="g12 how">
+      <div class="c1-4 st">
+        <div class="stage"><span class="no">01</span><div class="tb">Intercut No.14<span class="sp"></span><span class="btn sm ink ring">Share</span></div></div>
+        <p class="t16s">Open the canvas in Easel</p><p class="t16 mut">The one you want people to see, in any project.</p>
+      </div>
+      <div class="c5-8 st">
+        <div class="stage"><span class="no">02</span><div class="pop"><div class="r"><span class="t13s">Cloud</span><span class="mut">Cloud plan</span></div><div class="r mut"><span>12 boards · about 18.4 MB</span></div><span class="btn sm acc ring">Upload to Cloud</span></div></div>
+        <p class="t16s">Share › Cloud › Upload</p><p class="t16 mut">The boards are encrypted before they leave your computer.</p>
+      </div>
+      <div class="c9-12 st">
+        <div class="stage"><span class="no">03</span><div class="link">cloud.easel.d-t-it.com/c/7Fq…<span class="btn sm ring">Copy</span></div></div>
+        <p class="t16s">Send the link</p><p class="t16 mut">It opens while Easel is closed. The canvas appears on this page.</p>
+      </div>
+    </section>
+
+  </main>
+  <footer class="cr-w cr-foot">
+    <a href="#">Privacy Policy</a><a href="#">Terms</a><a href="#">Report a canvas</a><a href="#">hello@d-t-it.com</a>
+    <span class="sp"></span>
+    <span class="cr-lang">English <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5l3 3 3-3"/></svg></span>
+  </footer>
+</div>
+</body>
+</html>

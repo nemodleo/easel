@@ -175,7 +175,24 @@
     "cloud-dashboard.html": {"x":3040,"y":44620,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Cloud dashboard (web)"},
     "cloud-admin-accounts.html": {"x":0,"y":45680,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Admin · Accounts"},
     "cloud-admin-canvases.html": {"x":1520,"y":45680,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Admin · Canvases and reports"},
-    "cloud-states.html": {"x":3040,"y":45680,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Edge states"}
+    "cloud-states.html": {"x":3040,"y":45680,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Edge states"},
+    "cloud-redesign-a-diagnosis.html": {"x":0,"y":47200,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · A · Diagnosis"},
+    "cloud-redesign-b1-moves.html": {"x":1520,"y":47200,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · B1 · Direction, six moves"},
+    "cloud-redesign-b2-system.html": {"x":3040,"y":47200,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · B2 · Grid, type, colour, parts"},
+    "cloud-redesign-c-signin.html": {"x":0,"y":48260,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · C · Sign in (signed out)"},
+    "cloud-redesign-d-dashboard.html": {"x":1520,"y":48260,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · D · Dashboard, Cloud plan (recommended: rows)"},
+    "cloud-redesign-d2-fork-frames.html": {"x":3040,"y":48260,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · D2 · Fork: canvases as board frames"},
+    "cloud-redesign-d3-narrow.html": {"x":0,"y":49320,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · D3 · Dashboard at 390 px"},
+    "cloud-redesign-e1-free.html": {"x":1520,"y":49320,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · E1 · Dashboard, Free account"},
+    "cloud-redesign-e2-requested.html": {"x":3040,"y":49320,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · E2 · Dashboard, Free after requesting"},
+    "cloud-redesign-f-empty.html": {"x":0,"y":50380,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · F · Dashboard, Cloud with nothing uploaded"},
+    "cloud-redesign-g-admin-accounts.html": {"x":1520,"y":50380,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · G · Admin, accounts and plan panel"},
+    "cloud-redesign-h-admin-reports.html": {"x":3040,"y":50380,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · H · Admin, canvases and reports"},
+    "cloud-redesign-i1-messages.html": {"x":0,"y":51440,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · I1 · Message pages"},
+    "cloud-redesign-i2-legal.html": {"x":1520,"y":51440,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · I2 · Legal page"},
+    "cloud-redesign-j-language.html": {"x":3040,"y":51440,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · J · Language control"},
+    "cloud-redesign-j-signin-ko.html": {"x":0,"y":52500,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · J · Sign in, Korean"},
+    "cloud-redesign-j-dashboard-ko.html": {"x":1520,"y":52500,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · J · Dashboard, Korean"}
   },
   "order": [
     "canvas-light.html",
@@ -261,9 +278,30 @@
     "cloud-dashboard.html",
     "cloud-admin-accounts.html",
     "cloud-admin-canvases.html",
-    "cloud-states.html"
+    "cloud-states.html",
+    "cloud-redesign-a-diagnosis.html",
+    "cloud-redesign-b1-moves.html",
+    "cloud-redesign-b2-system.html",
+    "cloud-redesign-c-signin.html",
+    "cloud-redesign-d-dashboard.html",
+    "cloud-redesign-d2-fork-frames.html",
+    "cloud-redesign-d3-narrow.html",
+    "cloud-redesign-e1-free.html",
+    "cloud-redesign-e2-requested.html",
+    "cloud-redesign-f-empty.html",
+    "cloud-redesign-g-admin-accounts.html",
+    "cloud-redesign-h-admin-reports.html",
+    "cloud-redesign-i1-messages.html",
+    "cloud-redesign-i2-legal.html",
+    "cloud-redesign-j-language.html",
+    "cloud-redesign-j-signin-ko.html",
+    "cloud-redesign-j-dashboard-ko.html"
   ],
   "notes": {
+    "cr0": {"kind":"title","x":0,"y":46900,"maxW":4500,"text":"Proposal · Easel Cloud pages · Redesign — 2026-12-08, not built"},
+
+    "cr1": {"kind":"sticky","x":4560,"y":48260,"w":760,"color":"yellow","text":"제안 · 개발 전 (2026-12-08)\n갈림길 하나: 캔버스를 행으로 볼지(D, 추천), 앱의 보드 틀로 볼지(D2). 내용이 암호화돼 틀 안에 보일 것이 숫자뿐이라 D를 권한다.\n나머지는 한 방향: 앱의 토큰 그대로, 주황은 한 화면에 한 번, Instrument Sans + Pretendard 다섯 단계, 첫 줄이 답, 12열 한 단, 워드마크는 데이터 없는 페이지에서만."},
+
     "ec0": {"kind":"title","x":0,"y":43260,"maxW":4500,"text":"Easel Cloud · Always-on share — built 2026-12 (canvas names are plain text)"},
 
     "le0": {"kind":"title","x":0,"y":40600,"maxW":4500,"text":"Live share · Edit together — built in 0.7.0 (guest panel is a floating card; follow a person added)"},
