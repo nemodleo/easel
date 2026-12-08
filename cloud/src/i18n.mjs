@@ -24,7 +24,8 @@ const ko = {
   planLineFree: "무료 요금제",
   planLineRequested: "무료 요금제 · Cloud 요청함",
   liveHead: (n) => (n ? `링크 ${n}개가 열려 있어요.` : "열린 링크가 없어요."),
-  newOn: (n, name) => `${name}에 새 댓글 ${n}개.`,
+  // The name comes last and takes no particle or period, so a name cut with "…" still reads (pages.mjs short())
+  newOn: (n, name) => `새 댓글 ${n}개가 달렸어요: ${name}`,
   newOnMany: (n, k) => `캔버스 ${k}개에 새 댓글 ${n}개.`,
   noNew: "새 댓글은 없어요.",
   downCount: (n) => `내리거나 멈춘 캔버스 ${n}개.`,
@@ -279,7 +280,8 @@ const en = {
   planLineFree: "Free plan",
   planLineRequested: "Free plan · Cloud requested",
   liveHead: (n) => (n === 0 ? "No links are live." : n === 1 ? "1 link is live." : `${n} links are live.`),
-  newOn: (n, name) => `${plural(n, "new comment", "new comments")} on ${name}.`,
+  // A name cut with "…" ends the sentence without a period after it (pages.mjs short())
+  newOn: (n, name) => `${plural(n, "new comment", "new comments")} on ${name}${name.endsWith("…") ? "" : "."}`,
   newOnMany: (n, k) => `${n} new comments on ${k} canvases.`,
   noNew: "No new comments.",
   downCount: (n) => `${plural(n, "canvas is", "canvases are")} down or paused.`,
