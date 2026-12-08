@@ -6,7 +6,7 @@
 // orange once per screen for its one main action; status is a dot and a word; red only where a deletion is confirmed. The wordmark leads
 // only on pages without data (sign-in, messages, report); pages with data use the 20 px lockup.
 import { adminEmails, adminLeft, csrfOk, fromHere, isAdmin, sessionOf, signOutSession, signedOutCookie } from "./auth.mjs";
-import { canvasRow, usage } from "./api.mjs";
+import { canvasRow, ownerSealed, usage } from "./api.mjs";
 import { WORDMARK } from "./brand.mjs";
 import { LANGS, bytes, langName, pick } from "./i18n.mjs";
 import { deleteAccount, deleteCanvas, pauseCanvas, restoreCanvas, setPlan } from "./lifecycle.mjs";
@@ -24,8 +24,9 @@ const G_ICON = `<svg class="g" viewBox="0 0 48 48" width="18" height="18" aria-h
 
 // ------------------------------------------------------------------ frame
 
-function layout(env, t, { title, body, top = "", scripts = [], kind = "" }) {
-  return `<!doctype html><html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="same-origin"><meta name="robots" content="noindex"><title>${esc(title)}</title><link rel="icon" href="/static/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/cloud.css">${t.lang === "ko" ? '<link rel="stylesheet" href="/fonts/pretendard-1.3.9/pretendard.css">' : ""}</head><body${kind ? ` class="${kind}"` : ""}>${top}<main class="w main">${body}</main>${footer(env, t)}${scripts.map((s) => `<script src="/static/${s}"></script>`).join("")}</body></html>`;
+/** head: classic scripts that must run before the body is drawn (static/js/k.js); modules: deferred module scripts (cloud/public/static/js) */
+function layout(env, t, { title, body, top = "", scripts = [], kind = "", head = [], modules = [] }) {
+  return `<!doctype html><html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="same-origin"><meta name="robots" content="noindex"><title>${esc(title)}</title><link rel="icon" href="/static/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/cloud.css">${t.lang === "ko" ? '<link rel="stylesheet" href="/fonts/pretendard-1.3.9/pretendard.css">' : ""}${head.map((s) => `<script src="/static/${s}"></script>`).join("")}</head><body${kind ? ` class="${kind}"` : ""}>${top}<main class="w main">${body}</main>${footer(env, t)}${scripts.map((s) => `<script src="/static/${s}"></script>`).join("")}${modules.map((s) => `<script type="module" src="/static/${s}"></script>`).join("")}</body></html>`;
 }
 
 /** The language control: every language in LANGS, each named in its own script; a link per language (works without JS), saved in a cookie */
@@ -86,8 +87,10 @@ const ownerTop = (t, a, current) =>
 export async function dashboard(req, env, url) {
   const t = pick(req);
   const s = await sessionOf(req, env);
-  if (!s) return signInPage(env, t, "dashboard");
   const parts = url.pathname.split("/").filter(Boolean);
+  // The tab's frames read their own canvas's ciphertext here (JSON, never a page): GET /dashboard/canvases/<id>/sealed
+  if (req.method === "GET" && parts[1] === "canvases" && parts[3] === "sealed" && parts.length === 4) return s ? ownerSealed(env, s.account, parts[2]) : err(401, "Sign in again");
+  if (!s) return signInPage(env, t, "dashboard");
   if (req.method === "POST") return dashboardPost(req, env, t, s, parts.slice(1));
   if (parts[1] === "delete") return deletePage(env, t, s);
   if (parts[1] === "account" && parts.length === 2) return accountPage(env, t, s);
@@ -95,6 +98,7 @@ export async function dashboard(req, env, url) {
   const a = s.account;
   const { results } = await env.DB.prepare("SELECT * FROM canvases WHERE account_id = ?1 ORDER BY status = 'down', COALESCE(updated_at, created_at) DESC").bind(a.id).all();
   const rows = await Promise.all(results.map((c) => canvasRow(env, c)));
+  const versions = new Map(results.map((c) => [c.id, c.version ?? ""]));
   const use = await usage(env, a.id);
   const cloud = a.plan === "cloud";
   const live = rows.filter((r) => r.status === "open" && r.uploaded);
@@ -138,16 +142,19 @@ export async function dashboard(req, env, url) {
     const copyable = cloud && live.length;
     const lock = copyable ? `<p class="lk t13 mut"><span class="dot off" aria-hidden="true"></span><span id="lock-note" data-unlocked="${esc(t.unlockedNote)}">${esc(t.lockNote)}</span></p>` : "";
     const planPaused = rows.some((r) => r.status === "down" && r.downBy === "plan") && a.plan_changed_at;
-    list = `<section class="list-sec" aria-labelledby="list-h"><div class="lh"><h2 class="t13s" id="list-h">${esc(t.listCount(rows.length))}</h2>${lock}</div><ul class="sheet bleed list">${rows.map((r) => canvasLi(t, env, s, a, r)).join("")}</ul><p class="fn t13 mut">${esc(planPaused ? t.planEnded(t.date(a.plan_changed_at)) : t.serverSees)}</p></section>`;
+    // data-t: the words static/js/frames.js needs when this tab can open layouts (it then turns the rows into frames)
+    const words = { open: t.frameOpen, alt: t.frameAlt, other: t.frameOther, none: t.frameNone, failed: t.frameFailed, onBoard: t.onBoard, onBoards: t.onBoards };
+    list = `<section class="list-sec" aria-labelledby="list-h"><div class="lh"><h2 class="t13s" id="list-h">${esc(t.listCount(rows.length))}</h2>${lock}</div><ul class="sheet bleed list" data-t="${esc(JSON.stringify(words))}">${rows.map((r) => canvasLi(t, env, s, a, r, versions.get(r.id))).join("")}</ul><p class="fn t13 mut"${planPaused ? "" : ` data-frames="${esc(t.framesNote)}"`}>${esc(planPaused ? t.planEnded(t.date(a.plan_changed_at)) : t.serverSees)}</p></section>`;
   }
   const body = top + (rows.length && !cloud ? list + after : after + list);
-  return html(200, layout(env, t, { title: `${t.myCanvases} — Easel Cloud`, top: ownerTop(t, a, "/dashboard"), body, scripts: ["dash.js"] }), {}, env);
+  return html(200, layout(env, t, { title: `${t.myCanvases} — Easel Cloud`, top: ownerTop(t, a, "/dashboard"), body, scripts: ["dash.js"], ...(rows.length ? { head: ["js/k.js"], modules: ["js/frames.js"] } : {}) }), {}, env);
 }
 
 /** A labelled meter: the words carry the number; the bar repeats it (its label says the same) */
 const meter = (label, text, pct) => `<div class="meter"><p class="h"><span>${esc(label)}</span><span class="v">${esc(text)}</span></p><progress max="100" value="${pct}" aria-label="${esc(`${label}: ${text}`)}"></progress></div>`;
 
-function canvasLi(t, env, s, a, r) {
+/** One canvas as a row (no script, or no link keys in this tab). data-*: what frames.js needs to draw it as a frame instead */
+function canvasLi(t, env, s, a, r, version = "") {
   const down = r.status === "down";
   const d = r.deleteAt ? t.date(r.deleteAt) : "";
   const meta = r.uploaded ? t.rowMeta(r.boards, size(t, r.bytes), t.uploadedAt(when(t, env, r.updatedAt))) : "";
@@ -172,7 +179,7 @@ function canvasLi(t, env, s, a, r) {
   const acts = !down
     ? `<button type="button" class="btn sm copy" data-copy="${esc(r.id)}" data-done="${esc(t.copied)}" hidden><span>${esc(t.copyLink)}</span></button>${postForm(`/dashboard/canvases/${r.id}/takedown`, s, `<button class="btn sm q" type="submit">${esc(t.takeDown)}</button>`)}`
     : `${r.downBy === "owner" && a.plan === "cloud" ? postForm(`/dashboard/canvases/${r.id}/restore`, s, `<button class="btn sm" type="submit">${esc(t.restore)}</button>`) : ""}${postForm(`/dashboard/canvases/${r.id}/delete`, s, `<button class="btn sm q" type="submit">${esc(t.deleteNow)}</button>`, { confirm: t.confirmDelete })}`;
-  return `<li class="row${down ? " down" : ""}"><div class="c-nm"><h3 class="nm">${esc(r.name)}</h3>${meta ? `<p class="t13 mut">${esc(meta)}</p>` : ""}</div><div class="c-st"><p class="l1${down ? " mut" : ""}">${l1}</p><p class="l2">${l2}</p></div><div class="c-ac acts">${acts}</div></li>`;
+  return `<li class="row${down ? " down" : ""}" data-id="${esc(r.id)}" data-v="${esc(version)}" data-n="${r.comments}"><div class="c-nm"><h3 class="nm">${esc(r.name)}</h3>${meta ? `<p class="t13 mut">${esc(meta)}</p>` : ""}</div><div class="c-st"><p class="l1${down ? " mut" : ""}">${l1}</p><p class="l2">${l2}</p></div><div class="c-ac acts">${acts}</div></li>`;
 }
 
 async function accountPage(env, t, s) {

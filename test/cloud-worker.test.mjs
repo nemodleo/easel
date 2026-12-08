@@ -738,3 +738,105 @@ test("account tab: its own page with the plan, the mail setting, sign-out and th
   const dash = await (await call("GET", "/dashboard", { cookie: web.cookie, headers: EN })).text();
   assert.ok(!/you('|&#39;)ll get an email|gets an email|in your email/i.test(dash + body));
 });
+
+// ---------------------------------------------------------------- dashboard frames
+
+test("sealed: the owner's session gets its canvas's manifest and waiting comments as ciphertext, with no view counted, down or not", async () => {
+  const { token } = await appLogin("f@x.test");
+  await setPlanSql("f@x.test", "cloud");
+  const up = await upload(token, undefined, { name: "Frames" });
+  const ct = b64u(await sealJson(up.key, commentAad(up.id), { file: "a.html", text: "Nice", author: "Jiwoo" }));
+  assert.equal((await call("POST", `/g/${up.id}/comments`, { body: ct, headers: { "X-Easel-Write": b64u(up.write) } })).status, 200);
+  const web = await webLogin("f@x.test");
+  const views = async () => (await (await call("GET", `/api/canvases/${up.id}`, { token })).json()).views7;
+  const sealed = (cookie, id = up.id) => call("GET", `/dashboard/canvases/${id}/sealed`, { cookie });
+  const before = await views();
+
+  const r = await sealed(web.cookie);
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("Content-Type"), /^application\/json/);
+  assert.equal(r.headers.get("Cache-Control"), "no-store");
+  const body = await r.json();
+  assert.deepEqual(Object.keys(body).sort(), ["comments", "ct", "id", "n", "version"]);
+  assert.equal(body.id, up.id);
+  assert.equal(body.version, up.version);
+  assert.equal(body.n, 0);
+  // Ciphertext only: it opens with the link key in the browser, and is exactly what R2 holds
+  const raw = Uint8Array.from(Buffer.from(body.ct, "base64url"));
+  assert.deepEqual(raw, new Uint8Array(await (await env.BLOBS.get(`c/${up.id}/${up.version}/0`)).arrayBuffer()));
+  const manifest = await openJson(up.key, fileAad(up.id, body.version, body.n), raw);
+  assert.equal(manifest.title, "Frames");
+  assert.deepEqual(Object.keys(manifest.board.boards), ["a.html"]);
+  assert.equal(body.comments.length, 1);
+  assert.deepEqual(Object.keys(body.comments[0]).sort(), ["ct", "id"]);
+  assert.equal((await openJson(up.key, commentAad(up.id), Uint8Array.from(Buffer.from(body.comments[0].ct, "base64url")))).file, "a.html");
+  await sealed(web.cookie);
+  assert.equal(await views(), before, "the dashboard counts no view");
+  assert.equal(await env.DB.prepare("SELECT COUNT(*) AS n FROM views WHERE canvas_id = ?1").bind(up.id).first("n"), 0);
+
+  // Refused: no session (JSON 401, not the sign-in page), a Bearer token alone, another account, unknown or malformed ids
+  const anon = await sealed("");
+  assert.equal(anon.status, 401);
+  assert.match(anon.headers.get("Content-Type"), /^application\/json/);
+  assert.equal((await call("GET", `/dashboard/canvases/${up.id}/sealed`, { token })).status, 401, "a token is not a session");
+  const other = await webLogin("g@x.test");
+  assert.equal((await sealed(other.cookie)).status, 404);
+  assert.equal((await sealed(web.cookie, "A".repeat(16))).status, 404);
+  assert.equal((await sealed(web.cookie, "..%2F..")).status, 404);
+  assert.equal((await call("GET", `/dashboard/canvases/${up.id}/sealed/x`, { cookie: web.cookie })).status, 404);
+  // A canvas with no copy yet has nothing to hand out
+  const bare = await (await call("POST", "/api/canvases", { token, body: { name: "Empty", writeHash: await writeHash(randomBytes(16)) } })).json();
+  assert.equal((await sealed(web.cookie, bare.id)).status, 404);
+
+  // Down: the guest route says 410, the owner still gets the ciphertext (taken down by the owner, then by the operator)
+  assert.equal((await call("POST", `/api/canvases/${up.id}/takedown`, { token })).status, 200);
+  assert.equal((await call("GET", `/g/${up.id}`)).status, 410);
+  assert.equal((await sealed(web.cookie)).status, 200);
+  await env.DB.prepare("UPDATE canvases SET down_by = 'admin' WHERE id = ?1").bind(up.id).run();
+  assert.equal((await sealed(web.cookie)).status, 200);
+  assert.equal(await views(), before);
+
+  // Rate-limited per account, like its neighbours
+  let last;
+  for (let i = 0; i < 600; i++) last = await sealed(web.cookie);
+  assert.equal(last.status, 429);
+});
+
+test("dashboard rows carry what the frames need; the frames' scripts are same-origin files; headlines never end '….' or put a particle after '…'", async () => {
+  const { token } = await appLogin("h@x.test");
+  await setPlanSql("h@x.test", "cloud");
+  const long = "Intercut No.14 — city film festival posters and ticket flow";
+  assert.equal(long.length, 59);
+  const name60 = `${long}s`;
+  const up = await upload(token, undefined, { name: name60 });
+  const ct = b64u(await sealJson(up.key, commentAad(up.id), { file: "a.html", text: "Nice", author: "Jiwoo" }));
+  await call("POST", `/g/${up.id}/comments`, { body: ct, headers: { "X-Easel-Write": b64u(up.write) } });
+  await call("POST", `/g/${up.id}/comments`, { body: ct, headers: { "X-Easel-Write": b64u(up.write) } });
+  const web = await webLogin("h@x.test");
+  const en = await (await call("GET", "/dashboard", { cookie: web.cookie, headers: { "Accept-Language": "en-US" } })).text();
+  assert.ok(en.includes(`data-id="${up.id}" data-v="${up.version}" data-n="2"`));
+  assert.ok(en.includes('<script src="/static/js/k.js"></script></head>'), "k.js runs before the body");
+  assert.ok(en.includes('<script type="module" src="/static/js/frames.js"></script></body>'));
+  assert.ok(!/<script(?![^>]*\ssrc=)[^>]*>/.test(en), "no inline script");
+  const words = JSON.parse(/data-t="([^"]+)"/.exec(en)[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"));
+  assert.deepEqual(Object.keys(words).sort(), ["alt", "failed", "none", "onBoard", "onBoards", "open", "other"]);
+  assert.match(en, /data-frames="Layouts are opened in this tab/);
+  const h1en = /<h1 class="t40 head">(.*?)<\/h1>/.exec(en)[1];
+  assert.match(h1en, /2 new comments on Intercut No\.14 — city film…</);
+  assert.ok(!h1en.includes("…."), h1en);
+  const ko = await (await call("GET", "/dashboard", { cookie: web.cookie, headers: { "Accept-Language": "ko-KR" } })).text();
+  const h1ko = /<h1 class="t40 head">(.*?)<\/h1>/.exec(ko)[1];
+  assert.match(h1ko, /새 댓글 2개가 달렸어요: Intercut No\.14 — city film…</);
+  assert.ok(!/…[에을를이가은는의.]/.test(h1ko), h1ko);
+  // A short name keeps its period in English
+  await call("PATCH", `/api/canvases/${up.id}`, { token, body: { name: "Short" } });
+  const en2 = await (await call("GET", "/dashboard", { cookie: web.cookie, headers: { "Accept-Language": "en-US" } })).text();
+  assert.match(en2, /2 new comments on Short\.</);
+  // No canvases: no frame scripts at all
+  const { token: t2 } = await appLogin("i@x.test");
+  await setPlanSql("i@x.test", "cloud");
+  const web2 = await webLogin("i@x.test");
+  const empty = await (await call("GET", "/dashboard", { cookie: web2.cookie })).text();
+  assert.ok(!empty.includes("frames.js") && !empty.includes("k.js"));
+  assert.ok(t2);
+});

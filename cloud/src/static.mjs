@@ -7,7 +7,7 @@
 // unicode-range files a page needs. Instrument Sans and Pretendard both have tabular figures, so numbers use tabular-nums.
 export const CSS = `
 @font-face{font-family:"Instrument Sans";src:url(/fonts/instrument-sans/instrument-sans-latin-wdth.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-:root{--paper:#ebeae6;--sheet:#fff;--sheet-2:#f6f5f2;--hover:#efeee9;--pressed:#e4e3dd;--line:#dddcd6;--line-strong:#8a8982;--ink:#111;--muted:#5c5c58;--accent:#b84608;--ok:#1e7a4c;--warn:#b42318;
+:root{--paper:#ebeae6;--sheet:#fff;--sheet-2:#f6f5f2;--hover:#efeee9;--pressed:#e4e3dd;--line:#dddcd6;--line-strong:#8a8982;--line-firm:#82817a;--ink:#111;--muted:#5c5c58;--accent:#b84608;--ok:#1e7a4c;--warn:#b42318;
 --frame:0 0 0 1px rgba(17,17,17,.05),0 8px 24px -12px rgba(17,17,17,.16);--float:0 0 0 1px rgba(17,17,17,.06),0 2px 4px rgba(17,17,17,.04),0 12px 32px -12px rgba(17,17,17,.2);
 --sans:"Instrument Sans","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace}
 *,*::before,*::after{box-sizing:border-box}
@@ -172,6 +172,35 @@ form.inline{display:inline-flex}
 .how .no,.facts .no{font:13px/20px var(--mono);color:var(--muted)}
 .list-sec+.how{margin-top:48px}
 
+/* Canvases as frames (docs/design/screens/cloud-board-feel-*.html), when this tab holds link keys (static/js/frames.js turns the rows
+   into these; k.js keeps the list hidden until then, 3 s at most). Four a row at 1128 (4 x 264 + 3 x 24); each cell is three subgrid
+   rows (name, frame, status) so frame tops line up while names grow upward, at most 3 lines. The frame is square-cornered, 16:10 like a
+   1440 x 900 board, with the app's resting frame shadow; inside, the canvas's boards (frames.js, layout.js). A canvas that is down keeps a
+   1 px line (--line-firm, 3.25:1 on the paper) and hollow boards; nothing to draw leaves one sentence in the frame's place. */
+.k .list{visibility:hidden;animation:k-show 0s linear 3s forwards}
+@keyframes k-show{to{visibility:visible}}
+.lh:has(+.cvs){margin-bottom:20px}
+.cvs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:24px;row-gap:40px}
+.cv{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0;min-width:0}
+.cv-nm{align-self:end;padding-bottom:8px;font-size:16px;line-height:24px;font-weight:600;letter-spacing:-.005em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.cv.down .cv-nm{color:var(--muted)}
+.cv-fr{position:relative;display:block;aspect-ratio:16/10;background:var(--sheet);box-shadow:var(--frame);text-decoration:none;overflow:hidden}
+a.cv-fr:hover,a.cv-fr:focus-visible{box-shadow:0 0 0 2px var(--line-strong),var(--frame)}
+.cv-fr svg{position:absolute;inset:0;width:100%;height:100%}
+.cv-fr .b{fill:var(--sheet-2);stroke:var(--line-strong);stroke-width:1;vector-effect:non-scaling-stroke}
+.cv-fr .b.cm{fill:var(--ink);stroke:var(--ink)}
+.cv-fr .tn{fill:var(--muted)}
+.cv.down .cv-fr{background:transparent;box-shadow:inset 0 0 0 1px var(--line-firm)}
+.cv.down .cv-fr .b{fill:none}
+.cv.down .cv-fr .tn{fill:var(--line-strong)}
+.cv-fr.none,.cv.down .cv-fr.none{background:none;box-shadow:none}
+.cv-fr.none p{max-width:232px}
+.cv-st{padding-top:12px;display:grid;align-content:start}
+.cv .l1{display:flex;align-items:center;gap:8px;font-size:16px;line-height:24px}
+.cv .l2{display:flex;align-items:center;gap:8px;min-height:24px;margin-top:4px;min-width:0}
+.cv .l2 .t13{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv .acts{justify-content:flex-start;margin-top:12px}
+
 /* Account tab */
 .kvs dl{display:block}
 .kv{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;padding:20px 24px;box-shadow:inset 0 -1px 0 var(--line)}
@@ -313,6 +342,8 @@ form.inline{display:inline-flex}
 .row .nm{font-size:16px;line-height:24px}
 .row .l1{font-size:13px;line-height:20px;margin-top:4px}
 .row .c-ac{justify-content:flex-start;margin-top:8px}
+.cvs{grid-template-columns:minmax(0,1fr);row-gap:32px}
+.cv-fr.none:not(.fail){aspect-ratio:auto}
 .gives{padding:24px 20px}
 .gives li+li,.how li+li,.facts>div+div{margin-top:24px}
 .signin .hero{padding-top:32px}

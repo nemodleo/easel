@@ -196,7 +196,31 @@
     "cloud-redesign-built-dashboard.html": {"x":0,"y":53560,"w":1440,"h":900,"title":"Built · Easel Cloud pages · Dashboard and sign-in"},
     "cloud-redesign-built-states.html": {"x":1520,"y":53560,"w":1440,"h":900,"title":"Built · Easel Cloud pages · Free, requested, empty, account"},
     "cloud-redesign-built-admin.html": {"x":3040,"y":53560,"w":1440,"h":900,"title":"Built · Easel Cloud pages · Admin"},
-    "cloud-redesign-built-pages.html": {"x":0,"y":54620,"w":1440,"h":900,"title":"Built · Easel Cloud pages · Messages, report, legal, language"}
+    "cloud-redesign-built-pages.html": {"x":0,"y":54620,"w":1440,"h":900,"title":"Built · Easel Cloud pages · Messages, report, legal, language"},
+
+    "cloud-board-feel-a-findings.html": {"x":0,"y":56120,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Canvas rows with board feel · A · Findings: what the tab can know"},
+
+    "cloud-board-feel-b-moves.html": {"x":1520,"y":56120,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Canvas rows with board feel · B · Direction, six moves"},
+
+    "cloud-board-feel-c-fork.html": {"x":3040,"y":56120,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Canvas rows with board feel · C · Fork: layout map (recommended) or thumbnails"},
+
+    "cloud-board-feel-d-dashboard-en.html": {"x":0,"y":57180,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Canvas rows with board feel · D · Dashboard, English (tab from Easel)"},
+
+    "cloud-board-feel-e-dashboard-ko.html": {"x":1520,"y":57180,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Canvas rows with board feel · E · Dashboard, Korean (tab from Easel)"},
+
+    "cloud-board-feel-i-mixed-en.html": {"x":3040,"y":57180,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Canvas rows with board feel · I · One canvas uploaded from another computer"},
+
+    "cloud-board-feel-h-nokey-en.html": {"x":0,"y":58240,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Canvas rows with board feel · H · Tab without keys, English"},
+
+    "cloud-board-feel-h2-nokey-ko.html": {"x":1520,"y":58240,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Canvas rows with board feel · H2 · Tab without keys, Korean"},
+
+    "cloud-board-feel-f-narrow-en.html": {"x":3040,"y":58240,"w":390,"h":2308,"title":"Proposal · Easel Cloud · Canvas rows with board feel · F · 390 wide, English"},
+
+    "cloud-board-feel-g-narrow-ko.html": {"x":3510,"y":58240,"w":390,"h":2236,"title":"Proposal · Easel Cloud · Canvas rows with board feel · G · 390 wide, Korean"},
+
+    "cloud-board-feel-built-dashboard.html": {"x":0,"y":61160,"w":1440,"h":900,"title":"Built · Easel Cloud · Canvases as frames · Dashboard"},
+
+    "cloud-board-feel-built-details.html": {"x":1520,"y":61160,"w":1440,"h":900,"title":"Built · Easel Cloud · Canvases as frames · Details"}
   },
   "order": [
     "canvas-light.html",
@@ -303,9 +327,27 @@
     "cloud-redesign-built-dashboard.html",
     "cloud-redesign-built-states.html",
     "cloud-redesign-built-admin.html",
-    "cloud-redesign-built-pages.html"
+    "cloud-redesign-built-pages.html",
+    "cloud-board-feel-a-findings.html",
+    "cloud-board-feel-b-moves.html",
+    "cloud-board-feel-c-fork.html",
+    "cloud-board-feel-d-dashboard-en.html",
+    "cloud-board-feel-e-dashboard-ko.html",
+    "cloud-board-feel-i-mixed-en.html",
+    "cloud-board-feel-h-nokey-en.html",
+    "cloud-board-feel-h2-nokey-ko.html",
+    "cloud-board-feel-f-narrow-en.html",
+    "cloud-board-feel-g-narrow-ko.html",
+    "cloud-board-feel-built-dashboard.html",
+    "cloud-board-feel-built-details.html"
   ],
   "notes": {
+    "bb0": {"kind":"title","x":0,"y":60860,"maxW":4500,"text":"Built · Easel Cloud · Canvases as frames — 2026-12-08 (direction A, layout map)"},
+
+    "bf0": {"kind":"title","x":0,"y":55820,"maxW":4500,"text":"Proposal · Easel Cloud · Canvas rows with board feel — 2026-12-08, not built"},
+
+    "bf1": {"kind":"sticky","x":4560,"y":56120,"w":760,"color":"yellow","text":"제안 · 개발 전 (2026-12-08)\n요청: 캔버스 하나하나를 보드처럼. 방향 하나: 흰 시트 목록을 걷고 캔버스마다 종이 위에 보드 틀을 세운다. 이름은 틀 위, 틀 안은 탭이 링크 열쇠로 연 그 캔버스의 실제 배치(보드 자리·크기, 줄 제목), 새 댓글이 달린 보드는 먹색.\n열쇠가 없는 탭(브라우저에서 로그인만)에서는 틀을 그리지 않고 지금 행을 그대로 쓴다. 갈림길: 배치 지도(권함, 하루~하루 반) 또는 그림 썸네일(앱·프로토콜 변경, 나중)."},
+
     "cr0": {"kind":"title","x":0,"y":46900,"maxW":4500,"text":"Proposal · Easel Cloud pages · Redesign — 2026-12-08, not built"},
 
     "cr1": {"kind":"sticky","x":4560,"y":48260,"w":760,"color":"yellow","text":"제안 · 개발 전 (2026-12-08)\n갈림길 하나: 캔버스를 행으로 볼지(D, 추천), 앱의 보드 틀로 볼지(D2). 내용이 암호화돼 틀 안에 보일 것이 숫자뿐이라 D를 권한다.\n나머지는 한 방향: 앱의 토큰 그대로, 주황은 한 화면에 한 번, Instrument Sans + Pretendard 다섯 단계, 첫 줄이 답, 12열 한 단, 워드마크는 데이터 없는 페이지에서만."},

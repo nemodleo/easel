@@ -1,0 +1,875 @@
+{
+"title": "Easel UI",
+"boards": {
+"activity-on-board.html": {
+"x": 0,
+"y": 6280,
+"w": 1440,
+"h": 900,
+"title": "Activity · On the board"
+},
+"ai-chat.html": {
+"x": 1520,
+"y": 1000,
+"w": 1440,
+"h": 900,
+"title": "AI chat"
+},
+"ai-not-ready.html": {
+"x": 0,
+"y": 3000,
+"w": 1440,
+"h": 900,
+"title": "AI · not ready"
+},
+"ai-run-failed.html": {
+"x": 1520,
+"y": 3000,
+"w": 1440,
+"h": 900,
+"title": "AI · run failed"
+},
+"board-groups.html": {
+"x": 1520,
+"y": 2000,
+"w": 1440,
+"h": 900,
+"title": "Board list · groups"
+},
+"board-label-korean.html": {
+"x": 8155,
+"y": 0,
+"w": 990,
+"h": 940,
+"title": "Board label · play menu · Korean"
+},
+"board-menu-export-png.html": {
+"x": 1520,
+"y": 11280,
+"w": 1440,
+"h": 900,
+"title": "Board menu · Export PNG"
+},
+"board-occupancy.html": {
+"x": 0,
+"y": 9600,
+"w": 1440,
+"h": 900,
+"title": "Canvas · Who is working where"
+},
+"board-print-korean.html": {
+"x": 20935,
+"y": 0,
+"w": 1440,
+"h": 900,
+"title": "Board print and background · Korean"
+},
+"brand-01-cover.html": {
+"x": 0,
+"y": 36300,
+"w": 1920,
+"h": 1080,
+"title": "Brand · 1 Cover"
+},
+"brand-02-idea.html": {
+"x": 2000,
+"y": 36300,
+"w": 1920,
+"h": 1080,
+"title": "Brand · 2 The idea"
+},
+"brand-03-construction.html": {
+"x": 4000,
+"y": 36300,
+"w": 1920,
+"h": 1080,
+"title": "Brand · 3 Construction"
+},
+"brand-04-sizes.html": {
+"x": 6000,
+"y": 36300,
+"w": 1920,
+"h": 1080,
+"title": "Brand · 4 Sizes"
+},
+"brand-05-tile.html": {
+"x": 8000,
+"y": 36300,
+"w": 1920,
+"h": 1080,
+"title": "Brand · 5 Tile and icons"
+},
+"brand-06-wordmark.html": {
+"x": 10000,
+"y": 36300,
+"w": 1920,
+"h": 1080,
+"title": "Brand · 6 Wordmark and lockups"
+},
+"brand-07-clearspace.html": {
+"x": 12000,
+"y": 36300,
+"w": 1920,
+"h": 1080,
+"title": "Brand · 7 Clear space and minimum sizes"
+},
+"brand-08-colour.html": {
+"x": 14000,
+"y": 36300,
+"w": 1920,
+"h": 1080,
+"title": "Brand · 8 Colour"
+},
+"brand-09-in-use.html": {
+"x": 16000,
+"y": 36300,
+"w": 1920,
+"h": 1080,
+"title": "Brand · 9 In use"
+},
+"brand-10-donts.html": {
+"x": 18000,
+"y": 36300,
+"w": 1920,
+"h": 1080,
+"title": "Brand · 10 Don’ts"
+},
+"brand-11-assets.html": {
+"x": 20000,
+"y": 36300,
+"w": 1920,
+"h": 1080,
+"title": "Brand · 11 Asset index"
+},
+"canvas-dark.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 900,
+"title": "Canvas · dark"
+},
+"canvas-light.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 900,
+"title": "Canvas · light"
+},
+"chat-agents.html": {
+"x": 3040,
+"y": 7940,
+"w": 1440,
+"h": 900,
+"title": "AI chat · More agents"
+},
+"chat-permission.html": {
+"x": 0,
+"y": 7940,
+"w": 1440,
+"h": 900,
+"title": "AI chat · Permission request + formatted answers"
+},
+"chat-undo-run.html": {
+"x": 1520,
+"y": 7940,
+"w": 1440,
+"h": 900,
+"title": "AI chat · Undo a whole run"
+},
+"column-code-korean.html": {
+"x": 16375,
+"y": 0,
+"w": 1440,
+"h": 900,
+"title": "Right column · Code · Korean"
+},
+"column-element-korean.html": {
+"x": 14855,
+"y": 0,
+"w": 1440,
+"h": 900,
+"title": "Right column · element · Korean"
+},
+"column-outline-korean.html": {
+"x": 13335,
+"y": 0,
+"w": 1440,
+"h": 900,
+"title": "Right column · outline · Korean"
+},
+"column-tweaks-korean.html": {
+"x": 17895,
+"y": 0,
+"w": 1440,
+"h": 900,
+"title": "Right column · Tweaks · Korean"
+},
+"comment-mode-korean.html": {
+"x": 19415,
+"y": 0,
+"w": 1440,
+"h": 900,
+"title": "Comment mode · Korean"
+},
+"direct-select.html": {
+"x": 0,
+"y": 1000,
+"w": 1440,
+"h": 900,
+"title": "Select and edit"
+},
+"element-toolbar-korean.html": {
+"x": 22455,
+"y": 0,
+"w": 1440,
+"h": 900,
+"title": "Element toolbar at the element · Korean"
+},
+"export-png-no-browser.html": {
+"x": 0,
+"y": 12280,
+"w": 1440,
+"h": 900,
+"title": "Export PNG · no headless browser"
+},
+"export-png-rendering.html": {
+"x": 3040,
+"y": 11280,
+"w": 1440,
+"h": 900,
+"title": "Export PNG · rendering"
+},
+"first-run.html": {
+"x": 0,
+"y": 2000,
+"w": 1440,
+"h": 900,
+"title": "First run"
+},
+"full-window-korean.html": {
+"x": 9225,
+"y": 0,
+"w": 990,
+"h": 940,
+"title": "Full window · Korean"
+},
+"handoff-notes.html": {
+"x": 0,
+"y": 21200,
+"w": 1440,
+"h": 940,
+"title": "AI requests to your agent · what was built"
+},
+"handoff-states.html": {
+"x": 1520,
+"y": 21200,
+"w": 1440,
+"h": 940,
+"title": "AI requests to your agent · states"
+},
+"history-menu.html": {
+"x": 1520,
+"y": 6280,
+"w": 1440,
+"h": 900,
+"title": "Activity · History menu"
+},
+"icons-set.html": {
+"x": 0,
+"y": 22400,
+"w": 2200,
+"h": 3766,
+"title": "Icons · the set (18 grid, 1 px)"
+},
+"inline-ask-canvas-korean.html": {
+"x": 25495,
+"y": 0,
+"w": 1440,
+"h": 900,
+"title": "AI for the boards in view · Korean"
+},
+"inline-ask-korean.html": {
+"x": 23975,
+"y": 0,
+"w": 1440,
+"h": 900,
+"title": "AI at the element · Korean"
+},
+"logo-c-refine-dark.html": {
+"x": 2888,
+"y": 31800,
+"w": 2808,
+"h": 4050,
+"title": "Logo · C refine · dark (proposal)"
+},
+"brand-heel-compare.html": {
+"x": 0,
+"y": 37800,
+"w": 1920,
+"h": 1080,
+"title": "Brand · Heel height"
+},
+"logo-c-refine.html": {
+"x": 0,
+"y": 31800,
+"w": 2808,
+"h": 4050,
+"title": "Logo · C refine (proposal)"
+},
+"logo-three-strokes-dark.html": {
+"x": 3568,
+"y": 28400,
+"w": 3488,
+"h": 2945,
+"title": "Logo · three strokes · dark (proposal)"
+},
+"logo-three-strokes.html": {
+"x": 0,
+"y": 28400,
+"w": 3488,
+"h": 2945,
+"title": "Logo · three strokes (proposal)"
+},
+"narrow-440.html": {
+"x": 3720,
+"y": 0,
+"w": 440,
+"h": 700,
+"title": "Phone width · 440"
+},
+"narrow-600.html": {
+"x": 3040,
+"y": 0,
+"w": 600,
+"h": 700,
+"title": "Narrow window · 600"
+},
+"new-board-menu.html": {
+"x": 0,
+"y": 11280,
+"w": 1440,
+"h": 900,
+"title": "New board · templates"
+},
+"page-switcher-korean.html": {
+"x": 6160,
+"y": 0,
+"w": 1000,
+"h": 900,
+"title": "Page switcher · Korean"
+},
+"pane-1000-korean.html": {
+"x": 5080,
+"y": 0,
+"w": 1000,
+"h": 900,
+"title": "Pane width · 1000 · Korean"
+},
+"pane-835-properties-korean.html": {
+"x": 7240,
+"y": 0,
+"w": 835,
+"h": 829,
+"title": "Pane width · 835 · Properties"
+},
+"pick-alternative.html": {
+"x": 1520,
+"y": 9600,
+"w": 1440,
+"h": 900,
+"title": "Canvas · Pick an alternative"
+},
+"play-menu-korean.html": {
+"x": 10295,
+"y": 0,
+"w": 1440,
+"h": 900,
+"title": "Play menu · Korean"
+},
+"project-menu-korean.html": {
+"x": 1520,
+"y": 12280,
+"w": 1440,
+"h": 900,
+"title": "Project menu · Korean"
+},
+"proposal-share-c-live.html": {
+"x": 0,
+"y": 13620,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Share C · Live link (later)"
+},
+"prototype-view-korean.html": {
+"x": 11815,
+"y": 0,
+"w": 1440,
+"h": 900,
+"title": "Prototype view · Korean"
+},
+"request-marker-korean.html": {
+"x": 27015,
+"y": 0,
+"w": 1440,
+"h": 900,
+"title": "Request marker at the element · Korean"
+},
+"share-export.html": {
+"x": 0,
+"y": 4620,
+"w": 1440,
+"h": 900,
+"title": "Share · Export"
+},
+"share-viewer.html": {
+"x": 1520,
+"y": 4620,
+"w": 1440,
+"h": 900,
+"title": "Share · What the viewer sees"
+},
+"site-decisions.html": {
+"x": 1990,
+"y": 15320,
+"w": 1440,
+"h": 940,
+"title": "Site · decisions"
+},
+"site-page.html": {
+"x": 0,
+"y": 15320,
+"w": 1440,
+"h": 5197,
+"title": "Site · page 1440"
+},
+"site-phone.html": {
+"x": 1520,
+"y": 15320,
+"w": 390,
+"h": 844,
+"title": "Site · phone, first screen"
+},
+"update-notice.html": {
+"x": 3040,
+"y": 2000,
+"w": 1440,
+"h": 900,
+"title": "Update notice · dot and project menu row · Korean"
+},
+"zoom-menu-korean.html": {
+"x": 3040,
+"y": 12280,
+"w": 1440,
+"h": 900,
+"title": "Zoom menu · Korean"
+},
+"live-share-built.html": {
+"x": 0,
+"y": 39300,
+"w": 1440,
+"h": 900,
+"title": "Built · Live share stage 1 · Owner"
+},
+"live-share-built-guest.html": {
+"x": 1520,
+"y": 39300,
+"w": 1440,
+"h": 900,
+"title": "Built · Live share stage 1 · Guest"
+},
+"live-share-built-offline.html": {
+"x": 3040,
+"y": 39300,
+"w": 1440,
+"h": 900,
+"title": "Built · Live share stage 1 · Disconnected and ended"
+},
+"live-edit-decisions.html": {
+"x": 0,
+"y": 40900,
+"w": 1440,
+"h": 900,
+"title": "Live share · Edit together · Decisions"
+},
+"live-edit-flow.html": {
+"x": 1520,
+"y": 40900,
+"w": 1440,
+"h": 900,
+"title": "Live share · Edit together · Flow"
+},
+"live-edit-popover.html": {
+"x": 3040,
+"y": 40900,
+"w": 1440,
+"h": 900,
+"title": "Live share · Edit together · Share popover, edit link"
+},
+"live-edit-guest.html": {
+"x": 0,
+"y": 41960,
+"w": 1440,
+"h": 900,
+"title": "Live share · Edit together · Guest view (edit link)"
+},
+"live-edit-owner.html": {
+"x": 1520,
+"y": 41960,
+"w": 1440,
+"h": 900,
+"title": "Live share · Edit together · Your canvas while a guest edits"
+},
+"live-edit-states.html": {
+"x": 3040,
+"y": 41960,
+"w": 1440,
+"h": 900,
+"title": "Live share · Edit together · Edge states"
+},
+"cloud-decisions.html": {
+"x": 0,
+"y": 43560,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud · Decisions a–e"
+},
+"cloud-decisions-2.html": {
+"x": 1520,
+"y": 43560,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud · Decisions f–j"
+},
+"cloud-flow.html": {
+"x": 3040,
+"y": 43560,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud · Flow"
+},
+"cloud-popover.html": {
+"x": 0,
+"y": 44620,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud · Share popover, cloud section"
+},
+"cloud-guest.html": {
+"x": 1520,
+"y": 44620,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud · Guest view of a cloud link"
+},
+"cloud-dashboard.html": {
+"x": 3040,
+"y": 44620,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud · Cloud dashboard (web)"
+},
+"cloud-admin-accounts.html": {
+"x": 0,
+"y": 45680,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud · Admin · Accounts"
+},
+"cloud-admin-canvases.html": {
+"x": 1520,
+"y": 45680,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud · Admin · Canvases and reports"
+},
+"cloud-states.html": {
+"x": 3040,
+"y": 45680,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud · Edge states"
+},
+"cloud-redesign-a-diagnosis.html": {
+"x": 0,
+"y": 47200,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · A · Diagnosis"
+},
+"cloud-redesign-b1-moves.html": {
+"x": 1520,
+"y": 47200,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · B1 · Direction, six moves"
+},
+"cloud-redesign-b2-system.html": {
+"x": 3040,
+"y": 47200,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · B2 · Grid, type, colour, parts"
+},
+"cloud-redesign-c-signin.html": {
+"x": 0,
+"y": 48260,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · C · Sign in (signed out)"
+},
+"cloud-redesign-d-dashboard.html": {
+"x": 1520,
+"y": 48260,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · D · Dashboard, Cloud plan (recommended: rows)"
+},
+"cloud-redesign-d2-fork-frames.html": {
+"x": 3040,
+"y": 48260,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · D2 · Fork: canvases as board frames"
+},
+"cloud-redesign-d3-narrow.html": {
+"x": 0,
+"y": 49320,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · D3 · Dashboard at 390 px"
+},
+"cloud-redesign-e1-free.html": {
+"x": 1520,
+"y": 49320,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · E1 · Dashboard, Free account"
+},
+"cloud-redesign-e2-requested.html": {
+"x": 3040,
+"y": 49320,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · E2 · Dashboard, Free after requesting"
+},
+"cloud-redesign-f-empty.html": {
+"x": 0,
+"y": 50380,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · F · Dashboard, Cloud with nothing uploaded"
+},
+"cloud-redesign-g-admin-accounts.html": {
+"x": 1520,
+"y": 50380,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · G · Admin, accounts and plan panel"
+},
+"cloud-redesign-h-admin-reports.html": {
+"x": 3040,
+"y": 50380,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · H · Admin, canvases and reports"
+},
+"cloud-redesign-i1-messages.html": {
+"x": 0,
+"y": 51440,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · I1 · Message pages"
+},
+"cloud-redesign-i2-legal.html": {
+"x": 1520,
+"y": 51440,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · I2 · Legal page"
+},
+"cloud-redesign-j-language.html": {
+"x": 3040,
+"y": 51440,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · J · Language control"
+},
+"cloud-redesign-j-signin-ko.html": {
+"x": 0,
+"y": 52500,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · J · Sign in, Korean"
+},
+"cloud-redesign-j-dashboard-ko.html": {
+"x": 1520,
+"y": 52500,
+"w": 1440,
+"h": 900,
+"title": "Proposal · Easel Cloud pages · Redesign · J · Dashboard, Korean"
+},
+"cloud-redesign-built-dashboard.html": {
+"x": 0,
+"y": 53560,
+"w": 1440,
+"h": 900,
+"title": "Built · Easel Cloud pages · Dashboard and sign-in"
+},
+"cloud-redesign-built-states.html": {
+"x": 1520,
+"y": 53560,
+"w": 1440,
+"h": 900,
+"title": "Built · Easel Cloud pages · Free, requested, empty, account"
+},
+"cloud-redesign-built-admin.html": {
+"x": 3040,
+"y": 53560,
+"w": 1440,
+"h": 900,
+"title": "Built · Easel Cloud pages · Admin"
+},
+"cloud-redesign-built-pages.html": {
+"x": 0,
+"y": 54620,
+"w": 1440,
+"h": 900,
+"title": "Built · Easel Cloud pages · Messages, report, legal, language"
+}
+},
+"notes": {
+"cr0": {
+"kind": "title",
+"x": 0,
+"y": 46900,
+"maxW": 4500,
+"text": "Proposal · Easel Cloud pages · Redesign — 2026-12-08, not built"
+},
+"ec0": {
+"kind": "title",
+"x": 0,
+"y": 43260,
+"maxW": 4500,
+"text": "Easel Cloud · Always-on share — built 2026-12 (canvas names are plain text)"
+},
+"le0": {
+"kind": "title",
+"x": 0,
+"y": 40600,
+"maxW": 4500,
+"text": "Live share · Edit together — built in 0.7.0 (guest panel is a floating card; follow a person added)"
+},
+"h0": {
+"kind": "title",
+"x": 0,
+"y": 20800,
+"maxW": 3800,
+"text": "Built 2026-11-29 · AI requests go to the agent you're talking to"
+},
+"ha": {
+"kind": "title",
+"x": 0,
+"y": 22700,
+"maxW": 6000,
+"text": "A · Comments for AI"
+},
+"hb": {
+"kind": "title",
+"x": 0,
+"y": 26100,
+"maxW": 6000,
+"text": "B · Request tray"
+},
+"lg0": {
+"kind": "title",
+"x": 0,
+"y": 28000,
+"maxW": 6000,
+"text": "Proposal 2026-12-05 · Logo: three strokes (三) — not built"
+},
+"lg1": {
+"kind": "title",
+"x": 0,
+"y": 31400,
+"maxW": 6000,
+"text": "Proposal 2026-12-05 · Logo: refining C — three strokes first, E second (not built)"
+},
+"lg2": {
+"kind": "title",
+"x": 0,
+"y": 35900,
+"maxW": 8000,
+"text": "Brand guidelines 2026-12-05 · the mark is C3 (heels on the top and bottom strokes); small places use the tile"
+},
+"lg3": {
+"kind": "title",
+"x": 0,
+"y": 37400,
+"maxW": 6000,
+"text": "Comparison 2026-12-05 · heel height (mark.json not changed)"
+},
+"n1": {
+"kind": "title",
+"x": 0,
+"y": -200,
+"maxW": 1400,
+"text": "Easel UI"
+},
+"p0": {
+"kind": "title",
+"x": 0,
+"y": 4100,
+"maxW": 3000,
+"text": "Built 2026-11-12 · from the approved proposals"
+},
+"p1": {
+"kind": "title",
+"x": 0,
+"y": 4400,
+"maxW": 3000,
+"text": "1 · Share a view-only copy"
+},
+"p2": {
+"kind": "title",
+"x": 0,
+"y": 6060,
+"maxW": 3000,
+"text": "2 · Who changed what"
+},
+"p3": {
+"kind": "title",
+"x": 0,
+"y": 7720,
+"maxW": 3000,
+"text": "3 · AI chat"
+},
+"p4": {
+"kind": "title",
+"x": 0,
+"y": 9380,
+"maxW": 3000,
+"text": "4 · Several people and agents on one canvas"
+},
+"p5": {
+"kind": "title",
+"x": 0,
+"y": 13400,
+"maxW": 3000,
+"text": "Later · not built"
+},
+"p6": {
+"kind": "title",
+"x": 0,
+"y": 11060,
+"maxW": 3000,
+"text": "5 · Menus: new board templates, Export PNG, language"
+},
+"s0": {
+"kind": "title",
+"x": 0,
+"y": 14920,
+"maxW": 3800,
+"text": "Built 2026-11-29 · easel.d-t-it.com (site/) · the team on one canvas"
+}
+}
+}

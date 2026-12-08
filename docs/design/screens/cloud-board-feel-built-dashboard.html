@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="board-size" content="1440x900">
+<title>Built · Easel Cloud · Canvases as frames · Dashboard</title>
+<link rel="stylesheet" href="../assets/easel.css">
+<style>
+/* Easel Cloud canvases as frames, as built 2026-12-08: captures of the Worker run locally (wrangler dev) with seeded, genuinely encrypted uploads. Left: the pages. Right: where the build differs from the cloud-board-feel boards, and why. All captures are in docs/pr/cloud-board-feel/built-*.png and zoom/built-*.png. */
+html,body{width:1440px;height:900px;margin:0;background:var(--canvas,#ebe9e4);color:var(--text);font-size:13px;line-height:18px;word-break:keep-all}
+body{padding:40px 56px;box-sizing:border-box;display:grid;grid-template-columns:880px 1fr;grid-template-rows:auto 1fr;gap:24px 40px}
+h1{grid-column:1/3;margin:0;font-size:28px;line-height:36px;font-weight:700}
+.shots{display:grid;grid-template-columns:repeat(2,432px);gap:14px 16px;align-content:start}
+.pair{display:flex;gap:16px}.pair figure{width:200px}.pair figure img{height:440px;object-fit:cover;object-position:top}.pair figure+figure{width:216px}.pair figure+figure img{height:auto}
+.crops{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 16px;align-content:start}
+figure{margin:0;display:flex;flex-direction:column;gap:6px}
+figcaption{font-size:13px;color:var(--muted)}
+figure img{display:block;border-radius:10px;box-shadow:var(--float);width:100%;height:auto}
+ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+li{display:grid;grid-template-columns:28px 1fr;gap:2px 12px;padding:12px 16px;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.n{grid-row:1/3;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:12px;background:var(--text);color:var(--panel);font-size:13px;font-weight:600}
+h2{margin:0;font-size:15px;line-height:21px;font-weight:600}
+p{margin:0;font-size:13px;line-height:19px}
+p .why{color:var(--muted)}
+</style>
+</head>
+<body>
+<h1>Easel Cloud · 지금 버전 · 캔버스를 틀로</h1>
+<div class="shots">
+  <figure><img src="../assets/cloud-board-feel/built/keys-ko-1440.webp" alt=""><figcaption>Easel이 연 탭: 넷 다 틀, 새 댓글 보드는 먹색</figcaption></figure>
+  <figure><img src="../assets/cloud-board-feel/built/mixed-ko-1440.webp" alt=""><figcaption>다른 컴퓨터에서 올린 캔버스 하나: 틀 자리에 한 문장</figcaption></figure>
+  <figure><img src="../assets/cloud-board-feel/built/nokey-ko-1440.webp" alt=""><figcaption>열쇠 없는 탭: 지금 행 그대로, 머리줄 문장만 바뀜</figcaption></figure>
+  <div class="pair">  <figure><img src="../assets/cloud-board-feel/built/keys-ko-390.webp" alt=""><figcaption>390</figcaption></figure>  <figure><img src="../assets/cloud-board-feel/built/fail-en-1440.webp" alt=""><figcaption>열쇠가 맞지 않는 캔버스: 그 칸만 문장</figcaption></figure></div>
+</div>
+<ol>
+  <li><span class="n">1</span><h2>배치는 탭에서 연다</h2><p>주인 세션 전용 경로 GET /dashboard/canvases/&lt;id&gt;/sealed가 매니페스트와 대기 댓글을 암호문으로만 준다. 조회수는 오르지 않고 내린 캔버스도 받는다. 탭이 링크 열쇠로 열고 sessionStorage에 캐시한다. <span class="why">열쇠는 서버로 가지 않는다.</span></p></li>
+  <li><span class="n">2</span><h2>머리줄의 잘린 이름</h2><p>영어는 ‘…’ 뒤에 마침표를 붙이지 않는다. 한국어는 ‘새 댓글 2개가 달렸어요: 이름…’으로 이름을 끝에 둬 조사가 붙지 않는다. <span class="why">보드에는 고치기 전 문장이 그려져 있었다.</span></p></li>
+  <li><span class="n">3</span><h2>새 댓글 줄의 한국어</h2><p>보드의 ‘‘예매 · 좌석 고르기’ 보드에’를 ‘보드 ‘예매 · 좌석 고르기’’로 바꿨다. 보드가 둘 이상이면 ‘보드 2장’. <span class="why">칸이 좁아 말줄임이 붙으면 조사가 잘린다.</span></p></li>
+  <li><span class="n">4</span><h2>내린 캔버스의 선</h2><p>#8a8982(종이 위 2.92:1) 대신 새 토큰 --line-firm #82817a(3.25:1).</p></li>
+  <li><span class="n">5</span><h2>열지 못한 칸과 올리지 않은 칸</h2><p>보드에 없던 두 상태. 복호화가 실패하면 그 칸만 ‘이 탭에서 배치를 열지 못했어요.’로 바뀌고 틀 자리는 그대로 둔다. 아직 올리지 않은 캔버스는 ‘올린 것이 없어 보여 줄 배치가 없어요.’</p></li>
+  <li><span class="n">6</span><h2>바뀌는 순간을 보이지 않는다</h2><p>열쇠가 있는 탭은 head의 k.js가 목록을 숨겨 두고 frames.js가 틀로 바꾼 뒤 보인다(최대 3초 뒤엔 그냥 보임). 측정한 레이아웃 이동은 0.003 이하.</p></li>
+</ol>
+</body>
+</html>
