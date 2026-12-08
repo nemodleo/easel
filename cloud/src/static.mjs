@@ -111,7 +111,7 @@ textarea{min-height:72px;resize:vertical}
 .site-foot nav{display:flex;gap:16px;flex-wrap:wrap}
 .center{min-height:100vh;display:grid;place-items:center;padding:24px}
 .msg{max-width:440px}
-.msg svg{display:block;margin-bottom:24px}
+.msg svg{display:block;margin-bottom:32px}
 .msg h1{font-size:20px;line-height:28px;margin-bottom:8px}
 .msg p{margin:0 0 12px;color:var(--sub);font-size:15px;line-height:24px;word-break:keep-all}
 .msg form{margin-top:16px}

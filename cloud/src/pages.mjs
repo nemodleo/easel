@@ -4,7 +4,7 @@
 // numbers only. Every state-changing form carries the session's CSRF token and is checked with the Origin (auth.mjs csrfOk).
 import { adminEmails, adminLeft, csrfOk, fromHere, isAdmin, sessionOf, signOutSession, signedOutCookie } from "./auth.mjs";
 import { canvasRow, usage } from "./api.mjs";
-import { LOCKUP } from "./brand.mjs";
+import { LOCKUP, WORDMARK } from "./brand.mjs";
 import { bytes, pick } from "./i18n.mjs";
 import { deleteAccount, deleteCanvas, pauseCanvas, restoreCanvas, setPlan } from "./lifecycle.mjs";
 import { legalBody } from "./legal.mjs";
@@ -37,7 +37,7 @@ function topbar(t, { product, tabs, current, email, badge = "", admin = false })
 
 /** A centred message page (sign-in, failures, thanks, guest-facing system pages) */
 export function message(env, t, { title, body, action = "", after = "", status = 200 }) {
-  return html(status, layout(env, t, { title: `${title} — Easel`, main: false, body: `<div class="center"><div class="msg">${LOCKUP}<h1>${esc(title)}</h1><p>${esc(body)}</p>${action}${after}</div></div>` }), {}, env);
+  return html(status, layout(env, t, { title: `${title} — Easel`, main: false, body: `<div class="center"><div class="msg">${WORDMARK}<h1>${esc(title)}</h1><p>${esc(body)}</p>${action}${after}</div></div>` }), {}, env);
 }
 
 /** The line every sign-in entry shows before Google: signing in accepts the terms and acknowledges the privacy policy */
@@ -142,7 +142,7 @@ async function dashboardPost(req, env, t, s, parts) {
   if (parts[0] === "account" && parts[1] === "delete") {
     if (String(form.get("email") ?? "").trim().toLowerCase() !== a.email.toLowerCase()) return redirect("/dashboard/delete", {}, env);
     await deleteAccount(env, a, { actor: "self" });
-    return new Response(layout(env, t, { title: t.deleted, main: false, body: `<div class="center"><div class="msg">${LOCKUP}<h1>${esc(t.deleted)}</h1><p>${esc(t.deletedBody)}</p></div></div>` }), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Set-Cookie": signedOutCookie(), "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; frame-ancestors 'none'" } });
+    return new Response(layout(env, t, { title: t.deleted, main: false, body: `<div class="center"><div class="msg">${WORDMARK}<h1>${esc(t.deleted)}</h1><p>${esc(t.deletedBody)}</p></div></div>` }), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Set-Cookie": signedOutCookie(), "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; frame-ancestors 'none'" } });
   }
   if (parts[0] === "canvases" && ID_RE.test(parts[1] ?? "")) {
     const c = await env.DB.prepare("SELECT * FROM canvases WHERE id = ?1 AND account_id = ?2").bind(parts[1], a.id).first();
@@ -409,7 +409,7 @@ export async function report(req, env, url) {
       layout(env, t, {
         title: `${t.reportTitle} — Easel`,
         main: false,
-        body: `<div class="center"><div class="msg card pad w520">${LOCKUP}<h1>${esc(t.reportTitle)}</h1><p>${esc(t.reportBody)}</p>${errText ? `<p class="err" role="alert">${esc(errText)}</p>` : ""}<form method="post" action="/report"><input type="hidden" name="c" value="${esc(cid)}"><span class="field">${esc(t.reportKind)}</span><div class="seg">${Object.entries(t.kinds)
+        body: `<div class="center"><div class="msg card pad w520">${WORDMARK}<h1>${esc(t.reportTitle)}</h1><p>${esc(t.reportBody)}</p>${errText ? `<p class="err" role="alert">${esc(errText)}</p>` : ""}<form method="post" action="/report"><input type="hidden" name="c" value="${esc(cid)}"><span class="field">${esc(t.reportKind)}</span><div class="seg">${Object.entries(t.kinds)
           .map(([k, v], i) => `<label><input type="radio" name="kind" value="${k}"${i === 0 ? " checked" : ""}><span>${esc(v)}</span></label>`)
           .join("")}</div><label class="field" for="link">${esc(t.reportLink)}</label><input type="url" id="link" name="link" maxlength="${LIMITS.reportLink}" autocomplete="off"><p class="small">${esc(t.reportLinkHint)}</p><label class="field" for="text">${esc(t.reportText)}</label><textarea id="text" name="text" maxlength="${LIMITS.reportText}"></textarea><p class="mt16"><button class="primary" type="submit">${esc(t.reportSend)}</button></p></form><p class="small">${esc(t.reportContact(contact(env)))}</p></div></div>`,
       }),
