@@ -1,5 +1,5 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
-// Checks that source patches touch only the changed span (PLAN.md M5/M6 done criteria)
+// Checks that source patches touch only the changed span (docs/dev/PLAN.md M5/M6 done criteria)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

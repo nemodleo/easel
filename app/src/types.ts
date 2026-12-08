@@ -1,5 +1,5 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
-// board.json format (PLAN.md section 2)
+// board.json format (docs/dev/PLAN.md section 2)
 
 export type BoardItem = {
   x: number;
@@ -108,7 +108,7 @@ export type BoardResponse = { board: Board; files: string[]; missing: string[]; 
 
 export type View = { x: number; y: number; zoom: number };
 
-/** Selected element (path rules in PLAN.md section 3) */
+/** Selected element (path rules in docs/dev/PLAN.md section 3) */
 export type Selection = {
   file: string;
   path: string;

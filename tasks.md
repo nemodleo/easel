@@ -3,7 +3,7 @@
 ## DEV-26 Local design canvas
 
 - Issue: DEV-26 · Branch: `nemodleo/dev-26-design-canvas`
-- Plan (serves as spec): [PLAN.md](PLAN.md)
+- Plan (serves as spec): [docs/dev/PLAN.md](docs/dev/PLAN.md)
 - Goal: a local canvas that shows `docs/design/screens/*.html` as boards and edits the source directly. Claude Code and Codex share selection, screenshots, comments, and layout through MCP.
 - Scope (paths allowed to change): `tools/design-canvas/**`, `docs/design/board.json`, `docs/design/comments.json`, the `design` and `design:install` scripts in the root `package.json`, the root `.mcp.json`, the one design line in `AGENTS.md`
 - Out of scope: the app (`apps/`, `packages/`), root workspaces, Tweaks, Theme menu, real-time co-editing, login
@@ -30,7 +30,7 @@
 - 10/09 M0–M6 done, one commit per milestone.
 - 10/09 M7: created a new screen with Codex → auto-placed and shown; get_selection, place_board, and editing text of the selected element passed. Could not test the Claude Code CLI because its OAuth had expired. HTML and board.json changed during the trial were reverted.
 
-### Follow-up: Claude Design core features (P0–P5, based on PARITY.md)
+### Follow-up: Claude Design core features (P0–P5, based on docs/dev/PARITY.md)
 - Added scope: `docs/design/tokens.json` (when tokens are registered), `docs/design/.trash`, `.refs`, `.thumbs` (each with `.gitignore *`). Tweaks and the Theme menu are now in scope in an alternative form.
 - [x] P0 Safety and bugs: atomic writes, note ids, `/` links, refreshing embedded boards, board.json sorting and one entry per line
 - [x] P1 Canvas basics: board management, right-click, single-history undo, multi-select, snapping, ordering, Focus view, launch screen, Fill window (page-style), board options, search, Minimap, remembered state

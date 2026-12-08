@@ -1,0 +1,44 @@
+name: Bug report
+description: Something in Easel does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. npx easel-canvas --dir …
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Easel version
+      description: "`npx easel-canvas --version`"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      multiple: true
+      options:
+        - Canvas app (local)
+        - MCP server / agent plugin
+        - Export
+        - Live share
+        - Easel Cloud
+        - Other
+  - type: input
+    id: env
+    attributes:
+      label: OS, browser, agent
+      placeholder: macOS 15, Chrome 140, Claude Code

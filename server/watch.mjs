@@ -1,5 +1,5 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
-// Design folder watcher: when HTML changes, notify so only that board is redrawn; new files are auto-placed in board.json. PLAN.md ch. 7 M2.
+// Design folder watcher: when HTML changes, notify so only that board is redrawn; new files are auto-placed in board.json. docs/dev/PLAN.md ch. 7 M2.
 // Changes the app did not make (agents' own file tools, editors) are handed to the undo history, which records them as steps.
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -16,7 +16,7 @@ export function watchDesign({ dir, store, broadcast, history, stamps = createSta
   // The whole design folder: a stylesheet, image or font a board loads may sit anywhere in it (assets/ mostly)
   const watcher = chokidar.watch([dir, screensDir, store.boardPath], {
     ignoreInitial: true,
-    // Ignore iCloud placeholders (.icloud) and hidden files (PLAN.md ch. 9)
+    // Ignore iCloud placeholders (.icloud) and hidden files (docs/dev/PLAN.md ch. 9)
     ignored: (p) => {
       const base = path.basename(p);
       return base.startsWith(".") || base.endsWith(".icloud");

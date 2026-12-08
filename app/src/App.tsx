@@ -1,7 +1,7 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
 // App shell: board.json state; the canvas fills the window and the tools float on it (direction A): the left card (project, pages,
 // boards), the navigation card (minimap, zoom), the inspector card (Share, Ask AI, View; Properties or AI), the dock (new board, tools,
-// undo) and the context line above it (hint or element toolbar). Context menus, a single undo history. PLAN.md section 5.
+// undo) and the context line above it (hint or element toolbar). Context menus, a single undo history. docs/dev/PLAN.md section 5.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { BoardTags, ChangeOutline, HistoryMenu, TagPopover, useActivity, type GuestGroup, type Step, type Tag } from "./activity";

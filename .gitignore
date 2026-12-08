@@ -4,6 +4,11 @@ dist/
 reference/
 .env
 .env.*
+# Wrangler's local secrets (wrangler dev reads them) and key material
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
 .DS_Store
 *.log
 # Temporary folders created by tests (inside the design folder)

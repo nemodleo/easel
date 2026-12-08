@@ -1,5 +1,5 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
-// Server API and WebSocket calls. PLAN.md section 4.
+// Server API and WebSocket calls. docs/dev/PLAN.md section 4.
 import type { Board, BoardResponse } from "./types";
 
 export const clientId = Math.random().toString(36).slice(2);

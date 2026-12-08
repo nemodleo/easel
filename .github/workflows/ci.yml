@@ -1,0 +1,41 @@
+# Typecheck, build and the headless test suite on every pull request and every push to main.
+# No secrets, no deploys, read-only token. The Playwright e2e suite (npm run test:e2e) is not run here; see CONTRIBUTING.md.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run i18n:check
+      # Several unit tests start the app server, which needs the app build (dist/)
+      - run: npm run build
+      # Screenshot, thumbnail and PDF/PNG tests drive a real headless Chromium
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
