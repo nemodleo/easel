@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { api } from "./api";
 import { Icon, type IconName } from "./icons";
+import { CloudSection } from "./cloud";
 import { LiveFace, LiveSection, useLiveState } from "./live";
 import { strings } from "./strings";
 import type { Page } from "./types";
@@ -222,6 +223,7 @@ export function ShareButton({ pages, currentPage, selected, owner = "", onRename
           }}
         >
           <LiveSection owner={owner} onRename={onRename} onFollowed={() => setOpen(false)} />
+          <CloudSection owner={owner} />
           <h4>{strings.share.title}</h4>
           <div className="oc-seg" role="radiogroup" aria-label={strings.share.scope}>
             <button role="radio" aria-checked={sc === "all"} className={sc === "all" ? "on" : ""} onClick={() => setScope("all")}>

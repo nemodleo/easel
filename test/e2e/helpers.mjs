@@ -68,6 +68,13 @@ export async function startEnv({ root = TOOL, env: extra = {} } = {}) {
       const r = await fetch(url + p, { method, headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
       return { status: r.status, body: await r.json().catch(() => null) };
     },
+    /** Stops the server (start() brings it back on the same port and folder) */
+    async stop() {
+      const done = new Promise((r) => proc.once("exit", r));
+      proc.kill();
+      await done;
+    },
+    start: () => boot(),
     /** Stops the server and starts it again on the same port and folder (its in-memory undo history is gone) */
     async restart() {
       const done = new Promise((r) => proc.once("exit", r));

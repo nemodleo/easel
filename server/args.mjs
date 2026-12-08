@@ -25,7 +25,7 @@ export const DEFAULT_DIR = defaultDir();
 const expand = (p) => path.resolve(p.replace(/^~(?=\/)/, process.env.HOME ?? "~"));
 
 export function parseArgs(argv = process.argv.slice(2)) {
-  const out = { command: null, dir: null, port: DEFAULT_PORT, portGiven: false, dirGiven: false, agents: null, dryRun: false, json: false, out: null, page: null, boards: null, singleFile: false, pdf: false, png: false, permission: false, chat: false, open: false, noOpen: false, demo: false, init: false, help: false, version: false, prod: false, relay: null };
+  const out = { command: null, dir: null, port: DEFAULT_PORT, portGiven: false, dirGiven: false, agents: null, dryRun: false, json: false, out: null, page: null, boards: null, singleFile: false, pdf: false, png: false, permission: false, chat: false, open: false, noOpen: false, demo: false, init: false, help: false, version: false, prod: false, relay: null, cloud: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => argv[++i];
@@ -35,6 +35,8 @@ export function parseArgs(argv = process.argv.slice(2)) {
     else if (a.startsWith("--port=")) out.port = Number(a.slice(7));
     else if (a === "--relay") out.relay = next() ?? null;
     else if (a.startsWith("--relay=")) out.relay = a.slice(8);
+    else if (a === "--cloud") out.cloud = next() ?? null;
+    else if (a.startsWith("--cloud=")) out.cloud = a.slice(8);
     else if (a === "--agents") out.agents = next();
     else if (a.startsWith("--agents=")) out.agents = a.slice(9);
     else if (a === "--dry-run") out.dryRun = true;

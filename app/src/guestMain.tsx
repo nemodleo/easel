@@ -1,6 +1,7 @@
 // AI-generated with Claude Code, 2026-12-05, reviewed by Hyun Park
 // The live-share guest page (vite --mode guest), on the board host (room.easel…), inside the shell page that holds the key
-// (app/live/shell). It never talks to the network: every request goes up to the shell by postMessage, and the shell seals it to the
+// (app/live/shell). The same page shows an Easel Cloud copy: the shell then answers from the copy (hello carries `cloud`), there is
+// nobody else here, and a view link asks for no name. It never talks to the network: every request goes up to the shell by postMessage, and the shell seals it to the
 // owner. Boards are frames under /b/<room>/…, which the service worker (app/live/room/sw.js) answers through this page.
 // window.EASEL_LIVE = { shell: "<shell origin>" } comes from config.js next to it.
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -24,7 +25,7 @@ declare global {
 }
 
 type Res = { status: number; type: string; body: ArrayBuffer };
-type Hello = { role: LiveRole; owner: string; title: string; you: { id: number; color: string }; rejoin?: string };
+type Hello = { role: LiveRole; owner: string; title: string; you: { id: number; color: string }; rejoin?: string; cloud?: { at: string; report: string } };
 type FromShell =
   | ({ t: "hello" } & Hello)
   | { t: "people"; people: LivePerson[] }
@@ -226,6 +227,8 @@ function Guest() {
     const on = (m: FromShell) => {
       if (m.t === "hello" || (m.t === "state" && m.s === "back")) {
         if (m.t === "hello") setHello(m), (youRef.current = m.you.id);
+        // A cloud copy by a view link: nothing is posted, so no name is asked
+        if (m.t === "hello" && m.cloud && m.role !== "comment" && joinedRef.current == null) (joinedRef.current = ""), setJoined("");
         const resume = !online && stampsRef.current != null;
         online = true;
         setConn("on");
@@ -359,15 +362,16 @@ function Guest() {
             people: conn === "on" ? people : [],
             peers: peerSource,
             views: viewSource,
-            sharing: !!joined && conn === "on",
-            onView: sendView,
+            sharing: !!joined && conn === "on" && !hello.cloud,
+            onView: hello.cloud ? () => {} : sendView,
             reloadKeys,
             screens,
             offline,
-            onCursor: (at) => joined && conn === "on" && post({ t: "pres", at }),
+            onCursor: (at) => joined && conn === "on" && !hello.cloud && post({ t: "pres", at }),
             onComment: (file, text) => send({ file, path: "", text }),
             onReply: (id, text) => send({ action: "reply", id, text }),
             edit,
+            cloud: hello.cloud,
           }}
         />
       ) : (
@@ -375,7 +379,7 @@ function Guest() {
           {conn === "off" ? strings.live.reconnecting : strings.live.connecting}
         </div>
       )}
-      {hello && !joined && <NamePrompt hello={hello} onJoin={join} />}
+      {hello && joined == null && <NamePrompt hello={hello} onJoin={join} />}
     </>
   );
 }
