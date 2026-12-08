@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud · Edge states</title>
+<link rel="stylesheet" href="../assets/easel.css">
+<style>
+/* Easel Cloud proposal, drawn with the app's own stylesheet (0.7.0, Korean). Everything with an ec- class is the proposal; orange letters match the decisions boards. */
+html,body,#root{width:1440px;height:900px}
+/* ---- Easel Cloud proposal (ec-) ---- */
+.ec-l{position:absolute;z-index:600;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:11px;background:var(--accent);color:var(--accent-text);font:600 13px/1 var(--sans,system-ui);box-shadow:0 0 0 2px var(--panel)}
+.ec-li{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;border-radius:10px;background:var(--accent);color:var(--accent-text);font-size:13px;line-height:1;font-weight:600;vertical-align:-4px}
+.ec-note{position:absolute;z-index:500;display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:12px;background:var(--panel);box-shadow:var(--float),inset 0 0 0 1px var(--line);font-size:14px;line-height:21px;color:var(--text);word-break:keep-all}
+.ec-note h3{margin:0;display:flex;align-items:center;gap:8px;font-size:15px;line-height:22px;font-weight:600}
+.ec-note p{margin:0}
+.ec-note .ec-why{color:var(--muted)}
+.ec-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:13px;line-height:20px;font-weight:600;white-space:nowrap}
+.ec-tag.free{background:var(--panel-2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.ec-tag.paid{background:var(--accent-weak);color:var(--accent)}
+.ec-cloud{flex:none}
+
+html,body{margin:0;background:var(--canvas,#ebe9e4);color:var(--text);font-size:13px;line-height:18px;word-break:keep-all}
+
+body{padding:28px 32px;box-sizing:border-box}
+h1{margin:0 0 4px;font-size:26px;line-height:34px;font-weight:700}
+.lead{margin:0 0 16px;font-size:15px;line-height:22px;color:var(--muted)}
+.g{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:374px 374px;gap:16px}
+.c{display:flex;flex-direction:column;border-radius:12px;background:color-mix(in srgb,var(--panel) 45%,transparent);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.ch{flex:none;display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--panel);box-shadow:inset 0 -1px 0 var(--line);font-size:15px;line-height:20px;font-weight:600}
+.ch span.m{font-weight:400;font-size:13px;color:var(--muted)}
+.cb{flex:1;display:flex;flex-direction:column;gap:10px;padding:14px 16px;min-height:0}
+.pop{display:flex;flex-direction:column;padding:4px 16px 14px;border-radius:12px;background:var(--panel);box-shadow:var(--float);font-size:13px;line-height:19px}
+.pop .hd{display:flex;align-items:center;gap:8px;height:40px;font-size:15px;font-weight:600}
+.pop .hd .r{margin-left:auto;font-size:13px;font-weight:400;color:var(--muted)}
+.pop p{margin:0;color:var(--muted)}
+.pop p.t{color:var(--text)}
+.pop .warn{color:var(--warn)}
+.main{height:32px;margin-top:10px;border:0;border-radius:8px;background:var(--text);color:var(--panel);font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.main[disabled]{opacity:.35}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.row a{color:var(--text);text-decoration:underline;text-underline-offset:2px;font-size:13px}
+.bar{height:6px;border-radius:3px;background:var(--panel-2);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--text)}
+.gp{display:flex;flex-direction:column;gap:8px;padding:20px 22px;border-radius:12px;background:var(--panel);box-shadow:var(--float)}
+.gp .lg{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;margin-bottom:4px}
+.gp b{font-size:17px;line-height:24px}
+.gp p{margin:0;font-size:13px;line-height:20px;color:var(--muted)}
+.gp a{font-size:13px;color:var(--text);text-decoration:underline;text-underline-offset:2px}
+.toast{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:12px;background:var(--panel);box-shadow:var(--float);font-size:13px;line-height:19px}
+.toast i{flex:none;width:8px;height:8px;margin-top:6px;border-radius:4px;background:var(--warn)}
+.who{font-size:13px;line-height:18px;color:var(--muted);font-weight:600}
+.dlg{display:flex;flex-direction:column;gap:10px;padding:20px 22px;border-radius:12px;background:var(--panel);box-shadow:var(--shadow-2)}
+.dlg b{font-size:17px;line-height:24px}
+.dlg p{margin:0;font-size:13px;line-height:20px}
+.dlg .in{height:34px;padding:0 10px;border-radius:8px;background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;font-size:14px;color:var(--muted)}
+.dlg .bt{display:flex;justify-content:flex-end;gap:8px}
+.dlg .bt span{height:32px;padding:0 14px;border-radius:8px;display:flex;align-items:center;font-size:13px;font-weight:600;background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line)}
+.dlg .bt span.x{background:var(--warn);color:#fff;box-shadow:none;opacity:.4}
+
+</style>
+</head>
+<body><h1>Easel Cloud · 가장자리 상태</h1><p class="lead">한도, 낮아짐, 내려감, 로그인 실패, 올리기 실패, 계정 삭제. 게스트에게는 이유를 짧게, 공유한 사람에게는 날짜와 할 일을 같이.</p><div class="g"><div class="c"><div class="ch"><span class="ec-li">f</span>한도에 닿았을 때<span class="m">Easel · 공유 팝오버</span></div><div class="cb"><span class="who">캔버스 수</span><div class="pop"><div class="hd"><svg class="ec-cloud" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M5.5 14.5H13a3 3 0 0 0 .5-5.96A4.5 4.5 0 0 0 4.8 9.6 2.5 2.5 0 0 0 5.5 14.5Z"/></svg>클라우드<span class="r">20 / 20</span></div><p class="t">캔버스 20개를 모두 쓰고 있어요. 대시보드에서 안 쓰는 캔버스를 내리면 올릴 수 있어요.</p><div class="row"><button class="main" disabled style="margin:0;flex:1">클라우드에 올리기</button><a>대시보드 열기</a></div></div><span class="who">캔버스 하나의 크기</span><div class="pop"><div class="hd"><svg class="ec-cloud" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M5.5 14.5H13a3 3 0 0 0 .5-5.96A4.5 4.5 0 0 0 4.8 9.6 2.5 2.5 0 0 0 5.5 14.5Z"/></svg>클라우드<span class="r"></span></div><p class="t">이 캔버스는 132MB라 한 캔버스 한도(100MB)를 넘어요. 가장 큰 파일은 hero.mp4(84MB)예요.</p></div></div></div><div class="c"><div class="ch"><span class="ec-li">g</span>요금제가 낮아졌을 때<span class="m">공유한 사람 · 게스트</span></div><div class="cb"><div class="toast"><i></i><span>Cloud 기간이 끝나 올린 캔버스 3개가 멈췄어요. 1월 5일까지 보관되고, 그 안에 다시 열리면 그대로 돌아와요. <a style="text-decoration:underline">대시보드</a></span></div><span class="who">게스트가 링크를 열면</span><div class="gp"><div class="lg"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><rect x="0" y="0" width="20" height="20" rx="4.38" fill="#111111"/><path fill="#ebeae6" shape-rendering="crispEdges" d="M5 3h10v2h-10zM5 9h9v2h-9zM5 15h10v2h-10zM5 5h2v1h-2zM5 14h2v1h-2z"/></svg>
+Easel</div><b>지금은 볼 수 없는 캔버스예요</b><p>공유한 사람의 요금제가 바뀌어 잠시 멈췄어요. 다시 열리면 같은 링크로 볼 수 있어요. 받은 링크를 지우지 마세요.</p></div></div></div><div class="c"><div class="ch"><span class="ec-li">g</span>관리자가 내렸을 때<span class="m">게스트 · 공유한 사람</span></div><div class="cb"><div class="gp"><div class="lg"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><rect x="0" y="0" width="20" height="20" rx="4.38" fill="#111111"/><path fill="#ebeae6" shape-rendering="crispEdges" d="M5 3h10v2h-10zM5 9h9v2h-9zM5 15h10v2h-10zM5 5h2v1h-2zM5 14h2v1h-2z"/></svg>
+Easel</div><b>운영 정책에 따라 내려간 캔버스예요</b><p>이 링크로는 더 이상 볼 수 없어요.</p><a>신고·문의 hello@d-t-it.com</a></div><span class="who">공유한 사람의 Easel (메일도 같은 내용)</span><div class="pop"><div class="hd"><svg class="ec-cloud" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M5.5 14.5H13a3 3 0 0 0 .5-5.96A4.5 4.5 0 0 0 4.8 9.6 2.5 2.5 0 0 0 5.5 14.5Z"/></svg>클라우드<span class="r">내림</span></div><p class="t warn">운영자가 이 캔버스를 내렸어요.</p><p>사유: 피싱·사칭 · 12월 7일 · 1월 6일에 지워져요. 이의가 있으면 hello@d-t-it.com으로 알려 주세요.</p></div></div></div><div class="c"><div class="ch"><span class="ec-li">i</span>로그인이 안 됐을 때<span class="m">Easel · 브라우저</span></div><div class="cb"><div class="pop"><div class="hd"><svg class="ec-cloud" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M5.5 14.5H13a3 3 0 0 0 .5-5.96A4.5 4.5 0 0 0 4.8 9.6 2.5 2.5 0 0 0 5.5 14.5Z"/></svg>클라우드<span class="r"></span></div><p class="t">로그인하지 못했어요. 브라우저에서 취소했거나 10분이 지났어요.</p><button class="main">다시 시도</button></div><span class="who">브라우저 (cloud.easel.d-t-it.com)</span><div class="gp"><div class="lg"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><rect x="0" y="0" width="20" height="20" rx="4.38" fill="#111111"/><path fill="#ebeae6" shape-rendering="crispEdges" d="M5 3h10v2h-10zM5 9h9v2h-9zM5 15h10v2h-10zM5 5h2v1h-2zM5 14h2v1h-2z"/></svg>
+Easel</div><b>Easel로 돌아가지 못했어요</b><p>로그인은 됐지만 Easel이 응답하지 않아요. Easel이 켜져 있는지 확인하고, Easel에서 다시 시도하세요. 이 창은 닫아도 돼요.</p></div></div></div><div class="c"><div class="ch"><span class="ec-li">a</span>올리는 중 · 실패 · 오프라인<span class="m">Easel · 공유 팝오버</span></div><div class="cb"><div class="pop"><div class="hd"><svg class="ec-cloud" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M5.5 14.5H13a3 3 0 0 0 .5-5.96A4.5 4.5 0 0 0 4.8 9.6 2.5 2.5 0 0 0 5.5 14.5Z"/></svg>클라우드<span class="r">62%</span></div><p class="t">올리는 중 · 11.4 / 18.4MB</p><div class="bar"><i style="width:62%"></i></div><p style="margin-top:8px">암호화한 뒤 올려요. 끝나기 전까지 링크는 이전 사본을 보여 줘요.</p></div><div class="pop"><div class="hd"><svg class="ec-cloud" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M5.5 14.5H13a3 3 0 0 0 .5-5.96A4.5 4.5 0 0 0 4.8 9.6 2.5 2.5 0 0 0 5.5 14.5Z"/></svg>클라우드<span class="r">오프라인</span></div><p class="t warn">올리지 못했어요. 인터넷 연결을 확인하세요.</p><p>링크는 2시간 전 사본을 계속 보여 줘요. 연결되면 저절로 다시 올려요.</p><button class="main">다시 시도</button></div></div></div><div class="c"><div class="ch"><span class="ec-li">j</span>계정 삭제<span class="m">대시보드 › 계정</span></div><div class="cb"><div class="dlg"><b>계정을 지울까요?</b><p>올린 캔버스 3개와 아직 받지 않은 댓글 2개가 바로 지워지고, 모든 링크가 열리지 않아요. 되돌릴 수 없어요. 이 컴퓨터의 디자인 파일은 그대로예요.</p><p style="color:var(--muted)">기록에는 계정 번호만 남고 이메일은 지워져요.</p><label class="field" style="font-size:13px;color:var(--muted)">확인하려면 이메일을 입력하세요<span class="in">hyun.park@gmail.com</span></label><div class="bt"><span>취소</span><span class="x">계정 지우기</span></div></div></div></div></div></body>
+</html>
