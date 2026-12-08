@@ -1,0 +1,191 @@
+/* Easel Cloud sign-in that shows it, round 2 (proposal, 2026-12-08). Added on top of cloud.css (the built stylesheet), no other file.
+   The demonstration is the page's main object: the full 1128 column, under the headline and the sign-in card.
+   Your Easel (columns 1-5, 456) · Easel Cloud (6-7, 168) · a guest's browser (8-12, 456). Easel closes and its surface goes dark;
+   the guest's surface does not change; a guest's comment travels into the cloud and waits there, sealed; Easel opens and the comment
+   lands on the same board. The cloud holds the same three boards as solid blocks: a sealed copy the server cannot open.
+
+   States live on #demo as data-s: 0 open, 1 closed, 2 closed + a comment waiting, 3 open + the comment delivered. The markup ships at
+   2 with .still (one frame that says the whole promise): no JavaScript, reduced motion, and owners Easel sent here with link keys see
+   it. signin-head.js adds html.demo-play before the first paint when the demo will play; until signin.js starts it (.run), the stage
+   draws as state 0. G below = "the state is real": :is(html:not(.demo-play) .demo, .demo.run). */
+
+/* ---------- Page: the wordmark in a 72 bar, then the hero grid (headline + caption in 1-7, card in 8-12, the stage in 1-12) */
+.signin .brand { height: 72px; display: flex; align-items: center; }
+.signin .brand svg { height: 28px; width: auto; }
+.signin .hero { padding-top: 24px; grid-template-rows: auto 1fr auto; align-items: start; }
+.signin .say { margin-top: 0; grid-column: 1 / 8; grid-row: 1; }
+.signin .card { grid-column: 8 / 13; grid-row: 1 / 3; margin-top: 0; padding: 24px; gap: 12px; }
+.signin .card .body { min-height: 24px; }
+.signin .card .req { margin-top: 4px; }
+.demo { display: contents; }
+.ctl { grid-column: 1 / 8; grid-row: 2; align-self: end; display: flex; align-items: flex-start; gap: 24px; margin-top: 32px; }
+.stage { grid-column: 1 / -1; grid-row: 3; margin-top: 32px; }
+.signin .newto { margin-top: 56px; padding-top: 28px; box-shadow: inset 0 1px 0 var(--line-strong); align-items: center; }
+.signin .newto .nt { grid-column: 1 / 8; display: grid; gap: 4px; }
+.signin .newto .cmd { grid-column: 9 / 13; }
+
+/* ---------- Caption (the step in words, 01-04) and the one control (outlined; orange stays on the Google button's side) */
+.ctl .cap { flex: 1; min-height: 48px; }
+.cap > span { display: none; }
+.cap .no { font: 13px/1 var(--mono); color: var(--muted); margin-right: 12px; }
+.ctl .go { display: none; flex: none; margin-top: -8px; }
+/* the three labels share one cell, and the width is set in em (136 at 16 px): neither a label change nor the font arriving moves it */
+.demo-js .ctl .go { display: inline-grid; justify-items: center; width: 8.5em; }
+.go > span { grid-area: 1 / 1; visibility: hidden; }
+
+/* ---------- The stage: 456 + 24 + 168 + 24 + 456 = 1128; rows: name, surface (316), status */
+.stage { --e: cubic-bezier(0.2, 0, 0, 1); --pop: cubic-bezier(0.2, 0.8, 0.2, 1); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 168px minmax(0, 1fr); column-gap: 24px; grid-template-areas: "mn cn gn" "ms cs gs" "ml . gl"; }
+.who { display: contents; }
+.mine .nm { grid-area: mn; } .mine .surf { grid-area: ms; } .mine .l1 { grid-area: ml; }
+.vault .nm { grid-area: cn; margin-left: 16px; } .vault .box { grid-area: cs; }
+.guest .nm { grid-area: gn; } .guest .surf { grid-area: gs; } .guest .l1 { grid-area: gl; }
+.nm { padding-bottom: 8px; }
+.l1 { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 16px; line-height: 24px; }
+.mine .w-off { display: none; }
+
+/* A surface: the canvas as the app and the link page draw it — the canvas name, board titles above the boards (13 / 600), the
+   boards. The boards are drawn in em; 1 em = 10 px when the surface is 456 wide (2.193cqw), so they scale with the surface. */
+.surf { position: relative; container-type: inline-size; background: var(--sheet-2); border-radius: 12px; box-shadow: var(--frame); overflow: hidden; transition: background-color 400ms var(--e); }
+.surf .in { padding: 0 16px 84px; transition: opacity 280ms var(--e); }
+.surf .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 44px; white-space: nowrap; }
+.surf .bar .mut { flex: 1; text-align: left; } /* after the name, not pushed right: its start does not move when a font arrives */
+.signin .consent a { white-space: nowrap; }
+.boards { display: flex; justify-content: center; align-items: flex-end; gap: 1.2em; font-size: 2.193cqw; }
+.bb { position: relative; }
+.bt { font-size: 13px; line-height: 20px; font-weight: 600; margin-bottom: 6px; white-space: nowrap; }
+.gone { position: absolute; inset: 0; display: grid; place-items: center; font-size: 16px; line-height: 24px; color: #a9a9a3; opacity: 0; transition: opacity 240ms var(--e); }
+
+/* The comment pin: the app's numbered ink pin with its white ring, on the ticket's SEAT cell */
+.pin { position: absolute; left: 40%; top: 70%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 12px; background: var(--ink); color: #fff; font: 600 13px/24px var(--sans); font-style: normal; text-align: center; box-shadow: 0 0 0 2px #fff; opacity: 0; transform: scale(0.5); transition: opacity 240ms var(--e), transform 240ms var(--pop); }
+/* The comment as the link page and the app show it: a card on the canvas under the boards (who, on which board, then the words) */
+.bub { position: absolute; left: 16px; right: 16px; bottom: 16px; display: grid; gap: 2px; padding: 8px 12px; border-radius: 10px; background: var(--sheet); box-shadow: var(--float); opacity: 0; transform: translateY(6px); transition: opacity 280ms var(--e), transform 280ms var(--e); }
+.bub .hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 20px; white-space: nowrap; }
+.bub .t13s .mut { font-weight: 400; }
+.bub .new { height: 20px; padding: 0 7px; }
+
+/* ---------- The boards: three screens of one film-festival canvas. Their own colours (ink, bone, signal red); type is Instrument
+   Sans condensed (font-stretch 75%, already on the page) and the system mono. Pictures, not reading text. */
+.art { position: relative; height: 23.2em; display: flex; flex-direction: column; padding: 0.9em; overflow: hidden; background: #111; color: #f4f1ea; box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.08), 0 6px 16px -10px rgba(17, 17, 17, 0.35); word-spacing: 0; line-height: 1.1; }
+.art p { margin: 0; }
+.art .sm { display: flex; justify-content: space-between; gap: 0.6em; font: 0.5em/1.3 var(--mono); letter-spacing: 0.04em; opacity: 0.85; }
+.art .big, .art .lg b, .art .cells p, .art .cta { font-weight: 700; font-stretch: 75%; text-transform: uppercase; letter-spacing: 0; }
+/* two lines, their height fixed in em, no wrapping: nothing below moves when the font arrives */
+.art .big { line-height: 0.84; height: 1.68em; white-space: nowrap; }
+.art .cta, .art .lg, .art .cells p { white-space: nowrap; }
+.art .r { color: #e8442a; }
+.art .lg { display: flex; align-items: baseline; }
+.art .lg b { font-size: 1.3em; line-height: 1; }
+.art .lg b:first-child { flex: none; width: 2.07em; } /* INTER, measured: CUT starts in the same place before and after the font arrives */
+.art .cta { background: #e8442a; color: #fff; font-size: 1.1em; padding: 0.5em 0.7em; margin: auto -0.82em 0; }
+.poster { width: 17.4em; }
+.poster .big { font-size: 5.4em; margin-top: auto; }
+.poster .rule { display: block; height: 0.5em; background: #e8442a; margin: 0.6em -0.9em 0.7em; }
+.poster .lg span { margin-left: auto; font: 0.45em var(--mono); opacity: 0.85; }
+.ticket { width: 10.7em; }
+.ticket .sm { margin-top: 0.5em; }
+.ticket .big { font-size: 3.1em; margin-top: 0.5em; }
+.ticket .cells { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5em 0.6em; margin-top: 1em; padding-top: 0.6em; box-shadow: inset 0 1px 0 rgba(244, 241, 234, 0.3); }
+.ticket .cells p { font-size: 1.5em; line-height: 1; }
+.ticket .cells span { display: block; font: 400 0.33em/1.4 var(--mono); letter-spacing: 0.04em; opacity: 0.8; }
+.ticket .cta { margin: auto -0.82em 0.5em; }
+.seats { width: 10.7em; background: #f4f1ea; color: #111; }
+.seats .scr { display: block; height: 0.25em; background: #111; margin: 1.6em 0.8em 0.3em; }
+.seats .c { justify-content: center; }
+.seats .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.32em; margin: 1em 0.2em 0; }
+.seats .grid i { aspect-ratio: 1; background: #fff; box-shadow: inset 0 0 0 0.1em #8a8982; }
+.seats .grid i.x { background: #cfccc3; box-shadow: none; }
+.seats .grid i.s { background: #e8442a; box-shadow: none; }
+.seats .k { margin-top: auto; margin-bottom: 0.6em; }
+
+/* ---------- Easel Cloud: a sheet between the two surfaces, joined to both by a line. It holds the same three boards as solid blocks
+   (the sealed copy) and a slot where a guest's comment waits for Easel. */
+.vault .box { position: relative; display: flex; flex-direction: column; gap: 12px; margin: 0 16px; padding: 16px; border-radius: 12px; background: var(--sheet); box-shadow: var(--frame); }
+.wire { position: absolute; top: 50%; width: 40px; height: 0; border-top: 1px solid var(--ink); transition: opacity 240ms var(--e); }
+.wire.a { right: 100%; }
+.wire.b { left: 100%; }
+.wire.cut { border-top: 1px dashed var(--line-firm); opacity: 0; }
+/* The blocks sit at the boards' height in the two surfaces (70 from the top: 16 + 54), 58 tall = 232 x 0.25, widths 26/26/42 ≈ 107/107/174 x 0.25, each under a bar for its title. The slot is the comment card's height (58) and bottom. */
+.sb { display: flex; align-items: flex-end; gap: 4px; padding-top: 54px; }
+.sb i { position: relative; height: 58px; background: var(--ink); }
+.sb i::before { content: ""; position: absolute; left: 0; top: -12px; width: 70%; height: 4px; border-radius: 2px; background: var(--line-strong); }
+.sb .s1, .sb .s2 { width: 26px; } .sb .s3 { width: 42px; }
+.vt { display: grid; gap: 0; }
+.wait { margin-top: auto; display: grid; gap: 4px; }
+.slot { display: grid; place-items: center; height: 58px; border: 1px dashed var(--line-strong); border-radius: 8px; transition: background-color 240ms var(--e), border-color 240ms var(--e); }
+.slot > span { grid-area: 1 / 1; transition: opacity 200ms var(--e); }
+.slot .f { opacity: 0; color: #fff; font-size: 13px; line-height: 20px; font-weight: 600; }
+/* The comment on its way: the same ink pin, 24 px, moved by signin.js */
+.fly { position: absolute; left: 0; top: 0; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 12px; background: var(--ink); color: #fff; font: 600 13px/24px var(--sans); font-style: normal; text-align: center; box-shadow: 0 0 0 2px #fff; opacity: 0; pointer-events: none; z-index: 3; }
+
+/* ---------- Before the demo starts (JavaScript on, it will play): state 0 */
+.demo-play .demo:not(.run) .cap [data-k="0"] { display: inline; }
+.demo-play .demo:not(.run) .go [data-b="close"] { visibility: visible; }
+
+/* ---------- Words for the state */
+:is(html:not(.demo-play) .demo, .demo.run).still .cap [data-k="s"] { display: inline; }
+:is(html:not(.demo-play) .demo, .demo.run):not(.still)[data-s="0"] .cap [data-k="0"],
+:is(html:not(.demo-play) .demo, .demo.run):not(.still)[data-s="1"] .cap [data-k="1"],
+:is(html:not(.demo-play) .demo, .demo.run):not(.still)[data-s="2"] .cap [data-k="2"],
+:is(html:not(.demo-play) .demo, .demo.run):not(.still)[data-s="3"] .cap [data-k="3"] { display: inline; }
+:is(html:not(.demo-play) .demo, .demo.run)[data-s="0"] .go [data-b="close"],
+:is(html:not(.demo-play) .demo, .demo.run):is([data-s="1"], [data-s="2"]) .go [data-b="open"],
+:is(html:not(.demo-play) .demo, .demo.run)[data-s="3"] .go [data-b="again"] { visibility: visible; }
+
+/* ---------- 1 and 2: Easel is closed. Its surface goes dark (400 ms) and empties; the line to the cloud breaks; the guest's does not change */
+:is(html:not(.demo-play) .demo, .demo.run):is([data-s="1"], [data-s="2"]) .mine .surf { background: #111; }
+:is(html:not(.demo-play) .demo, .demo.run):is([data-s="1"], [data-s="2"]) .mine .in { opacity: 0; }
+:is(html:not(.demo-play) .demo, .demo.run):is([data-s="1"], [data-s="2"]) .mine .gone { opacity: 1; transition-delay: 200ms; }
+:is(html:not(.demo-play) .demo, .demo.run):is([data-s="1"], [data-s="2"]) .mine .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+:is(html:not(.demo-play) .demo, .demo.run):is([data-s="1"], [data-s="2"]) .mine .w-on { display: none; }
+:is(html:not(.demo-play) .demo, .demo.run):is([data-s="1"], [data-s="2"]) .mine .w-off { display: inline; }
+:is(html:not(.demo-play) .demo, .demo.run):is([data-s="1"], [data-s="2"]) .wire.a { opacity: 0; }
+:is(html:not(.demo-play) .demo, .demo.run):is([data-s="1"], [data-s="2"]) .wire.a.cut { opacity: 1; }
+
+/* ---------- 2 and 3: a guest has commented (pin at 0, the card at 120 ms) */
+:is(html:not(.demo-play) .demo, .demo.run):is([data-s="2"], [data-s="3"]) .guest .pin { opacity: 1; transform: none; }
+:is(html:not(.demo-play) .demo, .demo.run):is([data-s="2"], [data-s="3"]) .guest .bub { opacity: 1; transform: none; transition-delay: 120ms; }
+/* 2: the comment reaches the cloud (the pin leaves at 600 ms and lands in the slot at 1500 ms) */
+:is(html:not(.demo-play) .demo, .demo.run)[data-s="2"] .slot { background: var(--ink); border-color: var(--ink); transition-delay: 1500ms; }
+:is(html:not(.demo-play) .demo, .demo.run)[data-s="2"] .slot .e { opacity: 0; transition-delay: 1500ms; }
+:is(html:not(.demo-play) .demo, .demo.run)[data-s="2"] .slot .f { opacity: 1; transition-delay: 1500ms; }
+/* 3: Easel is open again; the comment leaves the slot at 600 ms, lands on the ticket at 1500, its card follows at 1620 */
+:is(html:not(.demo-play) .demo, .demo.run)[data-s="3"] .slot, :is(html:not(.demo-play) .demo, .demo.run)[data-s="3"] .slot > span { transition-delay: 600ms; }
+:is(html:not(.demo-play) .demo, .demo.run)[data-s="3"] .mine .pin { opacity: 1; transform: none; transition-delay: 1500ms; }
+:is(html:not(.demo-play) .demo, .demo.run)[data-s="3"] .mine .bub { opacity: 1; transform: none; transition-delay: 1620ms; }
+
+/* A reset ("Watch again") jumps; asking for less motion makes every change a cut */
+.demo.snap * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .demo * { transition: none !important; } }
+
+/* ---------- 1000 and below: the card under the headline, the caption under the card */
+@media (max-width: 1000px) {
+  .signin .say, .signin .card, .ctl { grid-column: 1 / -1; grid-row: auto; }
+  .signin .card { margin-top: 24px; max-width: 456px; }
+  .stage { grid-row: auto; }
+}
+/* ---------- 720 and below: one column. Your Easel, the cloud (a row: blocks, words, slot), the guest; the lines run down */
+@media (max-width: 720px) {
+  .signin .brand { height: 56px; }
+  .signin .brand svg { height: 24px; }
+  .signin .hero { padding-top: 8px; }
+  .ctl { flex-direction: column; gap: 12px; margin-top: 32px; }
+  .ctl .go { margin-top: 0; }
+  .stage { margin-top: 20px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "mn" "ms" "ml" "cn" "cs" "gn" "gs" "gl"; }
+  .vault .nm { margin: 28px 0 0; }
+  .vault .box { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin: 0 0 32px; }
+  .sb { height: auto; padding-top: 0; }
+  .vt { flex: 1; min-width: 0; }
+  .wait { flex-basis: 100%; margin-top: 0; }
+  .wire { top: auto; left: auto; right: 32px; width: 0; border-top: 0; border-left: 1px solid var(--ink); }
+  .wire.a { right: 32px; bottom: 100%; height: 72px; }
+  .wire.b { left: auto; top: 100%; height: 60px; }
+  .wire.cut { border-top: 0; border-left: 1px dashed var(--line-firm); }
+  .guest .nm { padding-top: 0; }
+  .surf .in { padding-bottom: 20px; }
+  .bub { position: relative; left: auto; right: auto; bottom: auto; margin-top: 16px; }
+  .said { display: flex; flex-direction: column; }
+  .said .hd { display: contents; }
+  .said .hd > .mut { order: 2; }
+  .signin .newto .nt, .signin .newto .cmd { grid-column: 1 / -1; }
+  .signin .newto .cmd { margin-top: 16px; }
+}

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud · Sign-in that shows it · B · Composition and its arithmetic</title>
+<link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
+<link rel="stylesheet" href="../assets/cloud-signin/bd.css">
+<style>
+
+.pg { position: absolute; left: 64px; top: 172px; width: 832px; }
+.pg img { display: block; width: 832px; height: 520px; }
+.ar { position: absolute; left: 936px; top: 172px; width: 440px; }
+.ar .li { font-size: 14px; }
+.ar .li b { font-weight: 600; }
+.ar .n { font: 600 13px/20px var(--mono); color: var(--ink); display: block; }
+.why { position: absolute; left: 64px; top: 744px; width: 832px; }
+.why .li { padding-bottom: 0; box-shadow: none; }
+
+</style>
+</head>
+<body>
+<div class="bd">
+  <p class="bd-k">B · 구도와 산수 · 1440 × 900</p>
+  <h1 class="bd-h">위는 한 문장과 로그인, 아래 전 폭은 시연</h1>
+
+  <section class="pg"><img class="shot" src="../assets/cloud-signin/shots/page-en-still.png" alt="2차 로그인 화면, 멈춘 장면(닫힘 + 기다리는 댓글)"><p class="cap13">2차 · 1440 × 900 을 832로 줄임(0.58). 멈춘 장면 = JS 없음 · 움직임 줄이기 · 주인이 보는 그림. 재생 장면은 D1–D4에 1:1로.</p></section>
+
+  <section class="ar">
+    <h2 class="h2">산수</h2>
+    <p class="li"><span class="n">가로 1128 = 12 × 72 + 11 × 24</span>위: 제목 1–7열 648 · 카드 8–12열 456. 무대: <b>456 + 24 + 168 + 24 + 456 = 1128</b> — 내 Easel 1–5열, Easel Cloud 6–7열, 게스트 8–12열.</p>
+    <p class="li"><span class="n">세로 72 · 96 · 328 · 408 · 858 &lt; 900</span>워드마크 줄 72, 제목 96–192(40/48 두 줄), 카드 96–376, 캡션과 버튼 328–376(카드 바닥에 맞춤), 무대 408: 이름 28 + 면 386 + 상태 36 = 450 → 858. 첫 화면에 다 들어간다.</p>
+    <p class="li"><span class="n">면 386 = 44 + 26 + 232 + 84</span>캔버스 이름 줄 44, 보드 이름 13/600 + 6, 보드 232, 댓글 카드 자리 84(카드 58 + 아래 16 + 위 10). 보드는 em으로 그려 1em = 456 × 2.193cqw = 10px: 좌석 107 + 12 + 티켓 107 + 12 + 포스터 174 = 412 ≤ 424.</p>
+    <p class="li"><span class="n">시트 136 = 168 − 16 × 2</span>먹 블록 26 / 26 / 42 ≈ 보드 폭 × 0.25, 높이 58 = 232 × 0.25, 위에서 70 = 면의 보드와 같은 높이. 기다리는 칸 58 = 댓글 카드와 같은 높이·같은 바닥. 선 40 + 40이 두 면에 닿는다.</p>
+    <p class="li"><span class="n">Google 버튼 (852, 196) 408 × 48</span>재생 11.5초 동안 50ms마다 230번 잰 자리가 한 가지. 지금 main(956, 244, 296)보다 104 왼쪽 · 48 위 · 112 넓다 — 카드가 9–12열에서 8–12열로 넓어졌기 때문이다.</p>
+  </section>
+
+  <section class="why">
+    <h2 class="h2">왜 카드는 옆, 무대는 아래인가</h2>
+    <p class="li">무대가 1128 전 폭을 쓰면 카드가 무대 옆에 설 자리가 없다. 카드를 무대 아래에 두면 Google 버튼이 900 밖(≈ 900 + 200)으로 밀린다 — ①(Easel이 보낸 주인)이 스크롤해야 한다. 그래서 무대 위 한 줄을 제목과 카드가 나눠 쓴다: 버튼은 196에, 무대는 408부터. 1000 이하에서는 카드가 제목 아래로, 720 이하에서는 한 열(제목 → 카드 → 캡션 → 무대).</p>
+  </section>
+</div>
+</body>
+</html>

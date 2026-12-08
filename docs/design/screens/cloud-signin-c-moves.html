@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud · Sign-in that shows it · C · Six moves</title>
+<link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
+<link rel="stylesheet" href="../assets/cloud-signin/bd.css">
+<style>
+
+.mv { position: absolute; left: 64px; top: 172px; width: 1312px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
+.m { display: grid; grid-template-columns: 28px 1fr; column-gap: 14px; padding: 12px 0; box-shadow: inset 0 -1px 0 var(--line); }
+.m h3 { font-size: 17px; line-height: 26px; font-weight: 600; }
+.m p { margin-top: 2px; font-size: 14px; line-height: 21px; text-wrap: pretty; }
+.m p.w { color: var(--muted); font-size: 13px; line-height: 20px; margin-top: 4px; }
+.m b { font-weight: 600; }
+.nums { position: absolute; left: 64px; right: 64px; bottom: 40px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 24px; padding-top: 14px; box-shadow: inset 0 1px 0 var(--ink); }
+.nums dt { font-size: 13px; line-height: 20px; color: var(--muted); }
+.nums dd { margin: 2px 0 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+.nums dd small { display: block; font-size: 13px; line-height: 20px; font-weight: 400; color: var(--muted); }
+
+</style>
+</head>
+<body>
+<div class="bd">
+  <p class="bd-k">C · 설계 무브 여섯</p>
+  <h1 class="bd-h">진짜 보드 셋이 닫히고, 봉인되고, 같은 자리로 돌아온다</h1>
+
+  <div class="mv">
+    <div>
+      <div class="m"><span class="bd-n">1</span><div><h3>무대가 첫 화면의 주인공</h3><p>1128 전 폭, 첫 화면 넓이의 39%. 제목은 한 문장(40/48)으로 줄이고, 캡션(16)과 버튼은 무대 바로 위 카드 바닥 줄에 둔다 — 캡션이 무대의 말이 된다.</p></div></div>
+      <div class="m"><span class="bd-n">2</span><div><h3>보드는 진짜 디자인처럼</h3><p>Intercut No.14 — 도시 영화제. <b>좌석 선택</b>(7 × 8 좌석, 고른 F12만 주홍) · <b>티켓</b>(SALT WINTER, 시간 · 관 · 좌석 · 상영 시간) · <b>포스터</b>(큰 제목, 주홍 띠). 먹 · 뼈색 · 신호 빨강 셋, 그러데이션 · 사진 · 이모지 없음.</p><p class="w">em 단위라 면 폭을 따라 함께 줄고 는다(390에서 1em = 7.7px).</p></div></div>
+      <div class="m"><span class="bd-n">3</span><div><h3>두 면은 앱과 링크 화면을 줄인 것</h3><p>내 Easel: 캔버스 이름, 보드 위 이름 13/600, 앱의 먹 핀. 게스트: 같은 배치 + 'Cloud copy · uploaded 2 min ago' + 댓글 카드와 앱의 실제 문구 "Reaches the owner when they open Easel"(app/src/strings.ts:407). 가짜 브라우저 창은 그리지 않는다.</p></div></div>
+    </div>
+    <div>
+      <div class="m"><span class="bd-n">4</span><div><h3>닫힘은 어둡게, 게스트는 그대로</h3><p>내 Easel 면이 400ms에 먹(#111)으로, 내용은 280ms에 사라지고 'Easel is closed'. 왼쪽 선은 점선. <b>게스트 면은 열림과 닫힘에서 픽셀까지 같다</b>(두 순간을 2배로 찍어 바이트 비교, EN · KO 둘 다 같음).</p></div></div>
+      <div class="m"><span class="bd-n">5</span><div><h3>Easel Cloud는 봉인된 사본을 든 시트</h3><p>보드 셋을 같은 배치의 먹 블록으로 — 서버가 가진 것은 이것뿐이라는 사실 01을 그림으로. 게스트 핀이 900ms 동안 날아와 기다리는 칸이 먹 '1 comment'가 되고, Easel이 열리면 그 칸에서 나와 같은 티켓의 같은 자리로 간다.</p></div></div>
+      <div class="m"><span class="bd-n">6</span><div><h3>한 번, 따라가기 쉬운 속도로</h3><p><b>0</b> 열림 · <b>1.8</b> 닫힘 · <b>3.8</b> 게스트 댓글(핀 240ms, 카드 +120) · <b>4.4–5.3</b> 핀 → 클라우드 · <b>7.6</b> 열림 · <b>8.2–9.1</b> 클라우드 → Easel · <b>9.2</b> '1 new' 카드 · 9.5 끝. 반복 없음. 버튼 하나로 직접(Close · Open · Watch again).</p><p class="w">Easel 면이 60% 보이면 시작한다: 1440에서는 열자마자, 390에서는 스크롤해 왔을 때.</p></div></div>
+    </div>
+  </div>
+
+  <dl class="nums">
+    <div><dt>더하는 무게 (gzip)</dt><dd>≈ 5.2 KB<small>CSS 2.7 · JS 1.2 + 0.25 · HTML 1.0</small></dd></div>
+    <div><dt>이미지 · 새 글꼴 · 외부 요청</dt><dd>0 · 0 · 0<small>CSP 그대로, 위반 0, 콘솔 깨끗</small></dd></div>
+    <div><dt>레이아웃 이동 (CLS)</dt><dd>0<small>EN · KO · 주인 넷 다 0, 긴 작업 0</small></dd></div>
+    <div><dt>주 스레드 (재생 11.5초)</dt><dd>스크립트 1.8ms<small>지금 0.7 · 스타일 22ms(지금 1.1)</small></dd></div>
+    <div><dt>Google 버튼</dt><dd>한 자리<small>(852, 196) 408 × 48, 230번 잼</small></dd></div>
+  </dl>
+</div>
+</body>
+</html>

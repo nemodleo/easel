@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud · Sign-in that shows it · I · Three visitors, the still frame</title>
+<link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
+<link rel="stylesheet" href="../assets/cloud-signin/bd.css">
+<style>
+
+.three { position: absolute; left: 64px; top: 196px; width: 1312px; display: grid; grid-template-columns: repeat(3, 416px); gap: 32px; }
+.three h2 { font-size: 16px; line-height: 24px; font-weight: 600; margin-bottom: 10px; }
+.three img { display: block; width: 416px; height: 260px; }
+.three p { margin-top: 10px; font-size: 14px; line-height: 21px; text-wrap: pretty; }
+.three p.w { margin-top: 6px; font-size: 13px; line-height: 20px; color: var(--muted); }
+.cards { position: absolute; left: 64px; top: 640px; display: flex; gap: 32px; align-items: flex-start; }
+.cards figure { margin: 0; }
+.cards img { display: block; width: 456px; height: 160px; }
+.cards figcaption { margin-top: 8px; font-size: 13px; line-height: 20px; color: var(--muted); }
+.note { width: 336px; font-size: 14px; line-height: 21px; text-wrap: pretty; }
+.note b { font-weight: 600; }
+
+</style>
+</head>
+<body>
+<div class="bd">
+  <p class="bd-k">I · 방문자 셋, 멈춘 한 장면</p>
+  <h1 class="bd-h">주인에게는 멈춘 장면과 캔버스 수를, 나머지에게는 한 번의 재생을</h1>
+
+  <div class="three">
+    <section><h2>① Easel이 보낸 주인 (#k= 열쇠가 있는 탭)</h2><img class="shot" src="../assets/cloud-signin/shots/page-owner-en.png" alt="주인 방문"><p>재생하지 않는다. 무대는 멈춘 한 장면(닫힘 + 기다리는 댓글), 카드 둘째 줄이 탭에 있는 캔버스 수를 말한다. 버튼 자리는 같다.</p><p class="w">열쇠는 dash.js가 이미 sessionStorage에 둔다(easel-cloud:links). 그 수만 센다 — 서버로 가는 것은 없다.</p></section>
+    <section><h2>②③ Easel 사용자, 모르는 사람</h2><img class="shot" src="../assets/cloud-signin/shots/page-en-1-open.png" alt="처음 방문, 재생 시작"><p>Easel 면이 보이면 한 번 재생한다(9.5초). 같은 화면이다 — 다른 점은 무대 아래 'New to Easel?'을 누가 읽느냐뿐이다.</p><p class="w">게스트는 이 화면이 필요 없다: 링크를 여는 데 계정이 없다(캡션 03이 말한다).</p></section>
+    <section><h2>움직임 줄이기 · JS 없음</h2><img class="shot" src="../assets/cloud-signin/shots/page-nojs-en.png" alt="JS 없이"><p>둘 다 멈춘 한 장면과 한 문장 캡션. 움직임 줄이기에서는 버튼이 남고 바뀜은 모두 컷(전환 0ms, 핀은 날지 않음). JS가 없으면 버튼이 없고, Google 링크는 그대로 된다.</p><p class="w">사진은 JS 없음. 움직임 줄이기는 PR의 page-rm-en.png.</p></section>
+  </div>
+
+  <div class="cards">
+    <figure><img class="shot" src="../assets/cloud-signin/shots/en-owner-card.png" alt="주인 카드 영어"><figcaption>주인 · English, 1:1 — 카드 위쪽(3배로 찍음)</figcaption></figure>
+    <figure><img class="shot" src="../assets/cloud-signin/shots/ko-owner-card.png" alt="주인 카드 한국어"><figcaption>주인 · 한국어, 1:1 — "Easel이 보낸 캔버스 3개가 이 탭에 있어요."</figcaption></figure>
+    <p class="note"><b>왜 주인에게는 재생하지 않나.</b> 이미 Cloud를 쓰고, 이 화면에서 할 일은 버튼 하나다. 버튼 옆에서 10초 움직이는 것은 일을 늦출 뿐이다. 멈춘 장면이 같은 약속을 말하고, 'Open Easel'로 원할 때 이어 볼 수 있다. 이메일이나 이름은 쓰지 않는다(로그인 전이라 모른다).</p>
+  </div>
+</div>
+</body>
+</html>
