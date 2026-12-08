@@ -264,7 +264,7 @@
     "cloud-states.html"
   ],
   "notes": {
-    "ec0": {"kind":"title","x":0,"y":43260,"maxW":4500,"text":"Proposal · Easel Cloud · Always-on share"},
+    "ec0": {"kind":"title","x":0,"y":43260,"maxW":4500,"text":"Easel Cloud · Always-on share — built 2026-12 (canvas names are plain text)"},
 
     "le0": {"kind":"title","x":0,"y":40600,"maxW":4500,"text":"Live share · Edit together — built in 0.7.0 (guest panel is a floating card; follow a person added)"},
 
