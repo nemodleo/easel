@@ -594,7 +594,7 @@ test("legal pages: /privacy and /terms in Korean and English with their required
       for (const h of want[kind][lang]) assert.ok(h2.some((x) => x.includes(h)), `${kind} ${lang}: ${h}`);
       const text = body.replace(/<[^>]+>/g, " ");
       assert.ok(!PLACEHOLDER.test(text), `${kind} ${lang} has a placeholder: ${text.match(PLACEHOLDER)?.[0]}`);
-      for (const fact of ["OMM", "807-42-01337", "Nambusunhwan-ro", "hello@d-t-it.com"]) assert.ok(text.includes(fact), `${kind} ${lang}: ${fact}`);
+      for (const fact of ["d-t-it", "807-42-01337", "Nambusunhwan-ro", "hello@d-t-it.com"]) assert.ok(text.includes(fact), `${kind} ${lang}: ${fact}`);
       assert.ok(!/\sstyle="|<script(?![^>]*src=)/.test(body), "no inline style or script");
       const csp = r.headers.get("Content-Security-Policy");
       assert.match(csp, /default-src 'none'/);

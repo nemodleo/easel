@@ -6,7 +6,7 @@
 import { LIMITS, LEGAL_EFFECTIVE, esc } from "./util.mjs";
 
 export const OPERATOR = {
-  name: "OMM",
+  name: "d-t-it",
   registration: "807-42-01337",
   address: "104, 21 Nambusunhwan-ro 247da-gil, Gwanak-gu, Seoul, Republic of Korea",
   officer: { ko: "박현", en: "Hyun Park" },

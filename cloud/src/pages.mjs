@@ -27,7 +27,7 @@ function layout(env, t, { title, body, top = "", main = true, one = false, scrip
   }${scripts.map((s) => `<script src="/static/${s}"></script>`).join("")}</body></html>`;
 }
 const footer = (env, t) =>
-  `<footer class="site-foot"><nav><a href="/privacy">${esc(t.privacy)}</a><a href="/terms">${esc(t.terms)}</a><a href="mailto:${esc(contact(env))}">${esc(t.reportContact(contact(env)))}</a></nav><span>${esc(host(env))} · ${esc(t.operated)}</span></footer>`;
+  `<footer class="site-foot"><nav><a href="/privacy">${esc(t.privacy)}</a><a href="/terms">${esc(t.terms)}</a><a href="mailto:${esc(contact(env))}">${esc(t.reportContact(contact(env)))}</a></nav><span>${esc(host(env))}</span></footer>`;
 
 function topbar(t, { product, tabs, current, email, badge = "", admin = false }) {
   return `<header class="top"><a class="brand" href="${admin ? "/admin" : "/dashboard"}" aria-label="Easel">${LOCKUP}<span class="sep" aria-hidden="true"></span><span class="prod">${esc(product)}</span></a><nav class="tabs">${tabs
