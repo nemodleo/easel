@@ -3,18 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="board-size" content="1440x900">
-<title>Easel Cloud · Sign-in that shows it · D3 · Key frames 5–6</title>
+<title>Easel Cloud · Sign-in that shows it · D3 · Key frame 03</title>
 <link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
 <link rel="stylesheet" href="../assets/cloud-signin/bd.css">
-<style>.bd { padding: 48px 40px; }</style>
+<style>
+
+.bd { padding: 40px; }
+.fr { position: absolute; left: 40px; top: 140px; width: 1176px; }
+.fr img { display: block; width: 1176px; height: 578px; box-shadow: inset 0 0 0 1px var(--line); }
+.ms { font: 600 13px/20px var(--mono); color: var(--accent); }
+.tx { position: absolute; left: 40px; top: 734px; width: 1176px; display: grid; grid-template-columns: 1fr 400px; gap: 40px; }
+.tx .pr { font-size: 16px; line-height: 24px; text-wrap: pretty; }
+.tx .pr b { font-weight: 600; }
+.tx .how { font-size: 13px; line-height: 20px; color: var(--muted); text-wrap: pretty; }
+.side { position: absolute; left: 1240px; top: 140px; width: 160px; display: grid; gap: 0; }
+.side span { font-size: 13px; line-height: 20px; color: var(--muted); padding: 8px 0; box-shadow: inset 0 -1px 0 var(--line); }
+.side span.on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); }
+
+</style>
 </head>
 <body>
 <div class="bd">
-  <p class="bd-k">D3 · 키 프레임 5–6 / 6 · 실제 재생에서 잡음 · 1:1</p>
-  <h1 class="bd-h">열면, 댓글이 그 보드에 와 있다</h1>
-  <section class="kf" style="left:40px"><div class="t"><span class="ms">6.63 s</span><h2>05 · Easel을 연다</h2></div><img src="../assets/cloud-signin/shots/frame-en-5-delivers.png" alt="내 틀이 돌아오고 선이 이어진다. 점이 클라우드에서 내 보드로 간다."><p class="pr">내 틀이 돌아오고 선이 이어진다. 점이 클라우드에서 내 보드로 간다. <b>열면 저절로 온다.</b> 가져오는 단계가 따로 없다 — Easel이 켜지면 기다리던 댓글을 받아 그 보드에 둔다.</p><p class="how">6000 ms 열림(320ms). 점 6400–6880 ms. 이 프레임은 점이 가는 중.</p></section>
-  <section class="kf" style="left:736px"><div class="t"><span class="ms">7.59 s</span><h2>06 · 그 보드에 와 있다</h2></div><img src="../assets/cloud-signin/shots/frame-en-6-delivered.png" alt="같은 보드에 핀 1, 아래에 '1 new · from a guest'와 댓글."><p class="pr">같은 보드에 핀 1, 아래에 '1 new · from a guest'와 댓글. <b>약속 전체가 한 바퀴 돈다:</b> 닫아도 열림 → 계정 없는 댓글 → 열면 도착. 손님 쪽 '전해져요' 줄은 남는다 — 제품에서 손님 사본은 다음 올림 때 바뀐다.</p><p class="how">6880 ms 핀, 6960 ms 줄. 7.0초에 끝, 반복 없음. 버튼은 'Watch again'.</p></section>
-  <p class="tl"><span class="">0 열림</span><span class="">1.6 닫힘</span><span class="">3.4 댓글</span><span class="">3.8–4.3 → 클라우드</span><span class="on">6.0 열림</span><span class="on">6.4–6.9 → Easel</span><span class="on">7.0 끝</span></p>
+  <p class="bd-k">D3 · 키 프레임 03 / 04 · 실제 재생에서 잡음 · 1:1 · <span class="ms">4.75 s</span></p>
+  <h1 class="bd-h">댓글은 클라우드로, 봉인된 채</h1>
+  <section class="fr"><img src="../assets/cloud-signin/shots/frame-en-4-to-cloud.png" alt="03 · 게스트가 댓글을 단다"></section>
+  <div class="side"><span class="">열려 있다</span><span class="">Easel을 닫는다</span><span class="on">게스트가 댓글을 단다</span><span class="">Easel을 연다</span></div>
+  <div class="tx"><p class="pr">게스트가 계정 없이 티켓의 좌석 번호에 핀을 꽂고 댓글을 단다: "Can the seat number be bigger?" — 앱의 실제 문구 "Reaches the owner when they open Easel"과 함께. <b>핀이 시트의 기다리는 칸으로 날아간다.</b></p><p class="how">3800 ms 댓글(핀 240ms, 카드 +120ms). 4400 ms 핀이 떠나 900ms, 5300 ms 칸이 먹 '1 comment'.</p></div>
 </div>
 </body>
 </html>

@@ -222,27 +222,29 @@
 
     "cloud-board-feel-built-details.html": {"x":1520,"y":61160,"w":1440,"h":900,"title":"Built · Easel Cloud · Canvases as frames · Details"},
 
-    "cloud-signin-a-diagnosis.html": {"x":0,"y":62660,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Sign-in that shows it · A · Diagnosis: says the promise, does not show it"},
+    "cloud-signin-a-diagnosis.html": {"x":0,"y":62660,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Sign-in that shows it · A · Round 1 and what was weak"},
 
-    "cloud-signin-b-direction.html": {"x":1520,"y":62660,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Sign-in that shows it · B · Direction: close Easel and see (and the one fork)"},
+    "cloud-signin-b-direction.html": {"x":1520,"y":62660,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Sign-in that shows it · B · Composition and its arithmetic"},
 
     "cloud-signin-c-moves.html": {"x":3040,"y":62660,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Sign-in that shows it · C · Six moves"},
 
-    "cloud-signin-d1-frames.html": {"x":0,"y":63720,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Sign-in that shows it · D1 · Key frames 1–2: closed, the guest side unchanged"},
+    "cloud-signin-d1-frames.html": {"x":0,"y":63720,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Sign-in that shows it · D1 · Key frame 01: open, one canvas on two surfaces"},
 
-    "cloud-signin-d2-frames.html": {"x":1520,"y":63720,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Sign-in that shows it · D2 · Key frames 3–4: the comment waits in the cloud"},
+    "cloud-signin-d2-frames.html": {"x":1520,"y":63720,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Sign-in that shows it · D2 · Key frame 02: closed, the guest side unchanged"},
 
-    "cloud-signin-d3-frames.html": {"x":3040,"y":63720,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Sign-in that shows it · D3 · Key frames 5–6: open, the comment is on its board"},
+    "cloud-signin-d3-frames.html": {"x":3040,"y":63720,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Sign-in that shows it · D3 · Key frame 03: the comment goes into the cloud, sealed"},
+
+    "cloud-signin-d4-frames.html": {"x":4560,"y":63720,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Sign-in that shows it · D4 · Key frame 04: open, the comment on the same board"},
 
     "cloud-signin-e-page-en.html": {"x":0,"y":64780,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Sign-in that shows it · E · Page, English 1440 × 900 (the running prototype)"},
 
     "cloud-signin-f-page-ko.html": {"x":1520,"y":64780,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Sign-in that shows it · F · Page, Korean 1440 × 900 (the running prototype)"},
 
-    "cloud-signin-g-narrow-en.html": {"x":3040,"y":64780,"w":390,"h":2183,"title":"Proposal · Easel Cloud · Sign-in that shows it · G · 390 wide, English"},
+    "cloud-signin-g-narrow-en.html": {"x":3040,"y":64780,"w":390,"h":2188,"title":"Proposal · Easel Cloud · Sign-in that shows it · G · 390 wide, English"},
 
-    "cloud-signin-h-narrow-ko.html": {"x":3510,"y":64780,"w":390,"h":2071,"title":"Proposal · Easel Cloud · Sign-in that shows it · H · 390 wide, Korean"},
+    "cloud-signin-h-narrow-ko.html": {"x":3510,"y":64780,"w":390,"h":2076,"title":"Proposal · Easel Cloud · Sign-in that shows it · H · 390 wide, Korean"},
 
-    "cloud-signin-i-visitors.html": {"x":0,"y":67043,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Sign-in that shows it · I · Three visitors and the still frame"}
+    "cloud-signin-i-visitors.html": {"x":0,"y":65840,"w":1440,"h":900,"title":"Proposal · Easel Cloud · Sign-in that shows it · I · Three visitors and the still frame"}
   },
   "order": [
     "canvas-light.html",
@@ -368,6 +370,7 @@
     "cloud-signin-d1-frames.html",
     "cloud-signin-d2-frames.html",
     "cloud-signin-d3-frames.html",
+    "cloud-signin-d4-frames.html",
     "cloud-signin-e-page-en.html",
     "cloud-signin-f-page-ko.html",
     "cloud-signin-g-narrow-en.html",
@@ -377,7 +380,7 @@
   "notes": {
     "cs0": {"kind":"title","x":0,"y":62360,"maxW":4500,"text":"Proposal · Easel Cloud · Sign-in that shows it — 2026-12-08, not built"},
 
-    "cs1": {"kind":"sticky","x":4560,"y":62660,"w":760,"text":"제안 · 개발 전 (2026-12-08)\n요청: cloud.easel.d-t-it.com 로그인 화면을 동적으로, 하고 싶게. 방향 하나: 화면이 약속을 한 번 해 보인다 — 내 Easel · Easel Cloud · 손님 브라우저. Easel을 닫아도 손님 쪽은 그대로, 손님 댓글은 클라우드에서 기다렸다가 Easel을 열면 그 보드에 온다. 한 번 재생(7초), 버튼으로 직접 닫고 열기.\nGoogle 버튼 좌표는 지금과 같다(측정, CLS 0). JS 없음·움직임 줄이기·Easel이 보낸 주인은 멈춘 한 장면. 더하는 무게 약 4KB gzip.\n갈림길: 그린 무대(권함, 약 1일) 또는 진짜 손님 화면 iframe(3~4일, 권하지 않음).\n시안: docs/design/assets/cloud-signin/index.html · ko.html (E~H 보드가 그 시안 자체).","color":"yellow"},
+    "cs1": {"kind":"sticky","x":4560,"y":62660,"w":760,"text":"제안 · 개발 전 (2026-12-08, 2차)\n1차를 보고 '키워서 다시'. 기구는 그대로다: 내 Easel · Easel Cloud · 게스트 브라우저. Easel을 닫아도 게스트 쪽은 그대로, 게스트 댓글은 클라우드에서 봉인된 채 기다렸다가 Easel을 열면 같은 보드의 같은 자리에 온다.\n2차에서 바꾼 것: 무대가 1128 전 폭으로 첫 화면의 주인공이 된다. 틀 안은 진짜 보드 셋(Intercut No.14 — 좌석 선택 · 티켓 · 포스터, HTML/CSS). Easel Cloud는 봉인된 사본(같은 배치의 먹 블록)과 기다리는 칸을 든 시트. 닫힘은 내 면이 어두워지는 것. 사실 줄은 빼고 결제 한 줄만 카드 안에.\n읽는 순서: A 1차와 약한 곳 → B 구도·산수 → C 무브 → D1–D4 키 프레임(1:1) → E·F 실제 페이지 → G·H 390 → I 방문자 셋.\n움직이는 원본: docs/design/assets/cloud-signin/index.html · ko.html. 1차 보드는 지웠다(1차 화면은 A에 한 장).","color":"yellow"},
 
     "bb0": {"kind":"title","x":0,"y":60860,"maxW":4500,"text":"Built · Easel Cloud · Canvases as frames — 2026-12-08 (direction A, layout map)"},
 

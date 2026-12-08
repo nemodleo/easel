@@ -3,18 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="board-size" content="1440x900">
-<title>Easel Cloud · Sign-in that shows it · D2 · Key frames 3–4</title>
+<title>Easel Cloud · Sign-in that shows it · D2 · Key frame 02</title>
 <link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
 <link rel="stylesheet" href="../assets/cloud-signin/bd.css">
-<style>.bd { padding: 48px 40px; }</style>
+<style>
+
+.bd { padding: 40px; }
+.fr { position: absolute; left: 40px; top: 140px; width: 1176px; }
+.fr img { display: block; width: 1176px; height: 578px; box-shadow: inset 0 0 0 1px var(--line); }
+.ms { font: 600 13px/20px var(--mono); color: var(--accent); }
+.tx { position: absolute; left: 40px; top: 734px; width: 1176px; display: grid; grid-template-columns: 1fr 400px; gap: 40px; }
+.tx .pr { font-size: 16px; line-height: 24px; text-wrap: pretty; }
+.tx .pr b { font-weight: 600; }
+.tx .how { font-size: 13px; line-height: 20px; color: var(--muted); text-wrap: pretty; }
+.side { position: absolute; left: 1240px; top: 140px; width: 160px; display: grid; gap: 0; }
+.side span { font-size: 13px; line-height: 20px; color: var(--muted); padding: 8px 0; box-shadow: inset 0 -1px 0 var(--line); }
+.side span.on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); }
+
+</style>
 </head>
 <body>
 <div class="bd">
-  <p class="bd-k">D2 · 키 프레임 3–4 / 6 · 실제 재생에서 잡음 · 1:1</p>
-  <h1 class="bd-h">댓글은 주인 없이 남아 기다린다</h1>
-  <section class="kf" style="left:40px"><div class="t"><span class="ms">4.03 s</span><h2>03 · 손님이 댓글을 단다</h2></div><img src="../assets/cloud-signin/shots/frame-en-3-comment-flies.png" alt="핀이 보드에 붙고, 점 하나가 클라우드로 간다."><p class="pr">핀이 보드에 붙고, 점 하나가 클라우드로 간다. <b>계정 없이, 주인이 없어도 댓글이 남는다.</b> 손님 쪽 아래 줄은 앱의 실제 안내 문구다: 'Reaches the owner when they open Easel'.</p><p class="how">3400 ms 핀(200ms), 글(+80ms). 점은 3800–4280 ms, 480ms. 이 프레임은 점이 가는 중.</p></section>
-  <section class="kf" style="left:736px"><div class="t"><span class="ms">5.19 s</span><h2>04 · 클라우드에서 기다린다</h2></div><img src="../assets/cloud-signin/shots/frame-en-4-waiting.png" alt="가운데에 '+ 1 comment'. 내 쪽은 여전히 닫혀 있다."><p class="pr">가운데에 '+ 1 comment'. 내 쪽은 여전히 닫혀 있다. <b>서버가 아는 것은 '암호화된 사본'과 댓글 수뿐이다.</b> 이 장면이 JS 없는 화면·움직임 줄이기·주인 방문의 멈춘 한 장이다.</p><p class="how">4280 ms부터 쉼. 버튼은 'Open Easel'.</p></section>
-  <p class="tl"><span class="">0 열림</span><span class="">1.6 닫힘</span><span class="on">3.4 댓글</span><span class="on">3.8–4.3 → 클라우드</span><span class="">6.0 열림</span><span class="">6.4–6.9 → Easel</span><span class="">7.0 끝</span></p>
+  <p class="bd-k">D2 · 키 프레임 02 / 04 · 실제 재생에서 잡음 · 1:1 · <span class="ms">2.70 s</span></p>
+  <h1 class="bd-h">어두워지는 것은 내 쪽뿐</h1>
+  <section class="fr"><img src="../assets/cloud-signin/shots/frame-en-2-closed.png" alt="02 · Easel을 닫는다"></section>
+  <div class="side"><span class="">열려 있다</span><span class="on">Easel을 닫는다</span><span class="">게스트가 댓글을 단다</span><span class="">Easel을 연다</span></div>
+  <div class="tx"><p class="pr">내 Easel 면이 먹으로 어두워지고 'Easel is closed', 왼쪽 선은 점선으로 끊긴다. <b>게스트 면은 한 픽셀도 바뀌지 않는다</b> — 이 화면의 증거는 움직이지 않는 쪽이다.</p><p class="how">1800 ms에 닫힘. 면 배경 400ms, 내용 280ms, 문구 +200ms. 상태 '○ Closed'.</p></div>
 </div>
 </body>
 </html>

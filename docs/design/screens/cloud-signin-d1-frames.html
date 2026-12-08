@@ -3,18 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="board-size" content="1440x900">
-<title>Easel Cloud · Sign-in that shows it · D1 · Key frames 1–2</title>
+<title>Easel Cloud · Sign-in that shows it · D1 · Key frame 01</title>
 <link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
 <link rel="stylesheet" href="../assets/cloud-signin/bd.css">
-<style>.bd { padding: 48px 40px; }</style>
+<style>
+
+.bd { padding: 40px; }
+.fr { position: absolute; left: 40px; top: 140px; width: 1176px; }
+.fr img { display: block; width: 1176px; height: 578px; box-shadow: inset 0 0 0 1px var(--line); }
+.ms { font: 600 13px/20px var(--mono); color: var(--accent); }
+.tx { position: absolute; left: 40px; top: 734px; width: 1176px; display: grid; grid-template-columns: 1fr 400px; gap: 40px; }
+.tx .pr { font-size: 16px; line-height: 24px; text-wrap: pretty; }
+.tx .pr b { font-weight: 600; }
+.tx .how { font-size: 13px; line-height: 20px; color: var(--muted); text-wrap: pretty; }
+.side { position: absolute; left: 1240px; top: 140px; width: 160px; display: grid; gap: 0; }
+.side span { font-size: 13px; line-height: 20px; color: var(--muted); padding: 8px 0; box-shadow: inset 0 -1px 0 var(--line); }
+.side span.on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); }
+
+</style>
 </head>
 <body>
 <div class="bd">
-  <p class="bd-k">D1 · 키 프레임 1–2 / 6 · 실제 재생에서 잡음 · 1:1</p>
-  <h1 class="bd-h">닫아도, 손님 쪽은 그대로다</h1>
-  <section class="kf" style="left:40px"><div class="t"><span class="ms">0.99 s</span><h2>01 · 열려 있다</h2></div><img src="../assets/cloud-signin/shots/frame-en-1-open.png" alt="Easel이 켜져 있고, 손님 링크는 올린 사본을 보여 준다."><p class="pr">Easel이 켜져 있고, 손님 링크는 올린 사본을 보여 준다. <b>두 틀이 같은 캔버스다.</b> 손님이 보는 것은 내 화면이 아니라 클라우드에 올린 사본이다 — 'Cloud copy · uploaded 2 min ago'.</p><p class="how">시작 0 ms. 무대가 75% 보이면 재생한다. 버튼은 'Close Easel'.</p></section>
-  <section class="kf" style="left:736px"><div class="t"><span class="ms">2.59 s</span><h2>02 · Easel을 닫는다</h2></div><img src="../assets/cloud-signin/shots/frame-en-2-closed.png" alt="내 쪽 틀이 비고 왼쪽 선이 점선으로 끊긴다."><p class="pr">내 쪽 틀이 비고 왼쪽 선이 점선으로 끊긴다. <b>손님 쪽은 한 픽셀도 바뀌지 않는다.</b> 이 화면의 핵심 증거는 움직이는 것이 아니라 움직이지 않는 것이다.</p><p class="how">1600 ms에 닫힘. 틀 320ms, 'Easel is closed' 120ms 뒤 200ms, 선 240ms. 상태 '○ Closed'.</p></section>
-  <p class="tl"><span class="on">0 열림</span><span class="on">1.6 닫힘</span><span class="">3.4 댓글</span><span class="">3.8–4.3 → 클라우드</span><span class="">6.0 열림</span><span class="">6.4–6.9 → Easel</span><span class="">7.0 끝</span></p>
+  <p class="bd-k">D1 · 키 프레임 01 / 04 · 실제 재생에서 잡음 · 1:1 · <span class="ms">1.00 s</span></p>
+  <h1 class="bd-h">같은 캔버스, 두 면</h1>
+  <section class="fr"><img src="../assets/cloud-signin/shots/frame-en-1-open.png" alt="01 · 열려 있다"></section>
+  <div class="side"><span class="on">열려 있다</span><span class="">Easel을 닫는다</span><span class="">게스트가 댓글을 단다</span><span class="">Easel을 연다</span></div>
+  <div class="tx"><p class="pr">Easel이 켜져 있다. 게스트 링크는 Easel Cloud에 올린 사본을 보여 준다 — 'Cloud copy · uploaded 2 min ago'. <b>두 면에 같은 보드 셋</b>이 있고, 가운데 시트는 그 셋을 읽을 수 없는 블록으로 들고 있다.</p><p class="how">시작 0 ms(Easel 면이 60% 보일 때). 버튼 'Close Easel'. 기다리는 칸은 빈 점선 'none'.</p></div>
 </div>
 </body>
 </html>
