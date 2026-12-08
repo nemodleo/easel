@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud · Sign-in that shows it · B · Direction and the fork</title>
+<link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
+<link rel="stylesheet" href="../assets/cloud-signin/bd.css">
+<style>
+.fig { position: absolute; left: 64px; top: 220px; width: 664px; }
+.fig img { display: block; width: 664px; height: 389px; box-shadow: inset 0 0 0 1px var(--line); }
+.side { position: absolute; left: 776px; top: 220px; width: 600px; }
+.side .li:first-of-type { padding-top: 4px; }
+.fork { position: absolute; left: 64px; top: 700px; width: 1312px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.opt { padding: 16px 20px; border-radius: 12px; background: var(--sheet); box-shadow: var(--frame); font-size: 14px; line-height: 21px; }
+.opt h3 { display: flex; align-items: baseline; gap: 10px; font-size: 16px; line-height: 24px; font-weight: 600; margin-bottom: 6px; }
+.opt .tag { margin-left: auto; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--accent); }
+.opt.no h3 .tag { color: var(--muted); }
+.opt .cost { margin-top: 8px; font: 13px/20px var(--mono); color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="bd">
+  <p class="bd-k">B · 방향 하나</p>
+  <h1 class="bd-h">닫아 보면 안다: 화면이 약속을 직접 해 본다</h1>
+  <p class="lead">내 Easel · Easel Cloud · 손님 브라우저를 한 줄에 세운다. Easel을 닫으면 내 쪽 틀이 비고 선이 끊긴다. 손님 쪽은 한 픽셀도 바뀌지 않는다 — 바뀌지 않는 것이 증거다. 손님 댓글은 점 하나로 클라우드까지 가서 기다리고, Easel을 열면 그 보드에 내려앉는다. 방문자는 버튼으로 직접 닫고 열어 볼 수 있다.</p>
+
+  <figure class="fig">
+    <img src="../assets/cloud-signin/shots/frame-en-4-waiting.png" alt="닫힌 Easel, 열린 링크, 클라우드에서 기다리는 댓글">
+    <p class="cap13">이 한 장면이 약속 전체다: 닫힘 · 열림 · 기다리는 댓글. JS 없는 화면, 움직임 줄이기, Easel이 보낸 주인은 이 장면을 본다(5.2초, 실제 재생에서 잡음).</p>
+  </figure>
+
+  <section class="side">
+    <h2 class="h2">움직임이 곧 설명인 이유</h2>
+    <div class="li"><b>움직이는 것은 셋뿐이다.</b> 내 틀이 켜지고 꺼짐, 왼쪽 선이 끊김, 댓글 점이 손님 → 클라우드 → Easel로 감. 셋 다 실제로 일어나는 일이다(앱이 꺼짐, 내 컴퓨터와 연결 없음, 댓글이 클라우드를 거쳐 감). 테마·배경·반복 재생 같은 꾸밈은 없다.</div>
+    <div class="li"><b>제품에 있는 말과 모양만 쓴다.</b> 틀은 대시보드 캔버스 틀(264 × 165, 보드 배치 그림). 손님 쪽 "Cloud copy · uploaded …"와 "Reaches the owner when they open Easel", 내 쪽 'Guest'와 '1 new' 알약은 앱·대시보드 문구 그대로다.<span class="src">app/src/strings.ts:403–406, 457 · cloud/src/i18n.mjs newPill · cloud.css .cv-fr</span></div>
+    <div class="li"><b>정직한 선.</b> 가운데는 서버가 아는 것만 쓴다: 암호화된 사본, 댓글 수. Easel을 연 뒤에도 손님 쪽 '전해져요' 줄은 남겨 둔다 — 제품에서 손님이 보는 사본은 다음 올림 때에야 바뀌기 때문이다. 이메일·결제는 말하지 않는다.</div>
+    <div class="li"><b>버린 것.</b> 노트북 덮개 그림(겉치레), 끝없는 반복(화면보호기), 큰 워드마크(①②는 이미 안다), 리드 문단(무대가 같은 말을 해 보인다).</div>
+  </section>
+
+  <div class="fork">
+    <div class="opt"><h3>A · 그린 무대 <span class="tag">권함</span></h3>대시보드 틀 언어로 그린 SVG + CSS, 스크립트 3.5KB. 같은 서버, 같은 CSP, 외부 요청 0. 지금 시안이 이것이다.<p class="cost">개발 약 1일 · 더하는 무게 약 4KB gzip · 이미지·글꼴 0</p></div>
+    <div class="opt no"><h3>B · 진짜 손님 화면을 iframe으로 <span class="tag">권하지 않음</span></h3>실제 손님 페이지에 데모 사본을 띄운다. 가장 문자 그대로 정직하지만, 손님 셸·보드 호스트를 불러야 하고(frame-src 열기, 보안 검토), 648 안에 줄이면 글자가 13px 아래로 내려간다.<p class="cost">개발 3~4일 · 수백 KB~1MB 넘음 · 데모 사본을 서버에 계속 둬야 함</p></div>
+  </div>
+</div>
+</body>
+</html>

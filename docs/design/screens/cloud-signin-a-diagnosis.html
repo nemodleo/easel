@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud · Sign-in that shows it · A · Diagnosis</title>
+<link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
+<link rel="stylesheet" href="../assets/cloud-signin/bd.css">
+<style>
+.cols { position: absolute; left: 64px; top: 236px; width: 1312px; display: grid; grid-template-columns: 424px 424px 416px; gap: 24px; }
+.who .k { display: block; font-size: 15px; line-height: 22px; font-weight: 600; }
+.tr { display: grid; grid-template-columns: 1fr 112px; gap: 12px; padding: 10px 0; box-shadow: inset 0 -1px 0 var(--line); font-size: 14px; line-height: 21px; }
+.tr .v { color: var(--muted); text-align: right; }
+.tr.hd { font-size: 13px; line-height: 20px; font-weight: 600; color: var(--muted); box-shadow: inset 0 -1px 0 var(--ink); }
+.cur { margin-top: 0; }
+.cur img { width: 416px; height: auto; }
+.ans { margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="bd">
+  <p class="bd-k">A · 진단</p>
+  <h1 class="bd-h">지금 로그인 화면은 약속을 말할 뿐, 해 보이지 않는다</h1>
+  <p class="lead">Easel Cloud의 약속은 "Easel을 닫아도 링크는 열려 있다"는 반사실이다. 멈춘 화면은 이것을 문장으로만 전할 수 있다. 처음 5초에 믿어야 할 것은 다섯인데, 지금 화면은 다섯 다 말하고 하나도 보여 주지 않는다. 화면 위쪽에서 가장 큰 것은 96px 워드마크다.</p>
+
+  <div class="cols">
+    <section class="who">
+      <h2 class="h2">누가 이 화면에 오나</h2>
+      <div class="li"><span class="k">① Easel이 보낸 주인 — 가장 많다</span>Easel의 '대시보드 열기'는 링크 열쇠를 주소 # 뒤에 담아 브라우저를 연다. 그 브라우저에 로그인이 없으면 이 화면이다. 이미 믿는다. 필요한 것: 맞는 곳이라는 확인, 버튼 하나. 움직임은 방해가 된다.<span class="src">server/cloud/client.mjs:518 · cloud/src/pages.mjs:93</span></div>
+      <div class="li"><span class="k">② Cloud를 아직 안 쓴 Easel 사용자</span>공유 › 클라우드의 첫 로그인은 이 화면을 거치지 않고 바로 Google로 간다(/auth/app). 그래서 여기 오는 사용자는 주소를 문서나 말로 들은 사람이다. <b>설득이 필요한 단 한 사람.</b><span class="src">cloud/src/worker.mjs:42</span></div>
+      <div class="li"><span class="k">③ 모르는 사람, 링크를 받은 손님</span>손님 화면에서 Cloud로 오는 길은 신고(/report)뿐이다. 주소를 직접 친 사람이다. 필요한 것: 이게 무엇인지, 링크를 여는 데 계정이 필요 없다는 것. 카드의 'New to Easel?'이 맡는다.<span class="src">app/live/shell/cloud.js:54 · app/src/Viewer.tsx:680</span></div>
+    </section>
+    <section>
+      <h2 class="h2">믿어야 할 것과 지금 화면이 하는 일</h2>
+      <div class="tr hd"><span>처음 5초에 믿어야 할 것</span><span class="v">지금 화면</span></div>
+      <div class="tr"><span>노트북을 닫아도 손님에게 링크가 열린다</span><span class="v">제목 · 말함</span></div>
+      <div class="tr"><span>손님은 계정 없이 보고 댓글을 단다</span><span class="v">리드 · 말함</span></div>
+      <div class="tr"><span>그 댓글은 Easel을 열면 내게 온다</span><span class="v">리드 끝 절 · 말함</span></div>
+      <div class="tr"><span>서버는 보드 내용을 못 본다</span><span class="v">사실 01 · 말함</span></div>
+      <div class="tr"><span>결제는 없고 요청하면 열어 준다</span><span class="v">사실 03 · 말함</span></div>
+      <p class="cap13">세 사실은 같은 무게로 나란히 선다. '결제 없음'(절차)이 '닫아도 열림'(약속)과 같은 크기다. 리드와 사실 02는 같은 말을 두 번 한다.</p>
+      <div class="ans"><b>답:</b> 화면이 약속을 한 번 실제로 해 보이게 한다 — ②를 위해서. ①을 위해 Google 버튼은 지금 자리에서 한 픽셀도 움직이지 않고, ①에게는 움직임 대신 멈춘 한 장면을 준다.</div>
+    </section>
+    <section class="cur">
+      <h2 class="h2">지금 (main, 1440 × 900)</h2>
+      <img class="shot" src="../assets/cloud-signin/shots/now-signin-en.png" alt="지금 로그인 화면" style="margin-top:16px">
+      <p class="cap13">왼쪽 위 3분의 1을 워드마크(96px)와 두 줄 제목이 차지한다. 그 아래 리드 한 문단, 접힌 선 아래 사실 셋. 제품이 어떻게 생겼는지는 어디에도 없다 — 대시보드에는 이미 캔버스마다 틀과 보드 배치가 있는데도.</p>
+    </section>
+  </div>
+</div>
+</body>
+</html>

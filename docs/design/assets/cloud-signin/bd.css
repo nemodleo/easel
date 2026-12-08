@@ -1,0 +1,22 @@
+/* Board furniture for docs/design/screens/cloud-signin-*.html (proposal, 2026-12-08), on top of ../cloud-redesign/cr.css (tokens, .bd). */
+.lead { margin-top: 12px; max-width: 1120px; font-size: 16px; line-height: 24px; color: var(--muted); text-wrap: pretty; }
+.src { display: block; margin-top: 4px; font: 13px/20px var(--mono); color: var(--muted); }
+.ans { padding: 16px 20px; border-radius: 12px; background: var(--ink); color: #f3f3f0; font-size: 15px; line-height: 23px; text-wrap: pretty; }
+.ans b { color: #fff; font-weight: 600; }
+.h2 { font-size: 20px; line-height: 28px; font-weight: 600; padding-bottom: 12px; box-shadow: inset 0 -1px 0 var(--ink); }
+.li { padding: 12px 0; box-shadow: inset 0 -1px 0 var(--line); font-size: 14px; line-height: 21px; text-wrap: pretty; }
+.li b { font-weight: 600; }
+.cap13 { margin-top: 8px; font-size: 13px; line-height: 20px; color: var(--muted); text-wrap: pretty; }
+.shot { display: block; box-shadow: var(--frame); background: var(--paper); }
+/* key frames: two per board, each at 1:1 with the page (664 x 389 css px; captured at 2x) */
+.kf { position: absolute; top: 172px; width: 664px; }
+.kf .t { display: flex; align-items: baseline; gap: 12px; }
+.kf .ms { font: 600 13px/20px var(--mono); color: var(--accent); }
+.kf .t h2 { font-size: 20px; line-height: 28px; font-weight: 600; }
+.kf img { display: block; width: 664px; height: 389px; margin-top: 12px; box-shadow: inset 0 0 0 1px var(--line); }
+.kf p.pr { margin-top: 16px; font-size: 16px; line-height: 24px; text-wrap: pretty; }
+.kf p.pr b { font-weight: 600; }
+.kf p.how { margin-top: 8px; font-size: 13px; line-height: 20px; color: var(--muted); text-wrap: pretty; }
+.tl { position: absolute; left: 40px; right: 40px; bottom: 40px; display: flex; gap: 0; font: 13px/20px var(--mono); color: var(--muted); box-shadow: inset 0 1px 0 var(--line-strong); padding-top: 10px; }
+.tl span { flex: 1; }
+.tl span.on { color: var(--ink); font-weight: 600; }
