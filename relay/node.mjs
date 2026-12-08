@@ -193,13 +193,14 @@ export async function serveStatic({ dir, port, host = "127.0.0.1", base = "/", c
 }
 
 /** The relay plus both guest hosts on loopback ports, as the README's local try-out runs them */
-export async function startLocal({ port = 4480, shellPort = 4481, roomPort = 4482, dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist/live"), delay = 0, rate = 0, staleMs, endedMs, graceMs } = {}) {
+/** cloud: an Easel Cloud origin (cloud/dev.mjs) the link page reads cloud links from; its GUEST_URL is `${shellOrigin}/live/` */
+export async function startLocal({ port = 4480, shellPort = 4481, roomPort = 4482, dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist/live"), delay = 0, rate = 0, staleMs, endedMs, graceMs, cloud } = {}) {
   if (!fs.existsSync(path.join(dist, "shell", "index.html"))) throw new Error(`No guest build in ${dist} (run npm run build first)`);
   const shellOrigin = `http://localhost:${shellPort}`;
   const roomOrigin = `http://127.0.0.1:${roomPort}`;
   const relay = await startRelay({ port, guestUrl: `${shellOrigin}/live/`, delay, rate, ...(endedMs ? { endedMs } : {}), ...(graceMs ? { graceMs } : {}) });
   const relayUrl = `ws://127.0.0.1:${relay.port}/live/ws`;
-  const shell = await serveStatic({ dir: path.join(dist, "shell"), port: shellPort, base: "/live/", config: { relay: relayUrl, room: roomOrigin, ...(staleMs ? { staleMs } : {}) }, delay, rate });
+  const shell = await serveStatic({ dir: path.join(dist, "shell"), port: shellPort, base: "/live/", config: { relay: relayUrl, room: roomOrigin, ...(cloud ? { cloud } : {}), ...(staleMs ? { staleMs } : {}) }, delay, rate });
   const room = await serveStatic({
     dir: path.join(dist, "room"),
     port: roomPort,

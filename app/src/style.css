@@ -1008,6 +1008,46 @@ button.danger { color: var(--warn); }
 .oc-share .live-rotate:hover:not(:disabled), .oc-share .live-rename:hover:not(:disabled) { background: transparent; }
 .oc-share .live-me { margin-top: 0; }
 .oc-share .live-me-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+/* Easel Cloud. The section under live share in the Share popover (cloud.tsx; boards cloud-popover, cloud-states) */
+.oc-share .cloud-sec { display: flex; flex-direction: column; gap: 6px; margin: 0 -8px 8px; padding: 4px 16px 12px; box-shadow: inset 0 -1px 0 var(--line); }
+.oc-share .cloud-head { display: flex; align-items: center; gap: 8px; height: 36px; }
+.oc-share .cloud-head h4 { flex: 1; min-width: 0; gap: 8px; padding: 0; }
+.oc-share .cloud-right { font-size: 13px; color: var(--muted); }
+.oc-share .cloud-who { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: 13px; color: var(--text); }
+.oc-share .cloud-email { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-share .cloud-plan { flex: none; height: 20px; padding: 0 6px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); font-size: 12px; line-height: 20px; }
+.oc-share .cloud-plan.on { box-shadow: none; background: var(--accent-weak); color: var(--accent); font-weight: 600; }
+.oc-share .cloud-sp { flex: 1; }
+.oc-share .cloud-link { display: inline; height: auto; padding: 0; border: 0; background: transparent; color: var(--text); font-size: 13px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.oc-share .cloud-link:hover:not(:disabled) { background: transparent; }
+.oc-share .cloud-note { margin: 0; font-size: 13px; line-height: 18px; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }
+.oc-share .cloud-note.cloud-strong { color: var(--text); }
+.oc-share .cloud-usage { display: flex; gap: 12px; }
+.oc-share .cloud-primary { width: 100%; height: 32px; justify-content: center; border: 0; border-radius: 8px; background: var(--text); color: var(--panel); font-size: 13px; font-weight: 600; }
+.oc-share .cloud-primary:hover:not(:disabled) { background: var(--text); opacity: 0.88; }
+.oc-share .cloud-primary:disabled { opacity: 0.4; }
+.oc-share .cloud-locked { display: flex; gap: 8px; margin: 2px 0; padding: 10px 12px; border-radius: 8px; background: var(--panel-2); font-size: 13px; line-height: 18px; color: var(--text); word-break: keep-all; }
+.oc-share .cloud-locked svg { flex: none; margin-top: 1px; color: var(--muted); }
+.oc-share .cloud-requested { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--panel-2); font-size: 13px; line-height: 18px; color: var(--muted); word-break: keep-all; }
+.oc-share .cloud-banner { display: flex; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; line-height: 18px; color: var(--text); word-break: keep-all; }
+.oc-share .cloud-dot { flex: none; width: 6px; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--warn); }
+.oc-share .cloud-role { margin-top: 0; }
+.oc-share .cloud-sec .live-link { margin-top: 0; }
+.oc-share .cloud-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-size: 13px; line-height: 18px; color: var(--muted); }
+.oc-share .cloud-meta strong { color: var(--text); font-weight: 600; }
+.oc-share .cloud-auto { width: auto; height: auto; min-height: 24px; margin: 0; line-height: 18px; }
+.oc-share .cloud-acts { display: flex; align-items: center; gap: 6px; }
+.oc-share .cloud-acts .btn:not(.cloud-primary) { flex: none; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--panel-2); color: var(--text); font-size: 13px; font-weight: 400; }
+.oc-share .cloud-acts .cloud-primary { flex: 1; width: auto; }
+.oc-share .cloud-acts .btn.cloud-danger { background: transparent; color: var(--warn); }
+.oc-share .cloud-acts .btn.cloud-danger:hover:not(:disabled) { background: var(--panel-2); }
+.oc-share .cloud-acts .btn.cloud-danger-fill, .oc-share .cloud-acts .btn.cloud-danger-fill:hover:not(:disabled) { background: var(--warn); color: var(--panel); font-weight: 600; }
+.oc-share .cloud-bar { height: 4px; border-radius: 2px; background: var(--panel-2); overflow: hidden; }
+.oc-share .cloud-bar span { display: block; height: 100%; background: var(--text); transition: width var(--t-state); }
+.oc-share .cloud-err { display: flex; gap: 6px; margin: 0; font-size: 13px; line-height: 18px; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
+.oc-share .cloud-err svg { flex: none; margin-top: 1px; color: var(--warn); }
+.oc-share .cloud-ask { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); }
+.oc-share .cloud-ask p { margin: 0; font-size: 13px; line-height: 18px; color: var(--text); word-break: keep-all; }
 .live-dot { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
 /* Presence in the top-right card: the share pill shows the dot and who is here, never wider than "Share" with its icon */
 .share-btn.is-live { gap: 6px; padding: 0 7px 0 8px; }
@@ -1083,6 +1123,10 @@ button.danger { color: var(--warn); }
 .oc-left .oc-made { flex: none; display: flex; align-items: center; height: 36px; margin: 8px 0 -8px; padding: 0 16px; box-shadow: inset 0 1px 0 var(--line); font-size: 13px; }
 .oc-left .oc-made a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 .oc-left .oc-made a:hover { color: var(--text); }
+.oc-left .oc-made .oc-report { margin-left: auto; }
+/* An Easel Cloud copy (guest): the dock says whose copy and when; comments not yet delivered to the owner say so */
+.oc-vdock .cloud-stamp { color: var(--text); }
+.c-pending { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--muted); }
 /* Right card: the comments, as tall as the list (a long one scrolls inside) */
 .oc-right.oc-cards { height: auto; padding-bottom: 8px; }
 .oc-right.oc-cards.is-rest { padding-bottom: 0; }

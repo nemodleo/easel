@@ -13,9 +13,10 @@ import { strings } from "./strings";
 import { snapWidths } from "./ui";
 
 /** guest: left through a live-share link (the author is the name the guest gave; server/live/dispatch.mjs) */
-export type Reply = { id: string; author: string; text: string; createdAt: string; guest?: true };
+export type Reply = { id: string; author: string; text: string; createdAt: string; guest?: true; pending?: true };
 /** forAgent and request: a comment marked For AI is a request for the agent the person is talking to (server/requests.mjs) */
-export type Comment = { id: string; file: string; path: string; text: string; author: string; createdAt: string; resolved: boolean; replies?: Reply[]; guest?: true; forAgent?: true | string; request?: Req };
+/** pending: left on an Easel Cloud copy and still in the cloud (the owner's Easel has not taken it yet); guests' view only */
+export type Comment = { id: string; file: string; path: string; text: string; author: string; createdAt: string; resolved: boolean; replies?: Reply[]; guest?: true; pending?: true; forAgent?: true | string; request?: Req };
 
 export function Inspector(props: {
   file: string | null;

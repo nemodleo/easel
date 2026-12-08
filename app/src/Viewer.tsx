@@ -18,7 +18,7 @@ import type { SharedView } from "./follow";
 import { Avatars, createSource, FollowFrame, followPerson, GuestBadge, LiveCursors, LiveSelBoxes, SHARE_VIEW_MS, useFollow, useShareView, useSource, type LivePeer, type LivePerson, type LiveRole, type LiveViewport, type Source } from "./live";
 import { LeftPanel, MinimapOf } from "./panels";
 import { Play } from "./Play";
-import { strings } from "./strings";
+import { lang, strings } from "./strings";
 import type { BoardItem, ExportData, Note, ScreenSource, Tool, View } from "./types";
 import { ContextMenu, useCentred, useToast, type MenuState } from "./ui";
 import { useViewStore, useViewValue } from "./viewStore";
@@ -52,6 +52,8 @@ export type ViewerLive = {
   onReply: (id: string, text: string) => Promise<void>;
   /** The edit link: editing on this canvas (guestEdit.tsx); left out for view and comment links */
   edit?: ViewerEdit;
+  /** An Easel Cloud copy (not live): when it was uploaded (ISO) and where to report it */
+  cloud?: { at: string; report: string };
 };
 
 const NO_VIEWS = createSource<LiveViewport[]>([]);
@@ -61,6 +63,8 @@ function SourceCursors({ source, zoom }: { source: Source<LivePeer[]>; zoom: num
   return peers.length ? <LiveCursors peers={peers} zoom={zoom} /> : null;
 }
 
+/** "December 7, 14:20" in the page's language: when a cloud copy was uploaded */
+const cloudWhen = (iso: string) => new Date(iso).toLocaleString(lang === "ko" ? "ko-KR" : "en-US", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) {
@@ -628,13 +632,13 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
                       <Icon name="close" size={16} />
                     </button>
                   </div>
-                  <CommentBody c={open} />
+                  <CommentBody c={open} owner={live?.owner} />
                   {(open.replies ?? []).map((r) => (
                     <div key={r.id} className="reply">
-                      <CommentBody c={r} />
+                      <CommentBody c={r} owner={live?.owner} />
                     </div>
                   ))}
-                  {canComment && <Compose key={open.id} placeholder={strings.live.replyPlaceholder} label={strings.live.reply} off={live?.offline ? strings.live.commentOffline : null} onSend={(t) => live!.onReply(open.id, t)} />}
+                  {canComment && <Compose key={open.id} placeholder={strings.live.replyPlaceholder} label={strings.live.reply} off={live?.offline ? strings.live.commentOffline : null} note={live?.cloud ? strings.cloud.composeNote(live.owner) : null} onSend={(t) => live!.onReply(open.id, t)} />}
                 </div>
               )}
             </>
@@ -676,6 +680,11 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
               <a href={EASEL_URL} target="_blank" rel="noopener noreferrer">
                 {strings.viewer.madeWith}
               </a>
+              {live?.cloud && (
+                <a className="oc-report" href={live.cloud.report} target="_blank" rel="noopener noreferrer">
+                  {strings.cloud.report}
+                </a>
+              )}
             </div>
           }
         />
@@ -779,6 +788,7 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
                       <span>
                         <strong>{c.author}</strong> {c.guest && <GuestBadge />} {c.text}
                       </span>
+                      {c.pending && <span className="c-pending">{strings.cloud.pendingNote(live?.owner ?? "")}</span>}
                     </span>
                   </button>
                 </li>
@@ -788,7 +798,7 @@ export function Viewer({ data, live }: { data: ExportData; live?: ViewerLive }) 
           {rightOpen && canComment && (
             <div className="live-compose">
               <span className="live-compose-on">{target ? strings.live.commentOn(board.boards[target]?.title ?? target) : strings.live.pickBoard}</span>
-              {target && <Compose key={target} placeholder={strings.live.commentPlaceholder} label={strings.live.send} off={live?.offline ? strings.live.commentOffline : null} onSend={(t) => live!.onComment(target, t)} />}
+              {target && <Compose key={target} placeholder={strings.live.commentPlaceholder} label={strings.live.send} off={live?.offline ? strings.live.commentOffline : null} note={live?.cloud ? strings.cloud.composeNote(live.owner) : null} onSend={(t) => live!.onComment(target, t)} />}
             </div>
           )}
         </aside>
@@ -865,7 +875,13 @@ function ViewerDock(p: { tools?: React.ReactNode; editing?: boolean; live?: View
       style={p.align === "left" ? { left: 12 } : p.align === "right" ? { right: 12 } : { left: left ?? undefined, visibility: left == null ? "hidden" : undefined }}
     >
       {p.tools}
-      {p.live?.offline ? (
+      {p.live?.cloud ? (
+        // An Easel Cloud copy: whose, and when it was uploaded; the full date in the title
+        <span className="oc-stamp cloud-stamp" role="note" aria-label={strings.cloud.copyTitle(p.live.owner, cloudWhen(p.live.cloud.at))} title={strings.cloud.copyTitle(p.live.owner, cloudWhen(p.live.cloud.at))}>
+          <Icon name="cloud" size={16} />
+          <span className="stamp-text">{short ? strings.cloud.copyShort : strings.cloud.copyStamp(p.live.owner, strings.cloud.uploadedAgo(strings.activity.agoLong(Date.now() - Date.parse(p.live.cloud.at))))}</span>
+        </span>
+      ) : p.live?.offline ? (
         // Disconnected: a quiet, lasting note in place of "Live"; no dialog, it goes back by itself once the owner is reachable
         <span className="oc-stamp live-stamp live-off" role="status" aria-label={strings.live.offlineFull(p.live.offline)} title={`${strings.live.offlineFull(p.live.offline)}. ${strings.live.offlineTitle}`}>
           <span className="live-dot off" aria-hidden="true" />
@@ -913,7 +929,7 @@ function ViewerDock(p: { tools?: React.ReactNode; editing?: boolean; live?: View
 }
 
 /** Live, comment link: a text box and its button; Enter with ⌘/Ctrl sends */
-function Compose({ placeholder, label, off, onSend }: { placeholder: string; label: string; off?: string | null; onSend: (text: string) => Promise<void> }) {
+function Compose({ placeholder, label, off, note, onSend }: { placeholder: string; label: string; off?: string | null; note?: string | null; onSend: (text: string) => Promise<void> }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
@@ -956,10 +972,14 @@ function Compose({ placeholder, label, off, onSend }: { placeholder: string; lab
         <span className="live-off-why" role="note">
           {off}
         </span>
+      ) : err ? (
+        <span className="live-err" role="alert">
+          {strings.live.sendFailed}
+        </span>
       ) : (
-        err && (
-          <span className="live-err" role="alert">
-            {strings.live.sendFailed}
+        note && (
+          <span className="live-off-why" role="note">
+            {note}
           </span>
         )
       )}
@@ -970,13 +990,14 @@ function Compose({ placeholder, label, off, onSend }: { placeholder: string; lab
   );
 }
 
-function CommentBody({ c }: { c: { author: string; text: string; createdAt: string; guest?: true } }) {
+function CommentBody({ c, owner = "" }: { c: { author: string; text: string; createdAt: string; guest?: true; pending?: true }; owner?: string }) {
   return (
     <div className="comment">
       <span className="who">
         {c.author} {c.guest && <GuestBadge />} <span className="when">· {when(c.createdAt)}</span>
       </span>
       <span className="c-text">{c.text}</span>
+      {c.pending && <span className="c-pending">{strings.cloud.pendingNote(owner)}</span>}
     </div>
   );
 }

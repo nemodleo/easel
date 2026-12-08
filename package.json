@@ -32,7 +32,8 @@
     "perf": "node tools/perf/measure.mjs",
     "perf:phases": "node tools/perf/phases.mjs",
     "site": "node site/build.mjs",
-    "icons": "node tools/icons/build.mjs"
+    "icons": "node tools/icons/build.mjs",
+    "cloud:dev": "node cloud/dev.mjs"
   },
   "engines": {
     "node": ">=20"

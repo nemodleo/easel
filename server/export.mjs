@@ -11,7 +11,7 @@ import { TOOL_ROOT } from "./args.mjs";
 import { createBoardStore } from "./board.mjs";
 import { browserStatus, withPage as sharedWithPage } from "./browser.mjs";
 import { projectName, rootOf, toPosix } from "./fsutil.mjs";
-import { MIME, readBody, safeJoin, sendJson } from "./index.mjs";
+import { MIME, injectProbe, readBody, safeJoin, sendJson } from "./index.mjs";
 import { plainComment } from "./requests.mjs";
 import { git } from "./snapshot.mjs";
 
@@ -557,6 +557,34 @@ export async function exportDesign({ dir, out, store, format = "web", singleFile
   const manifest = await prepareOut(out, dir, kind);
   const bytes = await writeOut(out, manifest, kind, entries, now.toISOString());
   return { ...result, bytes, ...(kind === "web" ? { deploy: deployCommand(root, out) } : {}) };
+}
+
+/**
+ * Easel Cloud's copy (server/cloud/client.mjs): the same walk as the web folder (every board and what it loads from the design folder,
+ * image shapes), but files keep their design-folder paths (the link page answers the guest canvas's requests by those paths, as live
+ * share's dispatch does) and board HTML gets the error probe the canvas reads. Requests for AI are left out, as for live-share guests.
+ * Returns { data: { title, board, files, comments }, files: Map<rel, Buffer>, skipped }
+ */
+export async function cloudBundle({ dir, store }) {
+  dir = path.resolve(dir);
+  const st = store ?? createBoardStore(dir);
+  const { board, files } = await st.syncBoard();
+  if (!files.length) throw fail(400, "Nothing to upload: no boards");
+  const col = await collect(dir, files, () => false);
+  for (const s of Object.values(board.shapes ?? {})) {
+    if (s?.kind !== "image" || !s.src) continue;
+    const hit = await col.locate("screens/_", s.src);
+    if (hit && !col.files.has(hit)) col.files.set(hit, await fs.readFile(path.join(dir, hit)));
+  }
+  for (const [rel, buf] of col.files) if (/^screens\/.+\.html?$/i.test(rel)) col.files.set(rel, Buffer.from(injectProbe(buf.toString("utf8"))));
+  const guestComment = (c) => {
+    const out = { id: c.id, file: c.file, path: c.path ?? "", text: c.text, author: c.author, createdAt: c.createdAt, resolved: !!c.resolved };
+    if (c.guest) out.guest = true;
+    if (Array.isArray(c.replies)) out.replies = c.replies.map((r) => ({ id: r.id, author: r.author, text: r.text, createdAt: r.createdAt, ...(r.guest ? { guest: true } : {}) }));
+    return out;
+  };
+  const comments = (await readComments(dir)).filter((c) => !c.forAgent && files.includes(c.file)).map(guestComment);
+  return { data: { title: board.title ?? "", board, files, comments }, files: col.files, skipped: col.skipped };
 }
 
 async function readComments(dir) {

@@ -1,0 +1,49 @@
+# Easel Cloud Worker (cloud.easel.d-t-it.com). NOT deployed by this repo; see docs/cloud-deploy.md for every step.
+# Local: npm run cloud:dev (cloud/dev.mjs) runs `wrangler dev --local` with local D1 and R2 and a fake Google issuer.
+name = "easel-cloud"
+main = "src/worker.mjs"
+compatibility_date = "2026-09-15"
+workers_dev = false
+
+# A custom domain (not a zone route): Cloudflare makes the DNS record and the certificate for this second-level name
+routes = [{ pattern = "cloud.easel.d-t-it.com", custom_domain = true }]
+
+# Hourly: plans past their end are lowered, canvases past 30 days deleted, stale rows cleared; the digest goes out at DIGEST_HOUR (UTC)
+[triggers]
+crons = ["7 * * * *"]
+
+[vars]
+PUBLIC_URL = "https://cloud.easel.d-t-it.com"
+# The link page guests open (live share's page; cloud links are #c.… on it) and its origin (CORS for /g/*)
+GUEST_URL = "https://easel.d-t-it.com/live/"
+GUEST_ORIGIN = "https://easel.d-t-it.com"
+CONTACT = "hello@d-t-it.com"
+# "console" logs only; "resend" sends with RESEND_API_KEY and MAIL_FROM (secrets)
+MAIL_PROVIDER = "console"
+DIGEST_HOUR = "0"
+# GOOGLE_CLIENT_ID goes here once the OAuth client exists (it is not secret)
+GOOGLE_CLIENT_ID = "REPLACE_WITH_GOOGLE_CLIENT_ID.apps.googleusercontent.com"
+# Never set GOOGLE_ISSUER / GOOGLE_AUTH_URL / GOOGLE_TOKEN_URL / GOOGLE_JWKS_URL here: they replace Google with a test issuer
+# (cloud/dev.mjs passes them to wrangler dev only).
+
+# Secrets (wrangler secret put …), never in this file:
+#   GOOGLE_CLIENT_SECRET  the OAuth client's secret
+#   ADMIN_EMAILS          comma-separated Google addresses allowed into /admin
+#   RATE_SALT             random string, salts the hashed client addresses used by rate limits
+#   RESEND_API_KEY        only with MAIL_PROVIDER = "resend"
+#   MAIL_FROM             e.g. "Easel Cloud <cloud@d-t-it.com>" (a domain with Resend's SPF/DKIM records)
+
+[[d1_databases]]
+binding = "DB"
+database_name = "easel-cloud"
+# From `wrangler d1 create easel-cloud`
+database_id = "beda60d4-80e7-40ff-9011-4eb0512b5ce0"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "BLOBS"
+# From `wrangler r2 bucket create easel-cloud-blobs`
+bucket_name = "easel-cloud-blobs"
+
+[observability]
+enabled = false

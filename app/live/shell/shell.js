@@ -1,9 +1,11 @@
 // AI-generated with Claude Code, 2026-12-05, reviewed by Hyun Park
-// The live-share link page. Reads #<room>.<secret>, takes it out of the address bar at once (kept for this tab in sessionStorage so a
+// The link page, for live share and Easel Cloud links (one link family; the fragment says which: #c.… is a cloud copy, see cloud.js).
+// Live share: reads #<room>.<secret>, takes it out of the address bar at once (kept for this tab in sessionStorage so a
 // reload still works), derives the link key, joins the room on the relay, and seals and opens every frame. The guest canvas runs in
 // a frame on the board host (window.EASEL_LIVE.room); it only ever gets plaintext replies to its own requests and the room's
 // events, and can ask only for what the owner's allow-list answers.
 import { CLOSE, KIND, deriveLink, frame, open, parseFragment, seal, text, unframe } from "./proto.js";
+import { parseCloudFragment } from "./cloud-proto.js";
 
 const cfg = window.EASEL_LIVE ?? {};
 const ko = /^ko($|[-_])/i.test(navigator.language ?? "");
@@ -36,10 +38,17 @@ const T = ko
     };
 const msgBox = document.getElementById("msg");
 const msgText = document.getElementById("msg-text");
-function show(title, hint = "") {
+function show(title, hint = "", extra = null) {
   msgBox.hidden = false;
   msgText.textContent = "";
   msgBox.querySelector("h1")?.remove();
+  msgBox.querySelector(".extra")?.remove();
+  if (extra) {
+    const p = document.createElement("p");
+    p.className = "extra";
+    p.append(extra);
+    msgText.after(p);
+  }
   if (hint) {
     const h = document.createElement("h1");
     h.textContent = title;
@@ -53,17 +62,19 @@ function show(title, hint = "") {
 
 // The link: from the address (then taken out of it), or from this tab's earlier visit
 const KEY = "easel-live:link";
-let link = parseFragment(location.hash);
-if (link) {
+let hash = parseFragment(location.hash) || parseCloudFragment(location.hash) ? location.hash : "";
+if (hash) {
   try {
-    sessionStorage.setItem(KEY, location.hash);
+    sessionStorage.setItem(KEY, hash);
   } catch {}
 } else {
   try {
-    link = parseFragment(sessionStorage.getItem(KEY) ?? "");
+    hash = sessionStorage.getItem(KEY) ?? "";
   } catch {}
 }
 history.replaceState(null, "", location.pathname + location.search);
+const cloudLink = parseCloudFragment(hash);
+let link = cloudLink ? null : parseFragment(hash);
 
 let frameEl = null;
 let ws = null;
@@ -81,7 +92,28 @@ let joinedName = ""; // the name the guest joined with, so a reopened canvas joi
 const pending = new Map(); // shell request id → { rid, parts }
 let nextId = 0;
 
-if (!link || !cfg.relay || !cfg.room) show(T.badLink, T.badLinkHint);
+if (cloudLink) {
+  // An Easel Cloud copy: the same board host, the copy read from the cloud instead of the owner's Easel through the relay
+  if (!cfg.cloud || !cfg.room) show(T.badLink, T.badLinkHint);
+  else {
+    const { runCloud, CT } = await import("./cloud.js");
+    msgText.textContent = CT.loading;
+    await runCloud(cloudLink, cfg, {
+      room: cfg.room,
+      frame: () => frameEl,
+      show,
+      openRoom: () => {
+        if (frameEl) return;
+        frameEl = document.createElement("iframe");
+        frameEl.src = `${cfg.room}/?room=${cloudLink.id}`;
+        frameEl.title = "Easel";
+        frameEl.allow = "clipboard-write";
+        document.body.append(frameEl);
+        msgBox.hidden = true;
+      },
+    });
+  }
+} else if (!link || !cfg.relay || !cfg.room) show(T.badLink, T.badLinkHint);
 else {
   msgText.textContent = T.connecting;
   // The guest canvas starts loading now, while the key is derived and the relay answers: it shows "Connecting…" until hello
