@@ -37,7 +37,7 @@ GOOGLE_CLIENT_ID = "REPLACE_WITH_GOOGLE_CLIENT_ID.apps.googleusercontent.com"
 binding = "DB"
 database_name = "easel-cloud"
 # From `wrangler d1 create easel-cloud`
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "beda60d4-80e7-40ff-9011-4eb0512b5ce0"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
