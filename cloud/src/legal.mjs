@@ -65,7 +65,7 @@ function privacyKo(c) {
       {
         h: "3. 쿠키와 기기에 남는 것",
         body: [
-          { list: ["__Host-easel_s: 대시보드 로그인 유지, 30일", "__Host-easel_l: Google 로그인 중 같은 브라우저인지 확인, 10분"] },
+          { list: ["__Host-easel_s: 대시보드 로그인 유지, 30일", "__Host-easel_l: Google 로그인 중 같은 브라우저인지 확인, 10분", "__Host-easel_lang: 페이지 아래에서 고른 언어(ko, en 같은 언어 코드만), 1년"] },
           "광고·추적 쿠키와 방문 통계 도구는 쓰지 않는다. Easel 앱의 로그인 토큰과 캔버스 링크 키는 이용자의 컴퓨터(~/.easel/cloud.json)에만 저장된다.",
         ],
       },
@@ -165,7 +165,7 @@ function privacyEn(c) {
       {
         h: "3. Cookies and what stays on your device",
         body: [
-          { list: ["__Host-easel_s: keeps you signed in to the dashboard, 30 days", "__Host-easel_l: checks it is the same browser during Google sign-in, 10 minutes"] },
+          { list: ["__Host-easel_s: keeps you signed in to the dashboard, 30 days", "__Host-easel_l: checks it is the same browser during Google sign-in, 10 minutes", "__Host-easel_lang: the language picked at the bottom of the page (a language code such as en or ko only), 1 year"] },
           "No advertising or tracking cookies and no analytics. Easel's sign-in token and the canvas link keys are stored only on your computer (~/.easel/cloud.json).",
         ],
       },
@@ -394,10 +394,18 @@ function block(b) {
   return "";
 }
 
-/** The page body (inside <main>): title, effective date, the other document, sections */
-export function legalBody(kind, lang, contact, { effectiveLabel, otherHref, otherLabel }) {
+/** A section heading split into its number and its words: "1. Purposes" → ["1.", "Purposes"]; "제1조 서비스" and "부칙" stay whole */
+const split = (h) => /^(\d+)\.\s+(.*)$/.exec(h)?.slice(1).map((x, i) => (i === 0 ? `${x}.` : x)) ?? ["", h];
+
+/** The page body (inside <main>): a contents column, then the title, effective date, the translation note, the lead and the sections */
+export function legalBody(kind, lang, contact, { effectiveLabel, contentsLabel }) {
   const d = legalDoc(kind, lang, contact);
-  return `<article class="legal"><h1>${esc(d.title)}</h1><p class="meta">${esc(effectiveLabel)} · <a href="${esc(otherHref)}">${esc(otherLabel)}</a></p>${d.note ? `<p class="meta">${esc(d.note)}</p>` : ""}<p class="lead">${esc(d.lead)}</p>${d.sections
-    .map((s) => `<section><h2>${esc(s.h)}</h2>${s.body.map(block).join("")}</section>`)
-    .join("")}</article>`;
+  const toc = d.sections.map((s, i) => `<li><a href="#s${i + 1}">${esc(s.h)}</a></li>`).join("");
+  const sections = d.sections
+    .map((s, i) => {
+      const [no, words] = split(s.h);
+      return `<section id="s${i + 1}"><h2>${no ? `<span class="no">${esc(no)}</span> ` : ""}${esc(words)}</h2>${s.body.map(block).join("")}</section>`;
+    })
+    .join("");
+  return `<div class="g12 doc"><nav class="c1-3 toc" aria-label="${esc(contentsLabel)}"><p class="t13s">${esc(d.title)}</p><ol>${toc}</ol></nav><article class="c5-11 legal"><h1 class="t40">${esc(d.title)}</h1><p class="t13 mut meta"><span>${esc(effectiveLabel)}</span>${d.note ? `<span>${esc(d.note)}</span>` : ""}</p><p class="lead">${esc(d.lead)}</p>${sections}</article></div>`;
 }

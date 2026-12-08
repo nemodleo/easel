@@ -590,7 +590,7 @@ test("legal pages: /privacy and /terms in Korean and English with their required
       assert.equal(r.status, 200);
       const body = await r.text();
       assert.match(body, new RegExp(`<html lang="${lang}">`));
-      const h2 = [...body.matchAll(/<h2>([^<]+)<\/h2>/g)].map((m) => m[1]);
+      const h2 = [...body.matchAll(/<h2>(.*?)<\/h2>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
       for (const h of want[kind][lang]) assert.ok(h2.some((x) => x.includes(h)), `${kind} ${lang}: ${h}`);
       const text = body.replace(/<[^>]+>/g, " ");
       assert.ok(!PLACEHOLDER.test(text), `${kind} ${lang} has a placeholder: ${text.match(PLACEHOLDER)?.[0]}`);
@@ -605,11 +605,13 @@ test("legal pages: /privacy and /terms in Korean and English with their required
       assert.ok(body.includes('href="/privacy"') && body.includes('href="/terms"'));
     }
   }
-  const pk = (await (await call("GET", "/privacy", { headers: KO })).text()).replace(/<[^>]+>/g, " ");
+  // The document itself (the page's frame, such as the language control, is UI copy in 해요체)
+  const article = (h) => /<article[\s\S]*<\/article>/.exec(h)[0].replace(/<[^>]+>/g, " ");
+  const pk = article(await (await call("GET", "/privacy", { headers: KO })).text());
   for (const s of ["Cloudflare, Inc.", "Google LLC", "Resend", "30일", "1년", "박현", "118"]) assert.ok(pk.includes(s), s);
   // Korean legal text is in the plain "-다" form, not 해요체
   assert.ok(!/[가-힣](요|세요)\./.test(pk), "privacy (ko) uses 해요체");
-  const tk = (await (await call("GET", "/terms", { headers: KO })).text()).replace(/<[^>]+>/g, " ");
+  const tk = article(await (await call("GET", "/terms", { headers: KO })).text());
   assert.ok(!/[가-힣](요|세요)\./.test(tk), "terms (ko) uses 해요체");
   for (const s of ["캔버스 20개", "100MB", "2GB", "30일", "대한민국 법"]) assert.ok(tk.includes(s), s);
   // The contact comes from the deployment
@@ -694,4 +696,45 @@ test("admin copy: actor labels name the admin by email, never 'me'; Korean notes
   }
   const dash = (await (await call("GET", "/dashboard", { cookie: user.cookie, headers: KO })).text()).replace(/<[^>]+>/g, "|");
   assert.ok(!/[가-힣]다\./.test(dash));
+});
+
+test("language: the control on every page offers each language in its own script; a saved choice wins over Accept-Language; next stays on this host", async () => {
+  const page = await (await call("GET", "/privacy", { headers: KO })).text();
+  assert.match(page, /<details class="lang">/);
+  assert.ok(page.includes('lang="en" hreflang="en"') && page.includes(">English<") && page.includes(">한국어<"));
+  assert.ok(page.includes(`href="/lang?to=en&amp;next=%2Fprivacy"`));
+  const set = await call("GET", "/lang?to=en&next=%2Fprivacy");
+  assert.equal(set.status, 303);
+  assert.equal(set.headers.get("Location"), "/privacy");
+  assert.match(cookieOf(set, "__Host-easel_lang"), /^__Host-easel_lang=en; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=31536000/);
+  const en = await (await call("GET", "/privacy", { headers: { ...KO, Cookie: "__Host-easel_lang=en" } })).text();
+  assert.match(en, /<html lang="en">/);
+  const ko = await (await call("GET", "/terms", { headers: { ...EN, Cookie: "__Host-easel_lang=ko" } })).text();
+  assert.match(ko, /<html lang="ko">/);
+  assert.ok(ko.includes("/fonts/pretendard-1.3.9/pretendard.css"), "Korean pages load the Pretendard subsets");
+  assert.ok(!en.includes("pretendard.css"), "English pages do not");
+  assert.match((await call("GET", "/terms", { headers: { ...EN, Cookie: "__Host-easel_lang=xx" } }).then((r) => r.text())), /<html lang="en">/, "an unknown saved value falls back");
+  for (const next of ["//evil.test/x", "https://evil.test/", "/\\evil.test", "/auth/callback?code=x", "/lang?to=ko"]) {
+    assert.equal((await call("GET", `/lang?to=ko&next=${encodeURIComponent(next)}`)).headers.get("Location"), "/dashboard", next);
+  }
+  const bad = await call("GET", "/lang?to=xx&next=%2Fterms");
+  assert.equal(bad.headers.get("Location"), "/terms");
+  assert.equal(cookieOf(bad, "__Host-easel_lang"), undefined);
+  assert.match((await call("GET", "/terms")).headers.get("Content-Security-Policy"), /font-src 'self'/);
+});
+
+test("account tab: its own page with the plan, the mail setting, sign-out and the way to delete; no blue anywhere in the stylesheet", async () => {
+  const web = await webLogin("acct@x.test");
+  const r = await call("GET", "/dashboard/account", { cookie: web.cookie, headers: EN });
+  assert.equal(r.status, 200);
+  const body = await r.text();
+  assert.ok(body.includes('href="/dashboard/account" aria-current="page"'));
+  assert.ok(body.includes('action="/dashboard/signout"') && body.includes('href="/dashboard/delete"') && body.includes('action="/dashboard/digest"'));
+  assert.equal((await call("POST", "/dashboard/digest", { cookie: web.cookie, form: { csrf: web.csrf, digest: "0" } })).headers.get("Location"), "/dashboard/account");
+  assert.equal((await call("GET", "/dashboard/account")).status, 200, "signed out: the sign-in page");
+  const css = await (await call("GET", "/static/cloud.css")).text();
+  for (const blue of ["#155eef", "#1f5fd6", "#0f4fd6", "--select", "--blue"]) assert.ok(!css.includes(blue), blue);
+  // Copy never promises a mail that is not sent yet
+  const dash = await (await call("GET", "/dashboard", { cookie: web.cookie, headers: EN })).text();
+  assert.ok(!/you('|&#39;)ll get an email|gets an email|in your email/i.test(dash + body));
 });

@@ -6,11 +6,11 @@
 import { ownerApi, guestApi } from "./api.mjs";
 import { appParams, appToken, callback, startLogin, tokenAccount } from "./auth.mjs";
 import { FAVICON } from "./brand.mjs";
-import { pick } from "./i18n.mjs";
+import { LANGS, LANG_COOKIE, pick } from "./i18n.mjs";
 import { scheduled } from "./lifecycle.mjs";
 import { admin, consentLine, dashboard, legal, message, report } from "./pages.mjs";
 import { ADMIN_JS, CSS, DASH_JS } from "./static.mjs";
-import { LIMITS, err, esc, headers, json, redirect } from "./util.mjs";
+import { LIMITS, err, esc, headers, json, redirect, setCookie } from "./util.mjs";
 
 const STATIC = {
   "/static/cloud.css": [CSS, "text/css; charset=utf-8"],
@@ -27,6 +27,14 @@ export async function handle(req, env) {
 
   if (STATIC[p] && m === "GET") return new Response(STATIC[p][0], { headers: headers({ "Content-Type": STATIC[p][1], "Cache-Control": "public, max-age=300" }, env) });
   if (p === "/" && m === "GET") return redirect("/dashboard", {}, env);
+  // The language control: a saved choice (a language code only, a year), then back to the page it was picked on (a path on this host)
+  if (p === "/lang" && m === "GET") {
+    const to = url.searchParams.get("to") ?? "";
+    const want = url.searchParams.get("next") ?? "";
+    const next = /^\/(?![/\\])[^\s\\]*$/.test(want) && !want.startsWith("/lang") && !want.startsWith("/auth/") ? want : "/dashboard";
+    if (!Object.hasOwn(LANGS, to)) return redirect(next, {}, env);
+    return redirect(next, { "Set-Cookie": setCookie(LANG_COOKIE, to, 365 * 24 * 3600) }, env);
+  }
   if (p === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: headers({ "Content-Type": "text/plain" }, env) });
 
   // ---- sign-in
@@ -40,14 +48,14 @@ export async function handle(req, env) {
     return callback(req, env, url, {
       onFail: (why, login, extra) => {
         const next = login?.next ?? "dashboard";
-        const r = message(env, t(), { title: t().loginFailed, body: t().loginFailedBody, action: `<a class="btn primary" href="/auth/google?next=${esc(next)}">${esc(t().retry)}</a>`, after: next === "admin" ? "" : consentLine(t()), status: 400 });
+        const r = message(env, t(), { title: t().loginFailed, body: t().loginFailedBody, action: `<a class="btn acc" href="/auth/google?next=${esc(next)}">${esc(t().retry)}</a><a class="btn q" href="/${esc(next)}">${esc(t().backToCloud)}</a>`, after: next === "admin" ? "" : consentLine(t()), status: 400 });
         for (const [k, v] of Object.entries(extra ?? {})) r.headers.append(k, v);
         return r;
       },
     });
   // Easel's loopback could not finish (the code expired, the cloud was unreachable from it): it sends the browser here
   if (p === "/auth/app/failed" && m === "GET") return message(env, t(), { title: t().appFailed, body: t().appFailedBody });
-  if (p === "/auth/app/done" && m === "GET") return message(env, t(), { title: t().appDone, body: "" });
+  if (p === "/auth/app/done" && m === "GET") return message(env, t(), { title: t().appDone, body: t().appDoneBody });
 
   // ---- the owner's API (Bearer only) and the guests' API (link id only)
   if (p === "/api/app/token" && m === "POST") return appToken(req, env);
@@ -65,7 +73,7 @@ export async function handle(req, env) {
   if (p === "/report" && (m === "GET" || m === "POST")) return report(req, env, url);
   if (p === "/privacy" && m === "GET") return legal(req, env, "privacy");
   if (p === "/terms" && m === "GET") return legal(req, env, "terms");
-  return message(env, t(), { title: t().notFound, body: "", status: 404 });
+  return message(env, t(), { title: t().notFound, body: t().notFoundBody, status: 404 });
 }
 
 export default {
