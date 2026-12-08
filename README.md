@@ -231,9 +231,10 @@ Then **Share › Live share › Start**, copy the link and open it in another br
 Live share ends when Easel closes. **Share › Cloud** keeps a copy that stays up: sign in with Google, press **Upload to cloud**, and the popover gives a **View** or **Comment** link that opens even when your computer is off. The copy is a snapshot: with **Upload again on save while Easel is open** on, Easel uploads again 30 seconds after you stop saving, or press **Upload now**. Guests see a *Cloud copy · (name) · (when)* bar. Their comments are stored encrypted, visible to the other guests, and wait until your Easel pulls them into the canvas; then the cloud deletes them. **Take down** stops the link at once (**Reopen** within 30 days brings the same links back; after that it is deleted), **Delete now** deletes it at once, **New links** replaces both links. A cloud link always shows the snapshot, even while you are live-sharing.
 
 - **The cloud cannot read your canvas.** Files are encrypted in Easel with a key from the link's `#` part (AES-GCM, bound to the canvas, version and file), so the server stores ciphertext only; the canvas name is the one thing in plain text. The comment link also carries a write ticket the server checks by hash.
-- **Accounts.** Free accounts have live share only. Cloud: 20 canvases, 100 MB each, 2 GB in total. **Request Cloud** puts you on the admin list; there is no payment in this version. The dashboard (`/dashboard`) lists your canvases and deletes your account and everything in it.
+- **Accounts.** Free accounts have live share only. Cloud: 20 canvases, 100 MB each, 2 GB in total. **Request Cloud** puts you on the admin list; there is no payment in this version. The dashboard (`/dashboard`) lists your canvases and deletes your account and everything in it. Opened from Easel (**Open dashboard**), it also draws each canvas as a frame with its board layout: Easel hands that tab your links in the address's `#` part, the tab decrypts the layout itself, and the keys stay in that tab.
 - **Sign-in from Easel** goes through your browser and back to `127.0.0.1` with PKCE; the token is kept in `~/.easel/cloud.json` with mode 0600. **Sign out** revokes it.
 - **Reports.** Every cloud link page has **Report**; admins act on reports with a reason, and every admin action goes to an append-only log. Admins see names and sizes, never content.
+- **Language.** The Cloud pages are in English or Korean: the language control at the bottom right of every page wins and is remembered in that browser, otherwise the browser's language picks.
 - **Terms and privacy.** The cloud's [terms](https://cloud.easel.d-t-it.com/terms) and [privacy policy](https://cloud.easel.d-t-it.com/privacy) (Korean and English) say what is kept and for how long: the account until you delete it, taken-down canvases 30 days, reports and the log 1 year, daily view counts 30 days. Signing in (from Easel or the dashboard) accepts the terms; the account records the version and the time.
 
 Easel uses `https://cloud.easel.d-t-it.com` unless you pass `--cloud <url>` (or set `EASEL_CLOUD`). The Worker is in [`cloud/`](cloud/); `npm run cloud:dev` runs it locally (local D1 and R2, a test Google sign-in, mail to the console), and [docs/cloud-deploy.md](docs/cloud-deploy.md) has the deployment steps and limits.
@@ -318,6 +319,28 @@ your-project/docs/design/
 - The canvas is a Vite + React app. Each board is an iframe of the real HTML, so scripts, links and CSS behave exactly as in a browser.
 - The server listens on 127.0.0.1 only and refuses changes (and the live connection) from other web pages open in your browser: only requests with no `Origin` (the CLI, the MCP server) or from the canvas page itself, on a local host name, get through. Boards are your project's own HTML and run inside the canvas page, with the same access to it as you have, so open only design folders you trust.
 
+## What's in this repo
+
+Everything Easel runs is in this repository, the hosted services at d-t-it.com included, so what they do can be checked here.
+
+| Folder | What it is | Runs |
+| --- | --- | --- |
+| `bin/` | `server.mjs` (the CLI and app server), `mcp.mjs` (the MCP stdio server) | Your machine |
+| `server/` | API and routes, board.json, file watching, element paths and hashes, source patching, history, chat runner, tokens, export; `server/live/` and `server/cloud/` hold the live-share and Cloud clients and their wire and encryption protocols | Your machine |
+| `app/` | The canvas UI (Vite + React + TypeScript, built into `dist/`); `app/live/` is the live-share link page and board host. All UI text is in string tables, English and Korean ([docs/dev/translations.md](docs/dev/translations.md)) | Your browser; `app/live/` is hosted at `easel.d-t-it.com/live/` and `room.easel.d-t-it.com` |
+| `plugin/` | The agent plugin: MCP server entry, the `easel` skill, `/easel:open`, `/easel:variants` and `/easel:requests`, and the Claude Code wake hook | Your agent |
+| `relay/` | The live-share relay: `node.mjs` (any Node host) and `worker.mjs` (Cloudflare Worker + Durable Object) on the same core | Hosted at `wss://easel.d-t-it.com/live/ws` |
+| `cloud/` | The Easel Cloud Worker: Google sign-in, owner and guest APIs, dashboard, admin, reports, the hourly cleanup, D1 migrations | Hosted at `cloud.easel.d-t-it.com` |
+| `site/` | The landing page at easel.d-t-it.com, built from the repo (`npm run site`) | Hosted |
+| `brand/` | The logo, wordmark and icons, and the script that renders them | — |
+| `examples/demo/` | The project `--demo` copies | — |
+| `docs/` | Deployment guides, the design boards of Easel itself (`docs/design`), captures for pull requests (`docs/pr`), maintainer notes (`docs/dev`) | — |
+| `test/`, `tools/` | `node --test` unit tests and Playwright e2e tests; maintenance scripts that are not shipped | — |
+
+The npm package holds only `bin/`, `server/`, the built `dist/` (without `dist/live/`), `examples/demo/`, the README and the licence.
+
+**Self-hosting.** Easel works without any hosted service: only live share and Cloud connect to d-t-it.com (the update check asks the npm registry). To run your own, follow [docs/live-share-deploy.md](docs/live-share-deploy.md) (relay, link page, board host) and [docs/cloud-deploy.md](docs/cloud-deploy.md) (Cloud Worker), then start Easel with `--relay <url>` and `--cloud <url>`. The Wrangler configs (`relay/wrangler.toml`, `cloud/wrangler.toml`, `site/room.wrangler.toml`) name this project's own deployment and must be replaced with yours: the routes and custom domains (`easel.d-t-it.com`, `cloud.easel.d-t-it.com`, `room.easel.d-t-it.com`), `PUBLIC_URL`, `GUEST_URL`, `GUEST_ORIGIN`, `CONTACT`, `GOOGLE_CLIENT_ID` and the D1 `database_id`. None of them is a secret; the secrets (`GOOGLE_CLIENT_SECRET`, `ADMIN_EMAILS`, `RATE_SALT`, the mail key) are Wrangler secrets and are not in the repo.
+
 ## Easel and Claude Design
 
 Claude Design makes designs inside Claude, as artifacts. Easel keeps them as HTML files in your repo, edited by whichever agent you use, and exports a static copy when you want to show them. A feature-by-feature comparison is in [docs/dev/PARITY.md](docs/dev/PARITY.md) (last checked on 2026-10-09, before 0.2.0).
@@ -325,9 +348,12 @@ Claude Design makes designs inside Claude, as artifacts. Easel keeps them as HTM
 ## Development
 
 ```bash
+npm ci
+npm run build        # the app, the viewer and the live-share pages; several unit tests need it
 npm test             # unit tests (source patching, board format, chat parsing, tokens…)
 npm run test:e2e     # Playwright end-to-end tests against test/fixtures/design
 npm run typecheck
+npm run i18n:check   # every language has English's strings, on every surface
 npm run demo         # run the repo's demo from source
 npm run design:css   # rebuild docs/design/assets/easel.css after changing app/src/style.css, so the boards in docs/design keep matching the app
 npm run verify:agents  # before a release: install Easel into each agent CLI on PATH, in throwaway config homes
@@ -338,18 +364,7 @@ npm run verify:agents  # before a release: install Easel into each agent CLI on 
 - `test/fixtures/design/` intentionally keeps Korean screen content and board titles: it mimics real user content and is needed to test Korean text input (IME) and rendering. Set `DESIGN_CANVAS_E2E_DIR=<folder>` to run the e2e tests against another design folder.
 - `examples/demo/` is Intercut No.14, the project `--demo` copies and the one in the demo video and the screenshots above. Its two fonts are bundled under the SIL Open Font License (see [License](#license)).
 
-| Folder | Contents |
-| --- | --- |
-| `bin/` | `server.mjs` (app server), `mcp.mjs` (MCP stdio server) |
-| `server/` | API and routes, board.json, file watching, element paths and hashes, source patching, history, chat runner, tokens |
-| `app/` | Canvas UI (Vite + React + TypeScript); all UI text lives in `app/src/strings.ts`, in English and Korean (the Korean object is typed against the English one, so a missing string is a type error) |
-| `test/` | `node --test` unit tests and Playwright e2e tests |
-| `tools/` | Repo maintenance scripts, not shipped: `mkcss.mjs` builds the design boards' stylesheet from the app's, `plugin-sync.mjs` keeps the plugin manifests at the package version, `verify-agents.mjs` checks real agent installs |
-| `plugin/` | The agent plugin: MCP server entry, the `easel` skill, `/easel:open`, `/easel:variants` and `/easel:requests`, and the Claude Code wake hook (`hooks/`) |
-
-Background reading: the original plan is in [docs/dev/PLAN.md](docs/dev/PLAN.md) and the work log is in [tasks.md](tasks.md).
-
-Contributions are welcome: open an issue or a pull request.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, running the relay and the Cloud Worker locally, tests, and how screen changes and translations are handled. Security reports: [SECURITY.md](SECURITY.md). Background reading: the original plan is in [docs/dev/PLAN.md](docs/dev/PLAN.md) and the work log is in [tasks.md](tasks.md).
 
 ## License
 
