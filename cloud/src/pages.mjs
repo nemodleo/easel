@@ -7,9 +7,10 @@ import { canvasRow, usage } from "./api.mjs";
 import { LOCKUP } from "./brand.mjs";
 import { bytes, pick } from "./i18n.mjs";
 import { deleteAccount, deleteCanvas, pauseCanvas, restoreCanvas, setPlan } from "./lifecycle.mjs";
+import { legalBody } from "./legal.mjs";
 import { mail } from "./mail.mjs";
 import { parseCloudFragment } from "../../server/cloud/proto.mjs";
-import { ACCOUNT_RE, ID_RE, LIMITS, audit, cleanText, clientKey, day, err, esc, html, now, rateOk, readForm, redirect, rid } from "./util.mjs";
+import { ACCOUNT_RE, ID_RE, LEGAL_EFFECTIVE, LIMITS, audit, cleanText, clientKey, day, err, esc, html, now, rateOk, readForm, redirect, rid } from "./util.mjs";
 
 const contact = (env) => env.CONTACT ?? "hello@d-t-it.com";
 const host = (env) => {
@@ -35,9 +36,12 @@ function topbar(t, { product, tabs, current, email, badge = "", admin = false })
 }
 
 /** A centred message page (sign-in, failures, thanks, guest-facing system pages) */
-export function message(env, t, { title, body, action = "", status = 200 }) {
-  return html(status, layout(env, t, { title: `${title} — Easel`, main: false, body: `<div class="center"><div class="msg">${LOCKUP}<h1>${esc(title)}</h1><p>${esc(body)}</p>${action}</div></div>` }), {}, env);
+export function message(env, t, { title, body, action = "", after = "", status = 200 }) {
+  return html(status, layout(env, t, { title: `${title} — Easel`, main: false, body: `<div class="center"><div class="msg">${LOCKUP}<h1>${esc(title)}</h1><p>${esc(body)}</p>${action}${after}</div></div>` }), {}, env);
 }
+
+/** The line every sign-in entry shows before Google: signing in accepts the terms and acknowledges the privacy policy */
+export const consentLine = (t) => `<p class="consent">${esc(t.consent[0])}<a href="/terms">${esc(t.consent[1])}</a>${esc(t.consent[2])}<a href="/privacy">${esc(t.consent[3])}</a>${esc(t.consent[4])}</p>`;
 
 const csrfField = (s) => `<input type="hidden" name="csrf" value="${esc(s.session.csrf)}">`;
 const postForm = (action, s, inner, { confirm = null, cls = "inline", id = "" } = {}) => `<form class="${cls}" method="post" action="${action}"${id ? ` id="${id}"` : ""}${confirm ? ` data-confirm="${esc(confirm)}"` : ""}>${csrfField(s)}${inner}</form>`;
@@ -154,7 +158,7 @@ async function dashboardPost(req, env, t, s, parts) {
 }
 
 function signInPage(env, t, next) {
-  return message(env, t, { title: t.signInTitle, body: t.signInBody, action: `<a class="btn primary" href="/auth/google?next=${next}">${esc(t.signInGoogle)}</a>` });
+  return message(env, t, { title: t.signInTitle, body: t.signInBody, action: `<a class="btn primary" href="/auth/google?next=${next}">${esc(t.signInGoogle)}</a>`, after: consentLine(t) });
 }
 
 // ------------------------------------------------------------------ admin
@@ -247,7 +251,8 @@ async function auditList(env, t, where, arg) {
   const { results } = await env.DB.prepare(`SELECT * FROM audit WHERE ${where} ORDER BY seq DESC LIMIT 30`).bind(arg).all();
   return `<ul class="log">${results.map((r) => `<li><span class="meta">${esc(t.dateTime(r.at))}</span><span>${esc(actorName(t, r.actor))} · ${esc(actionText(t, r))}${r.reason ? `<br><span class="meta">${esc(r.reason)}</span>` : ""}</span></li>`).join("")}</ul>`;
 }
-const actorName = (t, a) => (a === "self" ? t.self : a === "system" ? t.system : a.replace(/^admin:/, ""));
+/** Who did it: the account's owner, an admin (named by email, never "me"), an anonymous guest, or the scheduled job */
+const actorName = (t, a) => (a === "self" ? t.self : a === "guest" ? t.guest : a === "system" ? t.system : a.startsWith("admin:") ? t.adminActor(a.slice(6)) : a);
 function actionText(t, r) {
   const base = t.actions[r.action] ?? r.action;
   if (r.action === "plan" && r.detail) {
@@ -424,12 +429,16 @@ export async function report(req, env, url) {
   const canvas = l.id ?? (cid || null);
   const id = rid(12);
   await env.DB.prepare("INSERT INTO reports (id, canvas_id, kind, link, text, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(id, canvas, kind, l.link, cleanText(form.get("text"), LIMITS.reportText), now(env)).run();
-  await audit(env, { actor: "system", canvas, action: "report-filed", detail: kind });
+  await audit(env, { actor: "guest", canvas, action: "report-filed", detail: kind });
   return message(env, t, { title: t.reportThanks, body: t.reportThanksBody });
 }
 
-export function soon(req, env) {
+/** /privacy and /terms (cloud/src/legal.mjs), in the language pick() chooses, with the site footer */
+export function legal(req, env, kind) {
   const t = pick(req);
-  return message(env, t, { title: t.soon, body: t.soonBody, action: `<p><a href="mailto:${esc(contact(env))}">${esc(contact(env))}</a></p>` });
+  const other = kind === "privacy" ? ["/terms", t.terms] : ["/privacy", t.privacy];
+  const body = legalBody(kind, t.lang, contact(env), { effectiveLabel: t.effective(t.dateY(Date.parse(`${LEGAL_EFFECTIVE}T03:00:00Z`))), otherHref: other[0], otherLabel: other[1] });
+  const top = `<header class="top"><a class="brand" href="/dashboard" aria-label="Easel">${LOCKUP}<span class="sep" aria-hidden="true"></span><span class="prod">${esc(t.cloud)}</span></a></header>`;
+  return html(200, layout(env, t, { title: `${kind === "privacy" ? t.privacy : t.terms} — Easel Cloud`, top, body, one: true }), {}, env);
 }
 export { signInPage, err };

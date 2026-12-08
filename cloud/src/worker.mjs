@@ -8,7 +8,7 @@ import { appParams, appToken, callback, startLogin, tokenAccount } from "./auth.
 import { FAVICON } from "./brand.mjs";
 import { pick } from "./i18n.mjs";
 import { scheduled } from "./lifecycle.mjs";
-import { admin, dashboard, message, report, soon } from "./pages.mjs";
+import { admin, consentLine, dashboard, legal, message, report } from "./pages.mjs";
 import { ADMIN_JS, CSS, DASH_JS } from "./static.mjs";
 import { LIMITS, err, esc, headers, json, redirect } from "./util.mjs";
 
@@ -39,7 +39,8 @@ export async function handle(req, env) {
   if (p === "/auth/callback" && m === "GET")
     return callback(req, env, url, {
       onFail: (why, login, extra) => {
-        const r = message(env, t(), { title: t().loginFailed, body: t().loginFailedBody, action: `<a class="btn primary" href="/auth/google?next=${esc(login?.next ?? "dashboard")}">${esc(t().retry)}</a>`, status: 400 });
+        const next = login?.next ?? "dashboard";
+        const r = message(env, t(), { title: t().loginFailed, body: t().loginFailedBody, action: `<a class="btn primary" href="/auth/google?next=${esc(next)}">${esc(t().retry)}</a>`, after: next === "admin" ? "" : consentLine(t()), status: 400 });
         for (const [k, v] of Object.entries(extra ?? {})) r.headers.append(k, v);
         return r;
       },
@@ -62,7 +63,8 @@ export async function handle(req, env) {
   if (p === "/dashboard" || p.startsWith("/dashboard/")) return dashboard(req, env, url);
   if (p === "/admin" || p.startsWith("/admin/")) return admin(req, env, url);
   if (p === "/report" && (m === "GET" || m === "POST")) return report(req, env, url);
-  if ((p === "/privacy" || p === "/terms") && m === "GET") return soon(req, env);
+  if (p === "/privacy" && m === "GET") return legal(req, env, "privacy");
+  if (p === "/terms" && m === "GET") return legal(req, env, "terms");
   return message(env, t(), { title: t().notFound, body: "", status: 404 });
 }
 

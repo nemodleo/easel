@@ -116,6 +116,19 @@ textarea{min-height:72px;resize:vertical}
 .msg p{margin:0 0 12px;color:var(--sub);font-size:15px;line-height:24px;word-break:keep-all}
 .msg form{margin-top:16px}
 .err{color:var(--danger);font-size:13px;margin:8px 0}
+.consent,.msg p.consent{margin:16px 0 0;font-size:13px;line-height:20px;color:var(--sub);word-break:keep-all}
+.consent a{color:var(--text)}
+.legal{max-width:760px;width:100%;margin:0 auto;word-break:keep-all;overflow-wrap:anywhere}
+.legal h1{margin-bottom:6px}
+.legal .meta{margin:0 0 4px}
+.legal .lead{margin:16px 0 8px;font-size:16px;line-height:26px}
+.legal section{margin-top:28px}
+.legal h2{margin:0 0 8px;font-size:17px}
+.legal p,.legal li{font-size:15px;line-height:25px;margin:0 0 8px}
+.legal ul{margin:0 0 8px;padding-left:20px}
+.legal .tbl{overflow-x:auto;margin:8px 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.legal table{font-size:13px;min-width:640px}
+.legal th,.legal td{vertical-align:top;line-height:20px;white-space:normal;padding:10px 12px}
 .flash{margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#ecfdf3;color:#05603a;font-size:13px}
 .empty{padding:32px;text-align:center;color:var(--sub)}
 @media (max-width:1000px){main{grid-template-columns:minmax(0,1fr)}.top{padding:0 16px;gap:12px}main{padding:20px 16px}.who span.mail{display:none}}
