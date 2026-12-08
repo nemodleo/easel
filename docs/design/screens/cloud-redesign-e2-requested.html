@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud redesign · E2 · Dashboard, Free account after requesting</title>
+<link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
+<style>
+.band { padding-top: 56px; align-items: end; }
+
+.steps { display: grid; gap: 0; }
+.step { display: grid; grid-template-columns: 24px 1fr; column-gap: 12px; }
+.step .rail { display: flex; flex-direction: column; align-items: center; }
+.step .rail .dot { margin-top: 8px; width: 10px; height: 10px; border-radius: 5px; }
+.step .rail i { flex: 1; width: 1px; background: var(--line-strong); margin: 6px 0; min-height: 24px; }
+.step .body { padding-bottom: 16px; }
+.lh { display: flex; align-items: center; margin: 48px 0 16px; }
+
+</style>
+</head>
+<body>
+<div class="cr">
+  <header class="cr-w cr-top">
+    <a class="lock" href="#"><img src="../assets/cloud-redesign/lockup-20.svg" alt="Easel"></a><span class="prod">Cloud</span>
+    <nav class="cr-nav"><a class=on href="#">Canvases</a><a href="#">Account</a></nav>
+    <div class="cr-me">nara.ux@gmail.com <span class="cr-av">N</span></div>
+  </header>
+  <main class="cr-main cr-w">
+
+    <section class="g12 band">
+      <div class="c1-8">
+        <p class="t13 mut">Free plan · Cloud requested</p>
+        <h1 class="t40" style="margin-top:8px">Cloud requested on Dec 7.<br><span class="mut">You&#8217;ll get an email when it opens.</span></h1>
+      </div>
+      <div class="c9-12 steps">
+        <div class="step"><div class="rail"><span class="dot" style="background:var(--ink)"></span><i></i></div><div class="body"><p class="t16s">Requested</p><p class="t13 mut">Dec 7, from this page</p></div></div>
+        <div class="step"><div class="rail"><span class="dot off"></span></div><div class="body"><p class="t16s mut">Opened by an admin</p><p class="t13 mut">Checked by hand. No date is promised; questions to hello@d-t-it.com.</p></div></div>
+      </div>
+    </section>
+    <div class="lh"><span class="t13s">1 canvas, paused</span></div>
+    <section class="sheet bleed"><div class="list">
+      <div class="row down">
+        <div><p class="nm">Studio review — spring</p><p class="t13 mut">6 boards · 14.0 MB · uploaded Nov 28</p></div>
+        <div class="st"><p class="l1 mut"><span class="dot wait"></span>Paused · link closed</p><p class="t13 mut">Opens again at the same link when Cloud opens. Deleted on Jan 7 if it doesn&#8217;t.</p></div>
+        <div class="acts"><span class="btn sm q">Delete now</span></div>
+      </div>
+    </div></section>
+    <p class="t13 mut" style="margin-top:20px">Paused because the Cloud plan ended on Dec 5. Nothing was deleted.</p>
+
+  </main>
+  <footer class="cr-w cr-foot">
+    <a href="#">Privacy Policy</a><a href="#">Terms</a><a href="#">Report a canvas</a><a href="#">hello@d-t-it.com</a>
+    <span class="sp"></span>
+    <span class="cr-lang">English <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5l3 3 3-3"/></svg></span>
+  </footer>
+</div>
+</body>
+</html>

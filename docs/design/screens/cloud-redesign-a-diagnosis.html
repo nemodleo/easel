@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud redesign · A · Diagnosis</title>
+<link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
+<style>
+.shot { position: absolute; border-radius: 8px; box-shadow: 0 0 0 1px rgba(17,17,17,.14); }
+.main { left: 64px; top: 168px; width: 840px; }
+.th { top: 704px; width: 264px; height: 148px; }
+.crop { overflow: hidden; background: var(--paper); }
+.crop img { position: absolute; max-width: none; }
+.tcap { position: absolute; top: 858px; font-size: 13px; line-height: 20px; color: var(--muted); }
+.th1 { left: 64px; } .th2 { left: 352px; } .th3 { left: 640px; }
+.tc { position: absolute; top: 880px; font-size: 13px; line-height: 20px; color: var(--muted); transform: translateY(-100%); }
+.notes { position: absolute; left: 944px; top: 168px; width: 432px; display: grid; gap: 16px; }
+.notes li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; }
+.notes h3 { font-size: 16px; line-height: 24px; font-weight: 600; }
+.notes p { margin-top: 2px; font-size: 14px; line-height: 21px; color: var(--muted); text-wrap: pretty; }
+.notes code { font: 13px/20px var(--mono); color: var(--ink); }
+.cap { position: absolute; left: 64px; top: 140px; font-size: 13px; line-height: 20px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="bd">
+  <p class="bd-k">A · Diagnosis</p>
+  <h1 class="bd-h">지금 페이지는 관리 템플릿이고, Easel이 아니다</h1>
+  <p class="cap">지금 대시보드(docs/pr/cloud/dashboard-plain.png, 58%로 줄임). 아래는 부분 확대: 로그인(실서비스, 2026-12-08), 관리자, 멈춘 링크.</p>
+
+  <img class="shot main" src="../assets/cloud-redesign/before-dashboard.jpg" alt="">
+  <div class="shot th th1 crop"><img style="width:864px;left:-282px;top:-186px" src="../assets/cloud-redesign/before-signin.jpg" alt=""></div>
+  <div class="shot th th2 crop"><img style="width:1080px;left:-780px;top:-136px" src="../assets/cloud-redesign/before-admin.jpg" alt=""></div>
+  <div class="shot th th3 crop"><img style="width:864px;left:-288px;top:-189px" src="../assets/cloud-redesign/before-paused.jpg" alt=""></div>
+  <p class="tcap" style="left:64px">로그인, 60%</p><p class="tcap" style="left:352px">관리자 패널, 75%</p><p class="tcap" style="left:640px">멈춘 링크, 60%</p>
+
+  <span class="bd-n bd-pin" style="left:598px;top:297px">1</span>
+  <span class="bd-n bd-pin" style="left:40px;top:215px">2</span>
+  <span class="bd-n bd-pin" style="left:419px;top:289px">3</span>
+  <span class="bd-n bd-pin" style="left:662px;top:206px">4</span>
+  <span class="bd-n bd-pin" style="left:300px;top:690px">5</span>
+  <span class="bd-n bd-pin" style="left:890px;top:258px">6</span>
+
+  <ol class="notes">
+    <li><span class="bd-n">1</span><div><h3>Easel의 색이 아니다</h3><p>바탕 <code>#f4f3f0</code>(앱 <code>#ebeae6</code>), 주황 <code>#c4320a</code>(앱 <code>#b84608</code>), 파랑 <code>#155eef</code> 아바타·스위치·선택 행, 줄마다 빨간 ‘내리기’. 한 화면에 경고처럼 보이는 색이 넷이다.</p></div></li>
+    <li><span class="bd-n">2</span><div><h3>크기 차이가 없다</h3><p>본문 13·14·15·16px, 제목 24px 한 단계. 시스템 글꼴이라 Pretendard가 없는 방문자는 SF·Apple SD Gothic으로 본다. 보조 글씨 <code>#86857f</code>는 흰 바탕에서 3.7 : 1(기준 4.5 미달).</p></div></li>
+    <li><span class="bd-n">3</span><div><h3>답이 넷째·다섯째 열에 있다</h3><p>링크가 살아 있나, 새 댓글, 남은 자리 — 찾아온 이유가 표의 열과 옆 카드 숫자에 흩어져 있다. ‘열림’과 버튼 사이는 400px 빈칸.</p></div></li>
+    <li><span class="bd-n">4</span><div><h3>표 + 옆 카드 골격</h3><p>옆 ‘계정’ 카드는 위 ‘계정’ 탭과 같은 내용이다. 표 아래 화면의 40%가 빈다. 캔버스 4개에 쓸 틀이 아니다.</p></div></li>
+    <li><span class="bd-n">5</span><div><h3>로그인·안내는 빈 바닥 위 글 덩어리</h3><p>Cloud가 무엇이고 어떻게 얻는지 말하지 않는다. 멈춘 링크 페이지에는 ‘이제 뭘 하나’가 없다.</p></div></li>
+    <li><span class="bd-n">6</span><div><h3>줄바꿈·바닥·언어</h3><p>‘무/료로’, ‘보관돼/요.’, ‘받습니/다.’ — 카드 안 keep-all이 빠졌다. 바닥엔 localhost 주소와 ‘운영 OMM’. 언어는 브라우저 설정으로만 바뀐다.</p></div></li>
+  </ol>
+</div>
+</body>
+</html>

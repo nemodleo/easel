@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud redesign · B1 · Direction, six moves</title>
+<link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
+<style>
+.lead { text-wrap: balance; margin-top: 12px; max-width: 980px; font-size: 18px; line-height: 28px; color: var(--muted); text-wrap: pretty; }
+.mv { position: absolute; left: 64px; top: 224px; width: 1312px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 24px; }
+.mv li { padding: 20px 22px; border-radius: 12px; background: var(--sheet); box-shadow: var(--frame); display: grid; align-content: start; gap: 8px; }
+.mv h3 { display: flex; gap: 12px; align-items: center; font-size: 19px; line-height: 26px; font-weight: 600; }
+.mv p { font-size: 14px; line-height: 21px; text-wrap: pretty; }
+.mv .why { color: var(--muted); }
+.mv .was { color: var(--muted); font-size: 13px; line-height: 20px; padding-top: 8px; box-shadow: inset 0 1px 0 var(--line); }
+.mv .was b { color: var(--ink); font-weight: 600; }
+.mv code { font: 13px/20px var(--mono); color: var(--ink); }
+.mv .ar { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="bd">
+  <p class="bd-k">B1 · Direction</p>
+  <h1 class="bd-h">Easel의 종이 위에서, 답부터 말한다</h1>
+  <p class="lead">새 장식은 없다. 앱과 사이트가 이미 쓰는 종이·먹·주황 하나와 워드마크로 돌아가고, 각 페이지의 첫 줄이 그 사람이 온 이유에 답한다. 여섯 가지를 바꾼다.</p>
+  <ol class="mv">
+    <li><h3><span class="bd-n">1</span>앱의 색 그대로, 주황은 한 번</h3>
+      <p>종이 <code>#ebeae6</code>, 흰 시트, 먹 <code>#111</code>, 회색 <code>#5c5c58</code>. 주황 <code>#b84608</code>은 그 화면의 주된 행동 하나에만(Cloud 요청, Cloud 열기). 상태는 색 대신 점과 낱말.</p>
+      <p class="why">찾아온 사람이 보는 것은 ‘열림’이지 경고가 아니다. 빨강은 지우기를 확인하는 순간에만.</p>
+      <p class="was">대신: <b>독자 토큰 4색</b>, 줄마다 빨간 ‘내리기’, 파란 아바타·스위치.</p></li>
+    <li><h3><span class="bd-n">2</span>워드마크의 글꼴, 다섯 단계</h3>
+      <p>Instrument Sans(마크가 나온 글꼴) + 한글 Pretendard, 둘 다 같은 도메인에서 서빙. <span class="ar">13 · 16 · 20 · 28 · 40</span>, 행간 <span class="ar">20 · 24 · 28 · 36 · 48</span>(모두 4의 배수).</p>
+      <p class="why">단계 비 16→20 1.25, 20→28 1.4, 28→40 1.43: 본문은 촘촘히, 제목은 확실히 뛴다.</p>
+      <p class="was">대신: <b>시스템 글꼴</b>, 13~16px 네 크기와 24px 하나.</p></li>
+    <li><h3><span class="bd-n">3</span>첫 줄이 답이다</h3>
+      <p>대시보드 제목은 “3 links are live. 2 new comments on Intercut No.14.” 40px. 오른쪽에 남은 자리 계기 둘(캔버스 3 / 20, 용량 28 MB / 2 GB).</p>
+      <p class="why">살아 있나·새 댓글·남은 자리, 셋을 한 번 보고 끝낸다. 관리자 첫 줄은 “1 request waiting.”</p>
+      <p class="was">대신: <b>‘내 캔버스’ 제목</b> + 회색 ‘3개 열림 · 1개 내림’ + 옆 카드 문단.</p></li>
+    <li><h3><span class="bd-n">4</span>캔버스는 읽는 행</h3>
+      <p>이름 20px · 상태 한 문장 · 버튼. 칸 <span class="ar">456 · 360 · 264</span> = 12열 중 5 · 4 · 3. 행 높이 <span class="ar">96 = 24 + 28 + 20 + 24</span>.</p>
+      <p class="why">내용은 암호화돼 썸네일이 없다. 숫자 다섯 열 대신 “Live · 44 views this week”라는 문장으로 읽힌다. 내리기는 조용한 버튼.</p>
+      <p class="was">대신: <b>다섯 열 숫자 표</b>, 상태와 버튼 사이 400px 빈칸.</p></li>
+    <li><h3><span class="bd-n">5</span>한 단, 12열</h3>
+      <p><span class="ar">72 × 12 + 24 × 11 = 1128</span>, 1440에서 좌우 <span class="ar">156</span>. 흰 시트는 홈 하나(24)만큼 밖으로 나가 안팎 글자가 한 선에 선다. 관리자만 <span class="ar">7 + 5</span>열(목록 · 패널).</p>
+      <p class="why">계정 정보는 이미 ‘Account’ 탭이 있다. 대시보드는 캔버스 하나만 다룬다.</p>
+      <p class="was">대신: <b>표 + 360px 옆 카드 둘</b>, 아래 40% 빈 화면.</p></li>
+    <li><h3><span class="bd-n">6</span>워드마크가 앞에 서는 자리</h3>
+      <p>로그인: 높이 <span class="ar">96</span>(글자 크기 133). 안내 페이지: <span class="ar">36</span>(= 50px, 규칙의 최소). 그 밖의 머리는 20px 락업.</p>
+      <p class="why">아무 데이터도 없는 페이지에서만 마크=E가 얼굴이 된다. 데이터가 있는 페이지에선 데이터가 얼굴이다.</p>
+      <p class="was">대신: <b>빈 바닥 가운데</b> 36px 워드마크 + 20px 제목.</p></li>
+  </ol>
+</div>
+</body>
+</html>

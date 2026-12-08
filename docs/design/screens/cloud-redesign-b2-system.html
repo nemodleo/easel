@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud redesign · B2 · Grid, type, colour, parts</title>
+<link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
+<style>
+.qq { position: absolute; }
+.cap { font-size: 13px; line-height: 20px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
+.qa { left: 64px; top: 176px; width: 720px; }
+.qb { left: 840px; top: 176px; width: 536px; }
+.qc { left: 64px; top: 520px; width: 720px; }
+.qd { left: 840px; top: 520px; width: 536px; }
+/* grid at half scale */
+.gd { position: relative; height: 120px; border-radius: 6px; background: var(--sheet); box-shadow: var(--frame); overflow: hidden; }
+.gd .cols { position: absolute; left: 78px; top: 0; bottom: 0; display: grid; grid-template-columns: repeat(12, 36px); column-gap: 12px; }
+.gd .cols i { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 1px 0 0 color-mix(in srgb, var(--accent) 45%, transparent), inset -1px 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+.gd .rw { position: absolute; left: 78px; top: 44px; display: grid; grid-template-columns: 228px 180px 132px; column-gap: 12px; }
+.gd .rw span { height: 32px; border-radius: 3px; background: var(--ink); color: var(--paper); font-size: 13px; line-height: 32px; padding-left: 8px; }
+.gm { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; line-height: 20px; color: var(--muted); }
+.math { margin-top: 12px; display: grid; gap: 4px; font-size: 14px; line-height: 21px; color: var(--muted); }
+.math b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* type */
+.ty { display: grid; gap: 10px; }
+.ty div { display: grid; grid-template-columns: 76px 1fr; align-items: baseline; }
+.ty .m { font: 13px/20px var(--mono); color: var(--muted); }
+/* colour */
+.sw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.sw div { border-radius: 10px; overflow: hidden; background: var(--sheet); box-shadow: var(--frame); }
+.sw i { display: block; height: 56px; }
+.sw p { padding: 8px 10px; font-size: 13px; line-height: 18px; }
+.sw p span { display: block; color: var(--muted); }
+.stline { margin-top: 14px; display: flex; gap: 20px; font-size: 14px; line-height: 21px; }
+.stline span { display: flex; align-items: center; gap: 8px; }
+/* parts */
+.pt { display: grid; gap: 14px; }
+.pt .r { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pt .k { width: 76px; font: 13px/20px var(--mono); color: var(--muted); }
+.sp8 { display: flex; align-items: flex-end; gap: 10px; }
+.sp8 i { display: block; width: 18px; background: var(--ink); border-radius: 2px; }
+.sp8 span { font: 13px/20px var(--mono); color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="bd">
+  <p class="bd-k">B2 · System</p>
+  <h1 class="bd-h">격자, 글자, 색, 부품: 전부 앱에서 가져온다</h1>
+
+  <section class="qq qa">
+    <p class="cap">Grid · 1440 at half scale</p>
+    <div class="gd"><div class="cols"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="rw"><span>name 456</span><span>status 360</span><span>actions 264</span></div></div>
+    <div class="gm"><span>156</span><span>12 columns × 72, gutters 24</span><span>156</span></div>
+    <div class="math">
+      <p><b>72 × 12 + 24 × 11 = 1128</b> · (1440 − 1128) ÷ 2 = <b>156</b> 여백</p>
+      <p>행 칸: 5열 <b>456</b> + 4열 <b>360</b> + 3열 <b>264</b> + 홈 2개 48 = <b>1128</b></p>
+      <p>관리자: 7열 <b>648</b> + 홈 24 + 5열 <b>456</b> = 1128 · 1176px 아래 여백 24, 720px 아래 한 칸</p>
+    </div>
+  </section>
+
+  <section class="qq qb">
+    <p class="cap">Type · Instrument Sans + Pretendard</p>
+    <div class="ty">
+      <div><span class="m">40 / 48</span><span class="t40">3 links are live.</span></div>
+      <div><span class="m">28 / 36</span><span class="t28">This canvas is paused.</span></div>
+      <div><span class="m">20 / 28</span><span class="t20">Intercut No.14 — 새 댓글</span></div>
+      <div><span class="m">16 / 24</span><span class="t16">Live · 44 views this week · 열림</span></div>
+      <div><span class="m">13 / 20</span><span class="t13 mut">12 boards · 156 KB · 최소 크기, 회색 6.7 : 1</span></div>
+    </div>
+  </section>
+
+  <section class="qq qc">
+    <p class="cap">Colour · the app&#8217;s light tokens, contrast on white / on paper</p>
+    <div class="sw">
+      <div><i style="background:#ebeae6"></i><p>Paper #ebeae6<span>바탕</span></p></div>
+      <div><i style="background:#111"></i><p>Ink #111111<span>18.9 / 15.7 : 1</span></p></div>
+      <div><i style="background:#5c5c58"></i><p>Muted #5c5c58<span>6.7 / 5.6 : 1</span></p></div>
+      <div><i style="background:#b84608"></i><p>Accent #b84608<span>흰 글자 5.4 : 1 · 한 화면 한 번</span></p></div>
+    </div>
+    <div class="stline"><span><span class="dot"></span>Live #1e7a4c (점만)</span><span><span class="dot off"></span>Down</span><span><span class="dot wait"></span>Paused</span><span><span class="dot warn"></span>Report #b42318</span><span style="color:var(--muted)">선택 행만 #1f5fd6(앱의 선택색)</span></div>
+  </section>
+
+  <section class="qq qd">
+    <p class="cap">Parts · radius 8 / 12, rules 1 px</p>
+    <div class="pt">
+      <div class="r"><span class="k">button</span><span class="btn acc">Request Cloud</span><span class="btn">Copy link</span><span class="btn q">Take down</span></div>
+      <div class="r"><span class="k">confirm</span><span class="btn red">Delete now</span><span class="t13 mut">빨강은 확인 단계에서만</span></div>
+      <div class="r"><span class="k">tag</span><span class="tag ink">Requested</span><span class="tag soft">Cloud · to Jan 6</span><span class="tag">Free</span><span class="new">2 new</span></div>
+      <div class="r"><span class="k">control</span><span class="seg"><span>Free</span><span class="on">Cloud</span></span><span class="cr-lang">English <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5l3 3 3-3"/></svg></span></div>
+      <div class="r"><span class="k">space</span><span class="sp8"><i style="height:8px"></i><i style="height:16px"></i><i style="height:24px"></i><i style="height:32px"></i><i style="height:48px"></i><i style="height:56px"></i><span>8 · 16 · 24 · 32 · 48 · 56</span></span></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

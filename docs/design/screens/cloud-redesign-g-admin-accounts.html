@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud redesign · G · Admin, accounts and the plan panel</title>
+<link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
+<style>
+.band { padding-top: 56px; align-items: end; }
+
+.band { padding-top: 32px; }
+.md { margin-top: 32px; align-items: start; }
+.tools { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.tools .field { margin-left: auto; width: 240px; height: 36px; font-size: 13px; }
+.seg.sm span { height: 30px; padding: 0 12px; font-size: 13px; }
+.seg.sm span b { margin-left: 6px; font-weight: 600; color: var(--ink); }
+.ar { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px; min-height: 72px; padding: 0 20px; box-shadow: inset 0 -1px 0 var(--line); }
+.ar:last-child { box-shadow: none; }
+.ar.sel { background: var(--select-weak); box-shadow: inset 3px 0 0 var(--select), inset 0 -1px 0 var(--line); }
+.ar .e { font-size: 16px; line-height: 24px; font-weight: 600; }
+.pn { padding: 28px; display: grid; gap: 20px; }
+.pn .hd { display: grid; gap: 4px; }
+.cons { padding: 14px 16px; border-radius: 8px; background: var(--sheet-2); box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; line-height: 20px; color: var(--muted); }
+.cons b { color: var(--ink); font-weight: 600; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
+.two div { display: grid; }
+.two span:first-child { font-size: 13px; line-height: 20px; color: var(--muted); }
+.two span:last-child { font-size: 20px; line-height: 28px; font-weight: 600; }
+
+</style>
+</head>
+<body>
+<div class="cr">
+  <header class="cr-w cr-top">
+    <a class="lock" href="#"><img src="../assets/cloud-redesign/lockup-20.svg" alt="Easel"></a><span class="prod">Cloud · Admin</span>
+    <nav class="cr-nav"><a class=on href="#">Accounts<b>1</b></a><a href="#">Canvases<b>3</b></a><a href="#">Log</a></nav>
+    <div class="cr-me"><span class="cr-chip"><span class="dot"></span>Admin session · 8 h left</span>admin@d-t-it.com <span class="cr-av">A</span></div>
+  </header>
+  <main class="cr-main cr-w">
+
+    <section class="band">
+      <h1 class="t40">1 request waiting.<span class="mut"> 6 accounts, 3 on Cloud.</span></h1>
+    </section>
+    <section class="g12 md">
+      <div class="c1-7">
+        <div class="tools"><span class="seg sm"><span class="on">Requests<b>1</b></span><span>Cloud 3</span><span>Free 3</span><span>All 6</span></span><span class="field ph">Find by email</span></div>
+        <div class="sheet">
+          <div class="ar sel"><div><p class="e">nara.ux@gmail.com</p><p class="t13 mut">Requested Dec 7 · joined Dec 5 · 1 canvas paused · 14.0 MB</p></div><span class="tag ink">Requested</span></div>
+          <div class="ar"><div><p class="e">hyun.park@gmail.com</p><p class="t13 mut">3 of 20 canvases · 29.2 MB · active just now</p></div><span class="tag soft">Cloud · to Jan 6</span></div>
+          <div class="ar"><div><p class="e">jw.lee@studio-ar.kr</p><p class="t13 mut">1 of 20 canvases · 2.1 MB · active Dec 6</p></div><span class="tag soft">Cloud · no end</span></div>
+          <div class="ar"><div><p class="e">team@farm.club</p><p class="t13 mut">1 of 20 canvases · 6.1 MB · active Dec 4</p></div><span class="tag soft">Cloud · to Mar 4</span></div>
+          <div class="ar"><div><p class="e">d.choi@gmail.com</p><p class="t13 mut">1 canvas paused · 410 KB · active Dec 3</p></div><span class="tag">Free</span></div>
+        </div>
+        <p class="t13 mut" style="margin-top:12px">Emails, sizes and dates only. Canvas contents are not on this server in readable form.</p>
+      </div>
+      <div class="c8-12 sheet pn">
+        <div class="hd"><p class="t20">nara.ux@gmail.com</p><p class="t13 mut">Google sign-in · joined Dec 5 · asked for Cloud Dec 7</p></div>
+        <div class="hr"></div>
+        <div><span class="lbl">Plan</span><span class="seg"><span>Free</span><span class="on">Cloud</span></span></div>
+        <div><span class="lbl">Until</span><div class="pick"><span class="on">30 days · Jan 7</span><span>90 days · Mar 8</span><span>No end</span><span>Pick a date…</span></div></div>
+        <div><span class="lbl">Reason · required, kept in the log</span><div class="field area">Asked for client reviews; studio site checked.</div></div>
+        <p class="cons"><b>Cloud until Jan 7, 2027.</b> The paused canvas opens again at its old link. The account gets an email; the log keeps this with your reason.</p>
+        <span class="btn lg acc full">Open Cloud until Jan 7</span>
+      </div>
+    </section>
+
+  </main>
+  <footer class="cr-w cr-foot">
+    <a href="#">Privacy Policy</a><a href="#">Terms</a><a href="#">Report a canvas</a><a href="#">hello@d-t-it.com</a>
+    <span class="sp"></span>
+    <span class="cr-lang">English <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5l3 3 3-3"/></svg></span>
+  </footer>
+</div>
+</body>
+</html>

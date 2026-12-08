@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="board-size" content="1440x900">
+<title>Easel Cloud redesign · I · Legal page</title>
+<link rel="stylesheet" href="../assets/cloud-redesign/cr.css">
+<style>
+.doc { padding-top: 48px; align-items: start; }
+.toc { position: sticky; top: 24px; display: grid; gap: 2px; padding-top: 8px; }
+.toc p { margin-bottom: 12px; }
+.toc a { display: block; padding: 4px 0 4px 12px; text-decoration: none; font-size: 13px; line-height: 20px; color: var(--muted); box-shadow: inset 1px 0 0 var(--line); }
+.toc a.on { color: var(--ink); font-weight: 600; box-shadow: inset 2px 0 0 var(--ink); }
+.art h1 { margin-bottom: 12px; }
+.art .meta { display: flex; gap: 16px; }
+.art .lead { margin-top: 32px; font-size: 20px; line-height: 32px; text-wrap: pretty; }
+.art h2 { margin: 40px 0 12px; font-size: 20px; line-height: 28px; font-weight: 600; display: flex; gap: 12px; }
+.art h2 span { font: 400 13px/28px var(--mono); color: var(--muted); }
+.art p.b, .art li { font-size: 17px; line-height: 28px; text-wrap: pretty; }
+.art ul { margin-top: 8px; display: grid; gap: 4px; }
+.art li { padding-left: 20px; position: relative; }
+.art li::before { content: ""; position: absolute; left: 4px; top: 13px; width: 6px; height: 2px; background: var(--ink); }
+.tbl { margin-top: 16px; border-radius: 12px; background: var(--sheet); box-shadow: var(--frame); overflow: hidden; }
+.tbl .tr { display: grid; grid-template-columns: 120px 1fr 168px; gap: 16px; padding: 12px 20px; box-shadow: inset 0 -1px 0 var(--line); font-size: 13px; line-height: 20px; }
+.tbl .th { font-weight: 600; color: var(--muted); }
+.fade { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; background: linear-gradient(to bottom, rgba(235,234,230,0), var(--paper) 85%); }
+</style>
+</head>
+<body>
+<div class="cr">
+  <header class="cr-w cr-top">
+    <a class="lock" href="#"><img src="../assets/cloud-redesign/lockup-20.svg" alt="Easel"></a><span class="prod">Cloud</span>
+    <div class="cr-me"><a href="#" class="t13">Terms</a><span class="cr-lang">English <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5l3 3 3-3"/></svg></span></div>
+  </header>
+  <main class="cr-main cr-w" style="overflow:hidden;position:relative">
+    <section class="g12 doc">
+      <nav class="c1-3 toc">
+        <p class="t13s">Privacy Policy</p>
+        <a href="#">1  Purposes</a><a class="on" href="#">2  What is processed, how long</a><a href="#">3  Cookies and your device</a><a href="#">4  Destruction</a><a href="#">5  Third parties</a><a href="#">6  Processors abroad</a><a href="#">7  Your rights</a><a href="#">8  Security</a><a href="#">9–13  Children, officer, remedies, changes, operator</a>
+      </nav>
+      <article class="c5-11 art">
+        <h1 class="t40">Privacy Policy</h1>
+        <p class="meta t13 mut"><span>Effective Dec 8, 2026</span><span>Translation. The Korean text governs where they differ.</span></p>
+        <p class="lead">Easel Cloud stores uploaded canvases and guest comments as ciphertext only, so the operator cannot read them. For an account it receives only the email address and the unique ID of your Google account.</p>
+        <h2><span>1</span>Purposes</h2>
+        <p class="b">Personal information is processed for these purposes only, never for advertising or marketing:</p>
+        <ul><li>identifying your account and keeping you signed in</li><li>storing uploaded canvases, serving their links and passing guest comments on</li><li>managing plans and limits, and the emails about them</li></ul>
+        <h2><span>2</span>What is processed and for how long</h2>
+        <div class="tbl">
+          <div class="tr th"><span>Whose</span><span>What</span><span>Kept</span></div>
+          <div class="tr"><span>Account owner</span><span>Email address, Google account ID</span><span>Until the account is deleted</span></div>
+          <div class="tr"><span>Account owner</span><span>Canvas name (not encrypted), size, file and board counts, upload time, status</span><span>Until the canvas is deleted</span></div>
+        </div>
+      </article>
+    </section>
+    <div class="fade"></div>
+  </main>
+</div>
+</body>
+</html>

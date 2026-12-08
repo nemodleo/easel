@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="board-size" content="1440x900">
+<title>Built · Easel Cloud pages · Messages, report, legal, language</title>
+<link rel="stylesheet" href="../assets/easel.css">
+<style>
+/* Easel Cloud pages as built, 2026-12-08: captures of the Worker run locally with seeded data (Korean, 1440 x 900; English captures sit in docs/pr/cloud-redesign). Left: the pages. Right: where the build differs from the proposal boards, and why. */
+html,body{width:1440px;height:900px;margin:0;background:var(--canvas,#ebe9e4);color:var(--text);font-size:13px;line-height:18px;word-break:keep-all}
+body{padding:40px 56px;box-sizing:border-box;display:grid;grid-template-columns:880px 1fr;grid-template-rows:auto 1fr;gap:24px 40px}
+h1{grid-column:1/3;margin:0;font-size:28px;line-height:36px;font-weight:700}
+.shots{display:grid;grid-template-columns:repeat(2,432px);gap:14px 16px;align-content:start}
+.pair{display:flex;gap:16px}.pair figure{width:200px}
+figure{margin:0;display:flex;flex-direction:column;gap:6px}
+figcaption{font-size:13px;color:var(--muted)}
+figure img{display:block;border-radius:10px;box-shadow:var(--float);width:100%;height:auto}
+ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+li{display:grid;grid-template-columns:28px 1fr;gap:2px 12px;padding:12px 16px;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.n{grid-row:1/3;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:12px;background:var(--text);color:var(--panel);font-size:13px;font-weight:600}
+h2{margin:0;font-size:15px;line-height:21px;font-weight:600}
+p{margin:0;font-size:13px;line-height:19px}
+p .why{color:var(--muted)}
+</style>
+</head>
+<body>
+<h1>Easel Cloud · 지금 버전 · 안내·신고·약관·언어</h1>
+<div class="shots">
+  <figure><img src="../assets/cloud-redesign/built/msg-signin-failed-ko.webp" alt=""><figcaption>안내: 36 워드마크, 왼쪽 정렬</figcaption></figure>
+  <figure><img src="../assets/cloud-redesign/built/report-ko.webp" alt=""><figcaption>신고 양식</figcaption></figure>
+  <figure><img src="../assets/cloud-redesign/built/privacy-ko.webp" alt=""><figcaption>개인정보처리방침: 목차와 번호</figcaption></figure>
+  <figure><img src="../assets/cloud-redesign/built/lang-open-ko.webp" alt=""><figcaption>언어 메뉴 열림(오른쪽 아래)</figcaption></figure>
+</div>
+<ol>
+  <li><span class="n">1</span><h2>언어는 바닥 오른쪽, 각 언어를 제 글자로</h2><p>English · 한국어 두 개. 고르면 1년 쿠키(__Host-easel_lang)가 Accept-Language보다 앞선다. JS 없이 details로 열린다. <span class="why">약관 보드는 언어를 위에 두었다. 모든 페이지 같은 자리로 맞췄다.</span></p></li>
+  <li><span class="n">2</span><h2>약관은 &#x27;-다&#x27;를 지키고 운영자는 d-t-it</h2><p>방침 쿠키 목록에 언어 쿠키 한 줄을 더했다. 시행일은 바꾸지 않았다. <span class="why">고지 의무가 있는지 소유자가 볼 일.</span></p></li>
+  <li><span class="n">3</span><h2>목차는 지금 절을 칠하지 않는다</h2><p>스크롤 따라 칠하려면 스크립트가 필요해서 뺐다.</p></li>
+  <li><span class="n">4</span><h2>안내 페이지는 왼쪽 정렬</h2><p>보드는 가운데였다. 같은 1128 열의 왼쪽에 맞췄다.</p></li>
+  <li><span class="n">5</span><h2>글꼴은 자체 호스팅</h2><p>Instrument Sans 57KB 하나는 모든 페이지. Pretendard는 한국어 페이지에서만, 글자 범위로 나뉜 조각을 필요한 만큼(대시보드와 방침 두 페이지에 조각 15개 440KB, CSS 45KB).</p></li>
+</ol>
+</body>
+</html>
