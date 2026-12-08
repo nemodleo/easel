@@ -73,6 +73,14 @@ after(async () => {
 
 test("sign-in from the popover: cancel shows the failure, then Google (the test issuer) and back through the loopback; Free is locked", async () => {
   await popover();
+  // Before Google: the consent line links the cloud's terms and privacy policy, which are real pages
+  const links = await env.page.$$eval(".cloud-sec .cloud-consent a", (as) => as.map((x) => x.getAttribute("href")));
+  assert.deepEqual(links, [`${cloud.url}/terms`, `${cloud.url}/privacy`]);
+  for (const href of links) {
+    const r = await fetch(href);
+    assert.equal(r.status, 200, href);
+    assert.ok(!(await r.text()).includes("Coming soon"), href);
+  }
   await env.page.click(".cloud-sec .cloud-primary");
   let s = await until(async () => ((await cloudState()).status === "signing-in" ? cloudState() : null), 5000, "signing-in");
   assert.match(s.signInUrl, new RegExp(`^${cloud.url}/auth/app\\?port=\\d+&state=`));
@@ -119,6 +127,7 @@ test("the admin opens Cloud for the account (reason required, logged); the owner
   await tab.waitForLoadState();
   await tab.goto(`${cloud.url}/admin/audit`);
   assert.match(await tab.content(), /e2e: requested/);
+  assert.match(await tab.content(), /Accepted terms/, "the owner's sign-in from the popover recorded the terms");
   await b.close();
 
   await popover();

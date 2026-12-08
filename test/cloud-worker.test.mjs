@@ -15,6 +15,7 @@ import { b64u, cloudFragment, commentAad, deriveCloud, fileAad, openBytes, openJ
 import { fakeD1, fakeR2 } from "./cloud-shim.mjs";
 
 const PUBLIC = "https://cloud.test";
+const DAY_MS = 24 * 60 * 60 * 1000;
 const ISS = "http://issuer.test";
 let issuer, env, clock;
 const realFetch = globalThis.fetch;
@@ -564,4 +565,133 @@ test("rate limit on sign-in", async () => {
   for (let i = 0; i < 31; i++) last = await call("GET", "/auth/google", { ip: "192.0.2.9" });
   assert.equal(last.status, 429);
   assert.equal((await call("GET", "/auth/google", { ip: "192.0.2.10" })).status, 303);
+});
+
+// ---------------------------------------------------------------- terms, privacy, consent, retention
+
+const KO = { "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.8" };
+const EN = { "Accept-Language": "en-US,en;q=0.9" };
+const PLACEHOLDER = /\[[^\]]*\]|🔀|TODO|confirm|Coming soon|준비 중|곧 올라와요/;
+
+test("legal pages: /privacy and /terms in Korean and English with their required sections, the operator, the strict CSP and no placeholders", async () => {
+  const want = {
+    privacy: {
+      ko: ["처리 목적", "처리 항목과 보유 기간", "쿠키", "파기", "제3자 제공", "처리 위탁과 국외 이전", "정보주체의 권리", "안전성 확보 조치", "만 14세 미만", "개인정보 보호책임자", "권익침해 구제", "변경", "시행일"],
+      en: ["Purposes", "What is processed and for how long", "Cookies", "Destruction", "Disclosure to third parties", "Processors and transfers abroad", "Your rights", "Security", "Children", "Privacy officer", "Remedies", "Changes", "Effective date"],
+    },
+    terms: {
+      ko: ["제1조 서비스", "제2조 계정", "제3조 요금제", "제4조 한도", "제5조 콘텐츠의 권리", "제6조 금지 행위", "제7조 신고와 내림", "제8조", "제9조", "제10조 책임", "제11조 약관의 변경", "제12조 준거법과 관할", "제13조 운영자와 연락처", "부칙"],
+      en: ["1. The service", "2. Accounts", "3. Plans", "4. Limits", "5. Your content", "6. Prohibited use", "7. Reports and take-downs", "10. Liability", "11. Changes to these terms", "12. Governing law and jurisdiction", "Effective date"],
+    },
+  };
+  for (const kind of ["privacy", "terms"]) {
+    for (const [lang, headers] of [["ko", KO], ["en", EN]]) {
+      const r = await call("GET", `/${kind}`, { headers });
+      assert.equal(r.status, 200);
+      const body = await r.text();
+      assert.match(body, new RegExp(`<html lang="${lang}">`));
+      const h2 = [...body.matchAll(/<h2>([^<]+)<\/h2>/g)].map((m) => m[1]);
+      for (const h of want[kind][lang]) assert.ok(h2.some((x) => x.includes(h)), `${kind} ${lang}: ${h}`);
+      const text = body.replace(/<[^>]+>/g, " ");
+      assert.ok(!PLACEHOLDER.test(text), `${kind} ${lang} has a placeholder: ${text.match(PLACEHOLDER)?.[0]}`);
+      for (const fact of ["OMM", "807-42-01337", "Nambusunhwan-ro", "hello@d-t-it.com"]) assert.ok(text.includes(fact), `${kind} ${lang}: ${fact}`);
+      assert.ok(!/\sstyle="|<script(?![^>]*src=)/.test(body), "no inline style or script");
+      const csp = r.headers.get("Content-Security-Policy");
+      assert.match(csp, /default-src 'none'/);
+      assert.match(csp, /script-src 'self'/);
+      assert.match(csp, /style-src 'self'/);
+      assert.match(csp, /frame-ancestors 'none'/);
+      // The footer links both, and each document links the other
+      assert.ok(body.includes('href="/privacy"') && body.includes('href="/terms"'));
+    }
+  }
+  const pk = (await (await call("GET", "/privacy", { headers: KO })).text()).replace(/<[^>]+>/g, " ");
+  for (const s of ["Cloudflare, Inc.", "Google LLC", "Resend", "30일", "1년", "박현", "118"]) assert.ok(pk.includes(s), s);
+  // Korean legal text is in the plain "-다" form, not 해요체
+  assert.ok(!/[가-힣](요|세요)\./.test(pk), "privacy (ko) uses 해요체");
+  const tk = (await (await call("GET", "/terms", { headers: KO })).text()).replace(/<[^>]+>/g, " ");
+  assert.ok(!/[가-힣](요|세요)\./.test(tk), "terms (ko) uses 해요체");
+  for (const s of ["캔버스 20개", "100MB", "2GB", "30일", "대한민국 법"]) assert.ok(tk.includes(s), s);
+  // The contact comes from the deployment
+  env.CONTACT = "legal@x.test";
+  assert.ok((await (await call("GET", "/terms", { headers: EN })).text()).includes("legal@x.test"));
+});
+
+test("consent: the sign-in page and a failed sign-in say signing in accepts the terms; the account records the version and the time", async () => {
+  for (const [headers, words] of [[KO, ["로그인하면 ", "이용약관", "개인정보처리방침"]], [EN, ["By signing in, you agree to the ", "Terms", "Privacy Policy"]]]) {
+    const page = await (await call("GET", "/dashboard", { headers })).text();
+    const line = /<p class="consent">(.*?)<\/p>/.exec(page)?.[1] ?? "";
+    for (const w of words) assert.ok(line.includes(w), w);
+    assert.ok(line.includes('href="/terms"') && line.includes('href="/privacy"'));
+    // It comes before the user continues to Google: on the page that holds the Google button
+    assert.ok(page.indexOf("/auth/google?next=dashboard") < page.indexOf('class="consent"'));
+  }
+  const start = await call("GET", "/auth/google?next=dashboard");
+  const state = new URL(start.headers.get("Location")).searchParams.get("state");
+  const failed = await (await call("GET", `/auth/callback?error=access_denied&state=${state}`, { cookie: cookieVal(start, "__Host-easel_l") })).text();
+  assert.ok(failed.includes('class="consent"'), "the retry button leads to Google too");
+
+  // Web and app sign-ups record the terms; the admin entry (no consent line) does not
+  const { TERMS_VERSION } = await import("../cloud/src/util.mjs");
+  await webLogin("web@x.test");
+  await appLogin("app@x.test");
+  await webLogin("admin@x.test", "admin");
+  const row = (e) => env.DB.prepare("SELECT terms_version, terms_at FROM accounts WHERE email = ?1").bind(e).first();
+  assert.deepEqual(await row("web@x.test"), { terms_version: TERMS_VERSION, terms_at: clock });
+  assert.deepEqual(await row("app@x.test"), { terms_version: TERMS_VERSION, terms_at: clock });
+  assert.deepEqual(await row("admin@x.test"), { terms_version: null, terms_at: null });
+  // Same version at the next sign-in: unchanged; an older version: recorded again, with an audit row
+  clock += 1000;
+  await webLogin("web@x.test");
+  assert.equal((await row("web@x.test")).terms_at, clock - 1000);
+  await env.DB.prepare("UPDATE accounts SET terms_version = '2000-01-01' WHERE email = 'web@x.test'").run();
+  await webLogin("web@x.test");
+  assert.deepEqual(await row("web@x.test"), { terms_version: TERMS_VERSION, terms_at: clock });
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM audit WHERE action = 'terms-accepted' AND account_id = ?1 AND detail = ?2").bind(await accountId("web@x.test"), TERMS_VERSION).first("n");
+  assert.equal(n, 2);
+});
+
+test("retention: rate counters end with their window, views after 30 days, reports and audit rows after a year (younger audit rows still cannot be deleted)", async () => {
+  await call("GET", "/auth/google", { ip: "192.0.2.77" });
+  const { token } = await appLogin("keep@x.test");
+  await setPlanSql("keep@x.test", "cloud");
+  const up = await upload(token);
+  await call("GET", `/g/${up.id}`);
+  assert.ok((await env.DB.prepare("SELECT COUNT(*) AS n FROM rate").first("n")) > 0);
+  const old = clock - 400 * DAY_MS;
+  await env.DB.prepare("INSERT INTO reports (id, canvas_id, kind, text, created_at) VALUES ('oldoldoldoldoldo', ?1, 'other', 'old', ?2), ('newnewnewnewnewn', ?1, 'other', 'new', ?3)").bind(up.id, old, clock).run();
+  await env.DB.prepare("INSERT INTO audit (at, actor, action) VALUES (?1, 'system', 'ancient')").bind(Date.parse("2025-01-01T00:00:00Z")).run();
+  await env.DB.prepare("INSERT INTO views (canvas_id, day, n) VALUES (?1, ?2, 5)").bind(up.id, Math.floor(clock / DAY_MS) - 31).run();
+  clock += 2 * 60 * 60 * 1000;
+  await scheduled(env, { digestHour: 99 });
+  assert.equal(await env.DB.prepare("SELECT COUNT(*) AS n FROM rate").first("n"), 0, "every window (at most an hour) has ended");
+  assert.deepEqual((await env.DB.prepare("SELECT text FROM reports").all()).results, [{ text: "new" }]);
+  assert.equal(await env.DB.prepare("SELECT COUNT(*) AS n FROM audit WHERE action = 'ancient'").first("n"), 0);
+  assert.ok((await env.DB.prepare("SELECT COUNT(*) AS n FROM audit").first("n")) > 0);
+  assert.equal(await env.DB.prepare("SELECT COUNT(*) AS n FROM views WHERE day < ?1").bind(Math.floor(clock / DAY_MS) - 30).first("n"), 0);
+  assert.throws(() => env.DB.sqlite.exec("DELETE FROM audit"), /append-only/);
+  assert.throws(() => env.DB.sqlite.exec("UPDATE audit SET reason = 'x'"), /append-only/);
+});
+
+test("admin copy: actor labels name the admin by email, never 'me'; Korean notes are 해요체", async () => {
+  const user = await webLogin("u2@x.test");
+  const adm = await webLogin("admin@x.test", "admin");
+  const csrf = await adminCsrf(adm.cookie);
+  const aid = await accountId("u2@x.test");
+  await call("POST", `/admin/accounts/${aid}/plan`, { cookie: adm.cookie, form: { csrf, plan: "cloud", reason: "Trial" } });
+  await call("POST", "/report", { form: { kind: "other", text: "x" } });
+  const en = (await (await call("GET", "/admin/audit", { cookie: adm.cookie, headers: EN })).text()).replace(/<[^>]+>/g, "|");
+  assert.ok(en.includes("Admin admin@x.test"));
+  assert.ok(en.includes("Account owner"));
+  assert.ok(en.includes("Guest (anonymous)"));
+  const ko = (await (await call("GET", "/admin/audit", { cookie: adm.cookie, headers: KO })).text()).replace(/<[^>]+>/g, "|");
+  assert.ok(ko.includes("관리자 admin@x.test"));
+  assert.ok(ko.includes("계정 주인"));
+  assert.ok(!ko.includes("|본인|"));
+  for (const p of ["/admin", `/admin?a=${aid}`, "/admin/canvases?f=all", "/admin/audit"]) {
+    const t = (await (await call("GET", p, { cookie: adm.cookie, headers: KO })).text()).replace(/<[^>]+>/g, "|");
+    assert.ok(!/[가-힣]다\./.test(t), `${p} has a -다 sentence: ${t.match(/[^|]*[가-힣]다\.[^|]*/)?.[0]}`);
+  }
+  const dash = (await (await call("GET", "/dashboard", { cookie: user.cookie, headers: KO })).text()).replace(/<[^>]+>/g, "|");
+  assert.ok(!/[가-힣]다\./.test(dash));
 });
