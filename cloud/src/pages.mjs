@@ -6,7 +6,7 @@
 // orange once per screen for its one main action; status is a dot and a word; red only where a deletion is confirmed. The wordmark leads
 // only on pages without data (sign-in, messages, report); pages with data use the 20 px lockup.
 import { adminEmails, adminLeft, csrfOk, fromHere, isAdmin, sessionOf, signOutSession, signedOutCookie } from "./auth.mjs";
-import { canvasRow, usage } from "./api.mjs";
+import { canvasRow, ownerSealed, usage } from "./api.mjs";
 import { WORDMARK } from "./brand.mjs";
 import { LANGS, bytes, langName, pick } from "./i18n.mjs";
 import { deleteAccount, deleteCanvas, pauseCanvas, restoreCanvas, setPlan } from "./lifecycle.mjs";
@@ -86,8 +86,10 @@ const ownerTop = (t, a, current) =>
 export async function dashboard(req, env, url) {
   const t = pick(req);
   const s = await sessionOf(req, env);
-  if (!s) return signInPage(env, t, "dashboard");
   const parts = url.pathname.split("/").filter(Boolean);
+  // The tab's frames read their own canvas's ciphertext here (JSON, never a page): GET /dashboard/canvases/<id>/sealed
+  if (req.method === "GET" && parts[1] === "canvases" && parts[3] === "sealed" && parts.length === 4) return s ? ownerSealed(env, s.account, parts[2]) : err(401, "Sign in again");
+  if (!s) return signInPage(env, t, "dashboard");
   if (req.method === "POST") return dashboardPost(req, env, t, s, parts.slice(1));
   if (parts[1] === "delete") return deletePage(env, t, s);
   if (parts[1] === "account" && parts.length === 2) return accountPage(env, t, s);

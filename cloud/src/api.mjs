@@ -4,7 +4,7 @@
 // public id: everything it hands out is ciphertext the Worker cannot open; posting a comment also needs the comment link's write ticket.
 import { deleteCanvas, deletePrefix, pauseCanvas, restoreCanvas } from "./lifecycle.mjs";
 import { CLOUD_ID_RE, unb64u } from "../../server/cloud/proto.mjs";
-import { ID_RE, LIMITS, audit, cleanText, clientKey, day, err, headers, json, now, rateOk, readJson, readCapped, rid, same, sha256Hex } from "./util.mjs";
+import { ID_RE, LIMITS, audit, b64u, cleanText, clientKey, day, err, headers, json, now, rateOk, readJson, readCapped, rid, same, sha256Hex } from "./util.mjs";
 
 /**
  * Usage that counts against the plan: open canvases, plus uploads in progress (reserved), optionally leaving one canvas out. Canvases the
@@ -34,6 +34,28 @@ export async function canvasRow(env, c) {
 const ownCanvas = (env, a, id) => (ID_RE.test(id ?? "") ? env.DB.prepare("SELECT * FROM canvases WHERE id = ?1 AND account_id = ?2").bind(id, a.id).first() : null);
 const cleanName = (s) => cleanText(s, LIMITS.nameLength) || "Untitled";
 const HEX64 = /^[0-9a-f]{64}$/;
+
+/** The largest manifest the dashboard is handed (a 4000-file canvas's table and board.json are well under it) */
+export const SEALED_MAX = 2 * 1024 * 1024;
+
+/**
+ * GET /dashboard/canvases/<id>/sealed (a browser session; pages.mjs routes it): the owner's own canvas, as ciphertext only, for the
+ * dashboard tab that holds the link key to draw its board layout (static/js/frames.js). The manifest (the copy's file index n) and the
+ * guest comments waiting for the owner. Unlike the guest's GET /g/<id> it counts no view and also answers for canvases that are down
+ * (taken down, paused by the plan or by the operator), which the guest route refuses with 410. The key never reaches this origin.
+ * → 200 { id, version, n, ct, comments: [{ id, ct }] } (ct: base64url); 404 for a canvas that is not the account's or has no copy.
+ */
+export async function ownerSealed(env, a, id) {
+  if (!(await rateOk(env, `sealed:${a.id}`, 600, 600))) return err(429, "Too many requests. Try again later.");
+  const c = await ownCanvas(env, a, id);
+  if (!c || !c.version || !Number.isInteger(c.manifest)) return err(404, "No such canvas");
+  const obj = await env.BLOBS.get(`c/${c.id}/${c.version}/${c.manifest}`);
+  if (!obj) return err(404, "No such canvas");
+  if (obj.size > SEALED_MAX) return err(413, "Manifest too large");
+  const ct = new Uint8Array(await obj.arrayBuffer());
+  const { results } = await env.DB.prepare("SELECT id, ct FROM comments WHERE canvas_id = ?1 ORDER BY created_at LIMIT 500").bind(c.id).all();
+  return json(200, { id: c.id, version: c.version, n: c.manifest, ct: b64u(ct), comments: results.map((r) => ({ id: r.id, ct: r.ct })) }, {}, env);
+}
 
 /** /api/* with a Bearer token. a: the account (already checked) */
 export async function ownerApi(req, env, a, parts) {
