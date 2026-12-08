@@ -22,7 +22,7 @@ CONTACT = "hello@d-t-it.com"
 MAIL_PROVIDER = "console"
 DIGEST_HOUR = "0"
 # GOOGLE_CLIENT_ID goes here once the OAuth client exists (it is not secret)
-GOOGLE_CLIENT_ID = "REPLACE_WITH_GOOGLE_CLIENT_ID.apps.googleusercontent.com"
+GOOGLE_CLIENT_ID = "768253037312-3dfpbdlb2vva35t9mtk072g7g3n3cp87.apps.googleusercontent.com"
 # Never set GOOGLE_ISSUER / GOOGLE_AUTH_URL / GOOGLE_TOKEN_URL / GOOGLE_JWKS_URL here: they replace Google with a test issuer
 # (cloud/dev.mjs passes them to wrangler dev only).
 
