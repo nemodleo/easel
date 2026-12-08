@@ -30,6 +30,12 @@ function layout(env, t, { title, body, top = "", scripts = [], kind = "", head =
 }
 
 /** The language control: every language in LANGS, each named in its own script; a link per language (works without JS), saved in a cookie */
+/** The Account tab's language row: every language as a plain choice, the current one marked */
+function langChoices(t) {
+  return Object.values(LANGS)
+    .map((L) => (L.lang === t.lang ? `<span class="btn on" aria-current="true" lang="${L.lang}">${esc(L.native)}</span>` : `<a class="btn" href="${esc(`/lang?to=${L.lang}&next=${encodeURIComponent(t.here ?? "/dashboard/account")}`)}" lang="${L.lang}" hreflang="${L.lang}">${esc(L.native)}</a>`))
+    .join("");
+}
 function langControl(t) {
   const items = Object.values(LANGS)
     .map((L) => {
@@ -194,7 +200,7 @@ async function accountPage(env, t, s) {
     `<input type="hidden" name="digest" value="${a.digest ? "0" : "1"}"><span class="sw"><button class="switch" type="submit" role="switch" aria-checked="${a.digest ? "true" : "false"}" aria-labelledby="digest-l"></button><span id="digest-l">${esc(t.digest)}</span></span>`,
     { cls: "" },
   );
-  const body = `<section class="band"><p class="t13 mut">${esc(t.account)}</p><h1 class="t40 head">${esc(t.accountHead(a.email))}</h1></section><section class="sheet bleed kvs"><dl><div class="kv"><dt>${esc(t.googleAccount)}</dt><dd>${esc(a.email)}</dd></div><div class="kv"><dt>${esc(t.joined)}</dt><dd>${esc(t.dateY(a.created_at))}</dd></div><div class="kv"><dt>${esc(t.plan)}</dt><dd class="stack">${plan}</dd></div><div class="kv"><dt>${esc(t.mailH)}</dt><dd class="stack">${digest}<span class="t13 mut">${esc(t.digestNote)}</span></dd></div></dl></section><div class="acct-acts">${postForm("/dashboard/signout", s, `<button class="btn" type="submit">${esc(t.signOut)}</button>`)}<span class="del"><a class="btn q" href="/dashboard/delete">${esc(t.deleteAccount)}</a><span class="t13 mut">${esc(t.deleteAccountNote)}</span></span></div>`;
+  const body = `<section class="band"><p class="t13 mut">${esc(t.account)}</p><h1 class="t40 head">${esc(t.accountHead(a.email))}</h1></section><section class="sheet bleed kvs"><dl><div class="kv"><dt>${esc(t.googleAccount)}</dt><dd>${esc(a.email)}</dd></div><div class="kv"><dt>${esc(t.joined)}</dt><dd>${esc(t.dateY(a.created_at))}</dd></div><div class="kv"><dt>${esc(t.plan)}</dt><dd class="stack">${plan}</dd></div><div class="kv"><dt>${esc(t.langLabel)}</dt><dd class="stack"><span class="langs">${langChoices(t)}</span><span class="t13 mut">${esc(t.langSaved)}</span></dd></div><div class="kv"><dt>${esc(t.mailH)}</dt><dd class="stack">${digest}<span class="t13 mut">${esc(t.digestNote)}</span></dd></div></dl></section><div class="acct-acts">${postForm("/dashboard/signout", s, `<button class="btn" type="submit">${esc(t.signOut)}</button>`)}<span class="del"><a class="btn q" href="/dashboard/delete">${esc(t.deleteAccount)}</a><span class="t13 mut">${esc(t.deleteAccountNote)}</span></span></div>`;
   return html(200, layout(env, t, { title: `${t.account} — Easel Cloud`, top: ownerTop(t, a, "/dashboard/account"), body }), {}, env);
 }
 

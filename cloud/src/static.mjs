@@ -207,6 +207,8 @@ a.cv-fr:hover,a.cv-fr:focus-visible{box-shadow:0 0 0 2px var(--line-strong),var(
 .kv:last-child{box-shadow:none}
 .kv dt{grid-column:span 3;color:var(--muted)}
 .kv dd{grid-column:span 9}
+.langs{display:flex;flex-wrap:wrap;gap:8px}
+.btn.on,.btn.on:hover{background:var(--ink);color:var(--paper);box-shadow:none;font-weight:600;cursor:default}
 .stack{display:grid;gap:4px;justify-items:start}
 .kvs{margin-top:48px}
 .sw{display:inline-flex;align-items:center;gap:12px}
