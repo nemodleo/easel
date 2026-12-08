@@ -25,6 +25,12 @@ export const SESSION_MS = 30 * DAY;
 export const ADMIN_MS = 8 * 60 * 60 * 1000;
 export const LOGIN_MS = 10 * 60 * 1000;
 export const CODE_MS = 2 * 60 * 1000;
+/** Reports and audit rows are deleted this long after they were made (the privacy policy states it) */
+export const RECORD_MS = 365 * DAY;
+
+/** The terms and privacy policy in force (cloud/src/legal.mjs). Raising TERMS_VERSION asks for acceptance again at the next sign-in */
+export const TERMS_VERSION = "2026-12-08";
+export const LEGAL_EFFECTIVE = "2026-12-08";
 
 /** Unit tests set env.__now to a function; nothing in wrangler.toml can (vars are strings) */
 export const now = (env) => (typeof env.__now === "function" ? env.__now() : Date.now());
@@ -99,12 +105,13 @@ export async function rateOk(env, key, max, windowSec) {
   const t = now(env);
   const win = Math.floor(t / (windowSec * 1000));
   const k = (await sha256Hex(key)).slice(0, 40);
-  const row = await env.DB.prepare("INSERT INTO rate (k, win, n) VALUES (?1, ?2, 1) ON CONFLICT(k) DO UPDATE SET n = CASE WHEN rate.win = excluded.win THEN rate.n + 1 ELSE 1 END, win = excluded.win RETURNING n")
-    .bind(k, win)
+  const row = await env.DB.prepare("INSERT INTO rate (k, win, n, until) VALUES (?1, ?2, 1, ?3) ON CONFLICT(k) DO UPDATE SET n = CASE WHEN rate.win = excluded.win THEN rate.n + 1 ELSE 1 END, win = excluded.win, until = excluded.until RETURNING n")
+    .bind(k, win, (win + 1) * windowSec * 1000)
     .first();
   return (row?.n ?? 1) <= max;
 }
 
+/** One audit row. actor: "self" (the account's owner) | "admin:<email>" | "guest" (an anonymous report) | "system" (the hourly job) */
 export async function audit(env, { actor, account = null, canvas = null, action, detail = null, reason = null }) {
   await env.DB.prepare("INSERT INTO audit (at, actor, account_id, canvas_id, action, detail, reason) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)")
     .bind(now(env), actor, account, canvas, action, detail == null ? null : typeof detail === "string" ? detail : JSON.stringify(detail), reason)

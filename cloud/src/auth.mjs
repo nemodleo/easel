@@ -2,7 +2,7 @@
 // Google sign-in (authorization code + PKCE + state + nonce, ID token checked against Google's keys), browser sessions, the local
 // Easel's sign-in (127.0.0.1 loopback with a one-time code and its own PKCE), API tokens. Nothing here stores a secret as is: session
 // cookies, API tokens and one-time codes are kept as SHA-256 hashes.
-import { b64u, CODE_MS, LOGIN_COOKIE, LOGIN_MS, SESSION_COOKIE, SESSION_MS, ADMIN_MS, audit, clearCookie, cookies, err, now, rateOk, clientKey, redirect, rid, same, setCookie, sha256Hex, readJson, json } from "./util.mjs";
+import { TERMS_VERSION, b64u, CODE_MS, LOGIN_COOKIE, LOGIN_MS, SESSION_COOKIE, SESSION_MS, ADMIN_MS, audit, clearCookie, cookies, err, now, rateOk, clientKey, redirect, rid, same, setCookie, sha256Hex, readJson, json } from "./util.mjs";
 
 export const GOOGLE = {
   auth: "https://accounts.google.com/o/oauth2/v2/auth",
@@ -90,6 +90,9 @@ export async function callback(req, env, url, { onFail }) {
   const account = await upsertAccount(env, claims);
   if (!account) return login.kind === "app" ? backToApp({ error: "failed" }) : onFail("failed", login, clear);
   await audit(env, { actor: "self", account: account.id, action: login.kind === "app" ? "signin-app" : "signin" });
+  // Both entries people sign in from (Easel's popover, the dashboard's sign-in page) say, before Google, that signing in accepts the
+  // terms. The admin entry goes straight to Google without that line, so it records nothing
+  if (login.kind === "app" || login.next !== "admin") await acceptTerms(env, account);
   if (login.kind === "app") {
     const code = rid(32);
     await env.DB.prepare("INSERT INTO app_codes (hash, account_id, challenge, created_at) VALUES (?1, ?2, ?3, ?4)").bind(await sha256Hex(code), account.id, login.app_challenge, now(env)).run();
@@ -171,7 +174,15 @@ async function upsertAccount(env, { sub, email }) {
   const id = `ac_${rid(12)}`;
   await env.DB.prepare("INSERT INTO accounts (id, email, google_sub, plan, created_at, seen_at) VALUES (?1, ?2, ?3, 'free', ?4, ?4)").bind(id, email, sub, t).run();
   await audit(env, { actor: "self", account: id, action: "signup" });
-  return { id, email };
+  return { id, email, terms_version: null };
+}
+
+/** Records the terms version accepted at this sign-in, when it differs from the one on the account (with the time, and in the audit) */
+async function acceptTerms(env, account) {
+  if (account.terms_version === TERMS_VERSION) return;
+  const t = now(env);
+  await env.DB.prepare("UPDATE accounts SET terms_version = ?1, terms_at = ?2 WHERE id = ?3").bind(TERMS_VERSION, t, account.id).run();
+  await audit(env, { actor: "self", account: account.id, action: "terms-accepted", detail: TERMS_VERSION });
 }
 
 /** POST /api/app/token { code, verifier }: the one-time code from the loopback, for an API token (once) */

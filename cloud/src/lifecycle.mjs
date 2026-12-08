@@ -4,7 +4,7 @@
 //   open ──owner take down / admin takedown / plan lowered or expired──▶ down (links paused at once, data kept 30 days)
 //   down ──restore (owner: own take-down; admin: any; plan raised: plan pauses)──▶ open
 //   down past delete_at, "Delete now", account deletion ──▶ gone (R2 objects and D1 rows removed)
-import { KEEP_MS, audit, now } from "./util.mjs";
+import { DAY, KEEP_MS, RECORD_MS, audit, now } from "./util.mjs";
 import { mail } from "./mail.mjs";
 
 /** Every R2 object under a prefix, deleted in pages of 1000 */
@@ -84,7 +84,8 @@ export async function deleteAccount(env, account, { actor }) {
 
 /**
  * The scheduled job (hourly): plans past their end are lowered, canvases past their 30 days are deleted, stale sign-ins, codes,
- * sessions, uploads and counters are cleared, and once a day the new-comment digest goes out.
+ * sessions, uploads and counters are cleared, views older than 30 days and reports and audit rows older than a year are deleted, and
+ * once a day the new-comment digest goes out.
  */
 export async function scheduled(env, { digestHour = Number(env.DIGEST_HOUR ?? 0) } = {}) {
   const t = now(env);
@@ -109,9 +110,16 @@ export async function scheduled(env, { digestHour = Number(env.DIGEST_HOUR ?? 0)
     env.DB.prepare("DELETE FROM logins WHERE created_at < ?1").bind(t - 60 * 60 * 1000),
     env.DB.prepare("DELETE FROM app_codes WHERE created_at < ?1").bind(t - 60 * 60 * 1000),
     env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?1").bind(t),
-    env.DB.prepare("DELETE FROM rate WHERE win < ?1").bind(Math.floor(t / 86400000) - 2), // windows are at most a day long; older ones are dead
+    env.DB.prepare("DELETE FROM rate WHERE until < ?1").bind(t), // a counter whose window has ended
     env.DB.prepare("DELETE FROM views WHERE day < ?1").bind(Math.floor(t / 86400000) - 30),
+    env.DB.prepare("DELETE FROM reports WHERE created_at < ?1").bind(t - RECORD_MS),
   ]);
+  // Audit rows older than a year. The trigger checks the database's own clock; a day of margin keeps the two clocks from disagreeing
+  try {
+    await env.DB.prepare("DELETE FROM audit WHERE at < ?1").bind(t - RECORD_MS - DAY).run();
+  } catch (e) {
+    console.log("audit purge:", e?.message ?? e);
+  }
   if (new Date(t).getUTCHours() === digestHour) out.digests = await digest(env, t);
   return out;
 }
