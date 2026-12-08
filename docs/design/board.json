@@ -192,7 +192,11 @@
     "cloud-redesign-i2-legal.html": {"x":1520,"y":51440,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · I2 · Legal page"},
     "cloud-redesign-j-language.html": {"x":3040,"y":51440,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · J · Language control"},
     "cloud-redesign-j-signin-ko.html": {"x":0,"y":52500,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · J · Sign in, Korean"},
-    "cloud-redesign-j-dashboard-ko.html": {"x":1520,"y":52500,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · J · Dashboard, Korean"}
+    "cloud-redesign-j-dashboard-ko.html": {"x":1520,"y":52500,"w":1440,"h":900,"title":"Proposal · Easel Cloud pages · Redesign · J · Dashboard, Korean"},
+    "cloud-redesign-built-dashboard.html": {"x":0,"y":53560,"w":1440,"h":900,"title":"Built · Easel Cloud pages · Dashboard and sign-in"},
+    "cloud-redesign-built-states.html": {"x":1520,"y":53560,"w":1440,"h":900,"title":"Built · Easel Cloud pages · Free, requested, empty, account"},
+    "cloud-redesign-built-admin.html": {"x":3040,"y":53560,"w":1440,"h":900,"title":"Built · Easel Cloud pages · Admin"},
+    "cloud-redesign-built-pages.html": {"x":0,"y":54620,"w":1440,"h":900,"title":"Built · Easel Cloud pages · Messages, report, legal, language"}
   },
   "order": [
     "canvas-light.html",
@@ -295,7 +299,11 @@
     "cloud-redesign-i2-legal.html",
     "cloud-redesign-j-language.html",
     "cloud-redesign-j-signin-ko.html",
-    "cloud-redesign-j-dashboard-ko.html"
+    "cloud-redesign-j-dashboard-ko.html",
+    "cloud-redesign-built-dashboard.html",
+    "cloud-redesign-built-states.html",
+    "cloud-redesign-built-admin.html",
+    "cloud-redesign-built-pages.html"
   ],
   "notes": {
     "cr0": {"kind":"title","x":0,"y":46900,"maxW":4500,"text":"Proposal · Easel Cloud pages · Redesign — 2026-12-08, not built"},
