@@ -33,6 +33,11 @@ GOOGLE_CLIENT_ID = "768253037312-3dfpbdlb2vva35t9mtk072g7g3n3cp87.apps.googleuse
 #   RESEND_API_KEY        only with MAIL_PROVIDER = "resend"
 #   MAIL_FROM             e.g. "Easel Cloud <cloud@d-t-it.com>" (a domain with Resend's SPF/DKIM records)
 
+# Self-hosted fonts (OFL, licences beside them): files in public/ are served before the Worker runs, long-cached by public/_headers.
+# Only /fonts/* lives there; every other path still reaches the Worker.
+[assets]
+directory = "./public"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "easel-cloud"

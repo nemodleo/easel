@@ -37,7 +37,7 @@ export const now = (env) => (typeof env.__now === "function" ? env.__now() : Dat
 export const rid = (n = 12) => b64u(randomBytes(n));
 
 /** Content-Security-Policy for every page this Worker renders: own scripts and styles only, no frames, forms back to itself */
-export const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+export const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 const BASE_HEADERS = {
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
