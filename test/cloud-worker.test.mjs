@@ -801,3 +801,42 @@ test("sealed: the owner's session gets its canvas's manifest and waiting comment
   for (let i = 0; i < 600; i++) last = await sealed(web.cookie);
   assert.equal(last.status, 429);
 });
+
+test("dashboard rows carry what the frames need; the frames' scripts are same-origin files; headlines never end '….' or put a particle after '…'", async () => {
+  const { token } = await appLogin("h@x.test");
+  await setPlanSql("h@x.test", "cloud");
+  const long = "Intercut No.14 — city film festival posters and ticket flow";
+  assert.equal(long.length, 59);
+  const name60 = `${long}s`;
+  const up = await upload(token, undefined, { name: name60 });
+  const ct = b64u(await sealJson(up.key, commentAad(up.id), { file: "a.html", text: "Nice", author: "Jiwoo" }));
+  await call("POST", `/g/${up.id}/comments`, { body: ct, headers: { "X-Easel-Write": b64u(up.write) } });
+  await call("POST", `/g/${up.id}/comments`, { body: ct, headers: { "X-Easel-Write": b64u(up.write) } });
+  const web = await webLogin("h@x.test");
+  const en = await (await call("GET", "/dashboard", { cookie: web.cookie, headers: { "Accept-Language": "en-US" } })).text();
+  assert.ok(en.includes(`data-id="${up.id}" data-v="${up.version}" data-n="2"`));
+  assert.ok(en.includes('<script src="/static/js/k.js"></script></head>'), "k.js runs before the body");
+  assert.ok(en.includes('<script type="module" src="/static/js/frames.js"></script></body>'));
+  assert.ok(!/<script(?![^>]*\ssrc=)[^>]*>/.test(en), "no inline script");
+  const words = JSON.parse(/data-t="([^"]+)"/.exec(en)[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"));
+  assert.deepEqual(Object.keys(words).sort(), ["alt", "failed", "none", "onBoard", "onBoards", "open", "other"]);
+  assert.match(en, /data-frames="Layouts are opened in this tab/);
+  const h1en = /<h1 class="t40 head">(.*?)<\/h1>/.exec(en)[1];
+  assert.match(h1en, /2 new comments on Intercut No\.14 — city film…</);
+  assert.ok(!h1en.includes("…."), h1en);
+  const ko = await (await call("GET", "/dashboard", { cookie: web.cookie, headers: { "Accept-Language": "ko-KR" } })).text();
+  const h1ko = /<h1 class="t40 head">(.*?)<\/h1>/.exec(ko)[1];
+  assert.match(h1ko, /새 댓글 2개가 달렸어요: Intercut No\.14 — city film…</);
+  assert.ok(!/…[에을를이가은는의.]/.test(h1ko), h1ko);
+  // A short name keeps its period in English
+  await call("PATCH", `/api/canvases/${up.id}`, { token, body: { name: "Short" } });
+  const en2 = await (await call("GET", "/dashboard", { cookie: web.cookie, headers: { "Accept-Language": "en-US" } })).text();
+  assert.match(en2, /2 new comments on Short\.</);
+  // No canvases: no frame scripts at all
+  const { token: t2 } = await appLogin("i@x.test");
+  await setPlanSql("i@x.test", "cloud");
+  const web2 = await webLogin("i@x.test");
+  const empty = await (await call("GET", "/dashboard", { cookie: web2.cookie })).text();
+  assert.ok(!empty.includes("frames.js") && !empty.includes("k.js"));
+  assert.ok(t2);
+});

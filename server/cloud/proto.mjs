@@ -1,6 +1,7 @@
 // AI-generated with Claude Code, 2026-12-07, reviewed by Hyun Park
 // Easel Cloud links and encryption, shared by the owner's Easel (server/cloud/client.mjs), the cloud Worker (cloud/src) and the link page
-// (copied next to the shell as cloud-proto.js by tools/live-build.mjs). Plain ESM with Web Crypto only.
+// (copied next to the shell as cloud-proto.js by tools/live-build.mjs) and the cloud dashboard (committed as cloud/public/static/js/proto.js;
+// test/cloud-layout.test.mjs fails until that copy equals this file). Plain ESM with Web Crypto only.
 //
 // One link family with live share, the type explicit in the fragment so neither can be taken for the other:
 //   live share:  https://<link page>#<room 16>.<secret 22>
