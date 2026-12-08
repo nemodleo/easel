@@ -1,0 +1,43 @@
+/* Easel Cloud · canvas cells with board feel (proposal, 2026-12-08). Added on top of cloud.css (the built stylesheet).
+   A canvas stands on the paper the way a board stands on the canvas: its name above the frame's top-left, a square frame with the
+   app's frame shadow, and inside the frame the canvas's own layout (boards, row titles) opened in this tab with the link key. */
+
+/* Board pages are fixed-size screens */
+body.scr { width: 1440px; min-height: 900px; }
+body.scr.n390 { width: 390px; }
+
+/* The grid: 4 canvases a row at 1128 (4 x 264 + 3 x 24), names grow upward so frames line up (subgrid rows: name, frame, status) */
+.cvs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px; row-gap: 40px; }
+.cv { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; min-width: 0; }
+.cv-nm { align-self: end; padding-bottom: 8px; font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: -0.005em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.cv.down .cv-nm { color: var(--muted); }
+
+/* The frame: square like a board frame, 16:10 like the 1440 x 900 board, the app's resting frame shadow */
+.cv-fr { position: relative; display: block; aspect-ratio: 16 / 10; background: var(--sheet); box-shadow: var(--frame); text-decoration: none; overflow: hidden; }
+a.cv-fr:hover { box-shadow: 0 0 0 2px var(--line-strong), var(--frame); }
+.cv-fr svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cv-fr .b { fill: var(--sheet-2); stroke: var(--line-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.cv-fr .b.cm { fill: var(--ink); stroke: var(--ink); }
+.cv-fr .tn { fill: var(--muted); }
+.cv.down .cv-fr { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.cv.down .cv-fr .b { fill: none; }
+.cv.down .cv-fr .tn { fill: var(--line-strong); }
+/* No layout to draw (no key in this tab, nothing uploaded): no frame, one sentence where it would be */
+.cv-fr.none { background: none; box-shadow: none; aspect-ratio: auto; height: 100%; }
+.cv-fr.none p { max-width: 232px; }
+
+.cv-st { padding-top: 12px; display: grid; align-content: start; }
+.cv-st .l1 { display: flex; align-items: center; gap: 8px; font-size: 16px; line-height: 24px; }
+.cv.down .cv-st .l1 { color: var(--muted); }
+.cv-st .l2 { display: flex; align-items: center; gap: 8px; min-height: 24px; margin-top: 4px; min-width: 0; }
+.cv-st .l2 .t13 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-st .acts { display: flex; justify-content: flex-start; gap: 8px; margin-top: 12px; }
+.list-sec .lh { margin-bottom: 20px; }
+
+@media (max-width: 720px) {
+  .cvs { grid-template-columns: minmax(0, 1fr); row-gap: 32px; }
+  .cv-fr.none { height: auto; }
+}
+
+/* Zoom crops: a marker so a crop region can be found */
+.zm { outline: 0; }
