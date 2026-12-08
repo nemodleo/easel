@@ -46,7 +46,7 @@ legend{padding:0}
 .c1-3{grid-column:1/4}.c1-7{grid-column:1/8}.c1-8{grid-column:1/9}.c5-11{grid-column:5/12}.c8-12{grid-column:8/13}.c9-12{grid-column:9/13}.c4{grid-column:span 4}
 .top{height:72px;display:flex;align-items:center;gap:16px}
 .top .lock{display:flex;text-decoration:none;border-radius:4px}
-.top .lock svg{height:20px;width:auto}
+.top .lock svg{height:22px;width:auto}
 .top .prod{padding-left:12px;box-shadow:inset 1px 0 0 var(--line-strong);font-size:16px;line-height:20px;color:var(--muted);white-space:nowrap}
 .tabs{display:flex;gap:24px;margin-left:32px;align-self:stretch}
 .tabs a{display:flex;align-items:center;gap:6px;text-decoration:none;font-size:16px;color:var(--muted)}

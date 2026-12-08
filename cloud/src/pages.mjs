@@ -7,7 +7,7 @@
 // only on pages without data (sign-in, messages, report); pages with data use the 20 px lockup.
 import { adminEmails, adminLeft, csrfOk, fromHere, isAdmin, sessionOf, signOutSession, signedOutCookie } from "./auth.mjs";
 import { canvasRow, usage } from "./api.mjs";
-import { LOCKUP, WORDMARK } from "./brand.mjs";
+import { WORDMARK } from "./brand.mjs";
 import { LANGS, bytes, langName, pick } from "./i18n.mjs";
 import { deleteAccount, deleteCanvas, pauseCanvas, restoreCanvas, setPlan } from "./lifecycle.mjs";
 import { legalBody } from "./legal.mjs";
@@ -48,7 +48,7 @@ function topbar(t, { product, home, tabs = [], current, email = "", chip = "", r
     ? `<nav class="tabs" aria-label="${esc(product)}">${tabs.map(([href, label, n]) => `<a href="${href}"${href === current ? ' aria-current="page"' : ""}>${esc(label)}${n ? `<b>${n}</b>` : ""}</a>`).join("")}</nav>`
     : "";
   const me = email ? `${chip}<span class="mail">${esc(email)}</span><span class="av" aria-hidden="true">${esc((email[0] ?? "?").toUpperCase())}</span>` : right;
-  return `<header class="w top"><a class="lock" href="${home}" aria-label="Easel ${esc(product)}">${LOCKUP}</a><span class="prod" aria-hidden="true">${esc(product)}</span>${nav}<div class="me">${me}</div></header>`;
+  return `<header class="w top"><a class="lock" href="${home}" aria-label="Easel ${esc(product)}">${WORDMARK}</a><span class="prod" aria-hidden="true">${esc(product)}</span>${nav}<div class="me">${me}</div></header>`;
 }
 
 /** A page with no data (sign-in failures, thanks, guest-facing system pages): the wordmark leads, one sentence answers */
