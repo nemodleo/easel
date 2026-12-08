@@ -35,6 +35,8 @@ type Canvas = {
 };
 type Upload = { phase: "idle" | "uploading" | "failed"; sent: number; total: number; error: string | null; why: string | null; detail?: { bytes?: number; limit?: number; biggest?: { name: string; bytes: number } } | null; at: number | null };
 export type CloudState = {
+  /** The cloud's address (its /terms and /privacy pages) */
+  api?: string;
   status: "signed-out" | "signing-in" | "signin-failed" | "ready" | "offline";
   signInUrl: string | null;
   email: string | null;
@@ -179,6 +181,27 @@ export function CloudSection({ owner }: { owner: string }) {
 
   // ---- before an account
   if (cloud.status === "signed-out" || cloud.status === "signing-in" || cloud.status === "signin-failed" || (cloud.status === "offline" && !acc)) {
+    // Before Google: signing in accepts Easel Cloud's terms (the account records the version) and acknowledges its privacy policy
+    const consent = cloud.api ? (
+      <p className="cloud-note cloud-consent">
+        {t
+          .consent("\u0001", "\u0002")
+          .split(/([\u0001\u0002])/)
+          .map((part, i) =>
+            part === "\u0001" ? (
+              <a key={i} className="cloud-link" href={`${cloud.api}/terms`} target="_blank" rel="noreferrer">
+                {t.termsLink}
+              </a>
+            ) : part === "\u0002" ? (
+              <a key={i} className="cloud-link" href={`${cloud.api}/privacy`} target="_blank" rel="noreferrer">
+                {t.privacyLink}
+              </a>
+            ) : (
+              part
+            ),
+          )}
+      </p>
+    ) : null;
     if (cloud.status === "signing-in")
       return wrap(
         "",
@@ -205,6 +228,7 @@ export function CloudSection({ owner }: { owner: string }) {
           {head()}
           <p className="cloud-note cloud-strong">{t.signInFailed}</p>
           {primary(t.retry, () => void act("signin", "signin"), { name: "signin" })}
+          {consent}
         </>,
       );
     if (cloud.status === "offline")
@@ -223,6 +247,7 @@ export function CloudSection({ owner }: { owner: string }) {
         <p className="cloud-note">{t.intro}</p>
         {primary(t.upload, () => void act("signin", "signin"), { name: "signin" })}
         <p className="cloud-note">{t.signInNote}</p>
+        {consent}
         {err}
       </>,
     );
