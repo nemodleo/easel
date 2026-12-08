@@ -320,7 +320,7 @@ your-project/docs/design/
 
 ## Easel and Claude Design
 
-Claude Design makes designs inside Claude, as artifacts. Easel keeps them as HTML files in your repo, edited by whichever agent you use, and exports a static copy when you want to show them. A feature-by-feature comparison is in [PARITY.md](PARITY.md) (last checked on 2026-10-09, before 0.2.0).
+Claude Design makes designs inside Claude, as artifacts. Easel keeps them as HTML files in your repo, edited by whichever agent you use, and exports a static copy when you want to show them. A feature-by-feature comparison is in [docs/dev/PARITY.md](docs/dev/PARITY.md) (last checked on 2026-10-09, before 0.2.0).
 
 ## Development
 
@@ -347,7 +347,7 @@ npm run verify:agents  # before a release: install Easel into each agent CLI on 
 | `tools/` | Repo maintenance scripts, not shipped: `mkcss.mjs` builds the design boards' stylesheet from the app's, `plugin-sync.mjs` keeps the plugin manifests at the package version, `verify-agents.mjs` checks real agent installs |
 | `plugin/` | The agent plugin: MCP server entry, the `easel` skill, `/easel:open`, `/easel:variants` and `/easel:requests`, and the Claude Code wake hook (`hooks/`) |
 
-Background reading: the original plan is in [PLAN.md](PLAN.md) and the work log is in [tasks.md](tasks.md).
+Background reading: the original plan is in [docs/dev/PLAN.md](docs/dev/PLAN.md) and the work log is in [tasks.md](tasks.md).
 
 Contributions are welcome: open an issue or a pull request.
 

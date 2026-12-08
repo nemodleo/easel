@@ -1,5 +1,5 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
-// Play: try a board full screen and move between screens via <a href="scr-02.html"> links. PLAN.md section 5.
+// Play: try a board full screen and move between screens via <a href="scr-02.html"> links. docs/dev/PLAN.md section 5.
 // The exported viewer plays too: screens from relative URLs, or inline HTML (single file) where Play follows links itself.
 import { useEffect, useRef, useState } from "react";
 

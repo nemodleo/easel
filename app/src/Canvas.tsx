@@ -1,5 +1,5 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
-// Infinite canvas: tools (select, hand, board, title, note), pan and zoom, multi-select, group move, snap guides, boards (iframes) with labels and sizes, notes. PLAN.md section 5.
+// Infinite canvas: tools (select, hand, board, title, note), pan and zoom, multi-select, group move, snap guides, boards (iframes) with labels and sizes, notes. docs/dev/PLAN.md section 5.
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 
 import { isDrag } from "./directSelect";
@@ -14,7 +14,7 @@ import { useView, type ViewStore } from "./viewStore";
 // PLAN said 10%, but allow down to 4% to fit all 98 boards (about 17,700 tall) on one screen
 export const MIN_ZOOM = 0.04;
 export const MAX_ZOOM = 4;
-/** Below this zoom, show an empty frame instead of the iframe (PLAN.md section 9) */
+/** Below this zoom, show an empty frame instead of the iframe (docs/dev/PLAN.md section 9) */
 export const IFRAME_MIN_ZOOM = 0.25;
 /** ...unless the board itself is this big on screen (CSS px, long side): then only a few boards fit and a thumbnail would look soft */
 export const LIVE_MIN_SCREEN_PX = 640;
@@ -908,7 +908,7 @@ const BoardView = memo(function BoardView(props: {
   );
 });
 
-/** When the file changes, reload the same iframe and restore the scroll position (PLAN.md section 5, live updates) */
+/** When the file changes, reload the same iframe and restore the scroll position (docs/dev/PLAN.md section 5, live updates) */
 /** Zoomed-out preview: a thumbnail made by the server (may take a few seconds at first). A sharper one replaces it only once loaded */
 /** Thumbnail URLs this page has loaded: a board that goes back to its thumbnail shows it at once instead of a blank frame for a moment */
 const loadedThumbs = new Set<string>();

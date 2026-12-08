@@ -1,5 +1,5 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
-// Layer list: element tree of the source HTML. Click to select; drop onto another item to move in front of it (move). PLAN.md section 5.
+// Layer list: element tree of the source HTML. Click to select; drop onto another item to move in front of it (move). docs/dev/PLAN.md section 5.
 import { useEffect, useState } from "react";
 
 import { api } from "./api";

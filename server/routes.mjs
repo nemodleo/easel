@@ -1,5 +1,5 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
-// Extra APIs and the watcher added per milestone. Passed to createServer as extraRoutes. PLAN.md ch. 4.
+// Extra APIs and the watcher added per milestone. Passed to createServer as extraRoutes. docs/dev/PLAN.md ch. 4.
 import fs from "node:fs/promises";
 import path from "node:path";
 

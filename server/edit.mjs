@@ -1,5 +1,5 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
-// Source HTML patching: replaces only the changed range as a string (no re-serialization). PLAN.md ch. 0 and 4.
+// Source HTML patching: replaces only the changed range as a string (no re-serialization). docs/dev/PLAN.md ch. 0 and 4.
 import { elementChildren, inspect, isElement, nodeAtPath, parseHtml } from "./html.mjs";
 
 export class EditError extends Error {
