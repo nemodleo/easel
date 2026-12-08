@@ -304,6 +304,21 @@ try {
     await adm.screenshot({ path: path.join(OUT, "admin-audit.png") });
     console.log("captured admin-audit");
     await actx.close();
+
+    // The sign-in page (with the consent line) and the legal pages, signed out, in Korean
+    const lctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "ko-KR", deviceScaleFactor: 2 });
+    const lp = await lctx.newPage();
+    await lp.goto(`${srv.url}/dashboard`);
+    await wait(200);
+    await lp.screenshot({ path: path.join(OUT, "signin.png") });
+    console.log("captured signin");
+    for (const kind of ["privacy", "terms"]) {
+      await lp.goto(`${srv.url}/${kind}`);
+      await wait(200);
+      await lp.screenshot({ path: path.join(OUT, `${kind}.png`), fullPage: true });
+      console.log("captured", kind);
+    }
+    await lctx.close();
     env.PUBLIC_URL = API;
   } finally {
     await local.close();

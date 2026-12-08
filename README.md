@@ -234,6 +234,7 @@ Live share ends when Easel closes. **Share › Cloud** keeps a copy that stays u
 - **Accounts.** Free accounts have live share only. Cloud: 20 canvases, 100 MB each, 2 GB in total. **Request Cloud** puts you on the admin list; there is no payment in this version. The dashboard (`/dashboard`) lists your canvases and deletes your account and everything in it.
 - **Sign-in from Easel** goes through your browser and back to `127.0.0.1` with PKCE; the token is kept in `~/.easel/cloud.json` with mode 0600. **Sign out** revokes it.
 - **Reports.** Every cloud link page has **Report**; admins act on reports with a reason, and every admin action goes to an append-only log. Admins see names and sizes, never content.
+- **Terms and privacy.** The cloud's [terms](https://cloud.easel.d-t-it.com/terms) and [privacy policy](https://cloud.easel.d-t-it.com/privacy) (Korean and English) say what is kept and for how long: the account until you delete it, taken-down canvases 30 days, reports and the log 1 year, daily view counts 30 days. Signing in (from Easel or the dashboard) accepts the terms; the account records the version and the time.
 
 Easel uses `https://cloud.easel.d-t-it.com` unless you pass `--cloud <url>` (or set `EASEL_CLOUD`). The Worker is in [`cloud/`](cloud/); `npm run cloud:dev` runs it locally (local D1 and R2, a test Google sign-in, mail to the console), and [docs/cloud-deploy.md](docs/cloud-deploy.md) has the deployment steps and limits.
 
