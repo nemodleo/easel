@@ -38,9 +38,15 @@ const until = async (fn, ms = 5000) => {
   }
 };
 /** The Worker in process for the cloud's address; the issuer's token and keys; everything else is the real network (the loopback) */
+/** Set to a number: that many file PUTs stall (never answer) until their request is given up */
+let stallPuts = 0;
 async function cloudFetch(input, init = {}) {
   const url = String(input instanceof Request ? input.url : input);
   if (url.startsWith(API)) {
+    if (init.method === "PUT" && stallPuts > 0) {
+      stallPuts--;
+      return new Promise((_, reject) => init.signal?.addEventListener("abort", () => reject(init.signal.reason)));
+    }
     const h = new Headers(init.headers ?? {});
     h.set("CF-Connecting-IP", "203.0.113.9");
     return handle(new Request(url, { ...init, headers: h, duplex: "half" }), env);
@@ -88,7 +94,7 @@ before(async () => {
   );
   app = await createServer({ dir, port: await freePort(), dev: false, extraRoutes });
   base = `http://localhost:${app.port ?? new URL(app.url).port}`;
-  await attach(app, { cloud: API, cloudOptions: { home, fetchImpl: cloudFetch, open: (u) => (opened = u), quietMs: 300 } });
+  await attach(app, { cloud: API, cloudOptions: { home, fetchImpl: cloudFetch, open: (u) => (opened = u), quietMs: 300, putMs: 200 } });
 });
 after(async () => {
   globalThis.fetch = realFetch;
@@ -212,6 +218,16 @@ test("new links: the old link no longer opens the copy; take down, restore and d
   assert.equal(env.BLOBS.objects.size, 0);
   const cfg = JSON.parse(await fs.readFile(path.join(home, "cloud.json"), "utf8"));
   assert.deepEqual(Object.values(cfg[API].canvases["o@x.test"]), []);
+});
+
+test("a file whose connection stalls is tried again, and the upload finishes", async () => {
+  stallPuts = 2;
+  const r = await owner("POST", "/api/cloud/upload", { owner: "Hyun" });
+  assert.equal(stallPuts, 0);
+  assert.equal(r.body.upload.phase, "idle");
+  assert.equal(r.body.upload.sent, r.body.upload.total);
+  assert.equal(r.body.canvas.uploaded, true);
+  await owner("POST", "/api/cloud/delete");
 });
 
 test("sign out revokes the token on the cloud and forgets it here", async () => {

@@ -19,6 +19,10 @@ export const DEFAULT_CLOUD = "https://cloud.easel.d-t-it.com";
 export const QUIET_MS = 30000;
 const LOGIN_MS = 10 * 60 * 1000;
 const PARALLEL = 4;
+/** How long one request to the cloud may take, and one file's PUT before its size is counted in; how often a file is tried */
+const REQUEST_MS = 60_000;
+const PUT_MS = 30_000;
+const PUT_TRIES = 3;
 const MIME = { ".html": "text/html; charset=utf-8", ".htm": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".avif": "image/avif", ".ico": "image/x-icon", ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf", ".otf": "font/otf", ".mp4": "video/mp4", ".webm": "video/webm", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".txt": "text/plain; charset=utf-8" };
 
 const cleanName = (s, n = 40) =>
@@ -66,7 +70,7 @@ export function configStore(home = easelHome()) {
 // "open the sign-in page again" link and GET /api/cloud carry the address), EASEL_CLOUD_QUIET_MS shortens the 30 s re-upload wait
 const envOpen = process.env.EASEL_CLOUD_NO_OPEN ? () => {} : openBrowser;
 const envQuiet = Number(process.env.EASEL_CLOUD_QUIET_MS) > 0 ? Number(process.env.EASEL_CLOUD_QUIET_MS) : QUIET_MS;
-export function createCloud(ctx, { api = DEFAULT_CLOUD, home, open = envOpen, quietMs = envQuiet, fetchImpl = (...a) => fetch(...a) } = {}) {
+export function createCloud(ctx, { api = DEFAULT_CLOUD, home, open = envOpen, quietMs = envQuiet, fetchImpl = (...a) => fetch(...a), requestMs = REQUEST_MS, putMs = PUT_MS } = {}) {
   api = api.replace(/\/+$/, "");
   const cfg = configStore(home);
   const notify = () => ctx.broadcast({ type: "cloud" });
@@ -113,9 +117,11 @@ export function createCloud(ctx, { api = DEFAULT_CLOUD, home, open = envOpen, qu
       else delete me.canvases[st.email][dirKey];
     });
 
-  async function call(method, p, body, { raw = false, headers = {} } = {}) {
+  /** timeout: no request waits for ever (a connection that stalls half-way would leave an upload stuck with no error) */
+  async function call(method, p, body, { raw = false, headers = {}, timeout = requestMs } = {}) {
     const res = await fetchImpl(`${api}${p}`, {
       method,
+      signal: AbortSignal.timeout(timeout),
       headers: { ...(st.token ? { Authorization: `Bearer ${st.token}` } : {}), ...(body != null && !raw ? { "Content-Type": "application/json" } : {}), ...headers },
       body: body == null ? undefined : raw ? body : JSON.stringify(body),
       ...(raw ? { duplex: "half" } : {}),
@@ -295,6 +301,18 @@ export function createCloud(ctx, { api = DEFAULT_CLOUD, home, open = envOpen, qu
     uploading = doUpload(owner, auto).finally(() => (uploading = null));
     return uploading;
   }
+  /** One file of an upload. Putting the same file again is harmless (same key, same bytes), so a stalled or dropped connection is tried
+   *  again, up to PUT_TRIES times; an answer from the cloud (a status) is final */
+  async function putFile(p, ct) {
+    for (let i = 1; ; i++) {
+      try {
+        // 30 s, plus a second for every 50 KB (slow links)
+        return await call("PUT", p, ct, { raw: true, headers: { "Content-Type": "application/octet-stream", "Content-Length": String(ct.length) }, timeout: putMs + Math.ceil(ct.length / 50000) * 1000 });
+      } catch (e) {
+        if (e.status || i >= PUT_TRIES) throw e;
+      }
+    }
+  }
   /** auto: re-upload on save for a canvas uploaded for the first time (the switch shown before it exists; on unless turned off) */
   async function doUpload(owner, auto) {
     clearTimeout(retryTimer);
@@ -347,7 +365,7 @@ export function createCloud(ctx, { api = DEFAULT_CLOUD, home, open = envOpen, qu
         while (next < plains.length) {
           const n = next++;
           const ct = await sealBytes(key, fileAad(id, up.version, n), plains[n]);
-          await call("PUT", `/api/canvases/${id}/uploads/${up.upload}/${n}`, ct, { raw: true, headers: { "Content-Type": "application/octet-stream", "Content-Length": String(ct.length) } });
+          await putFile(`/api/canvases/${id}/uploads/${up.upload}/${n}`, ct);
           sent += ct.length;
           if (Date.now() - lastNote > 150 || sent === total) (lastNote = Date.now()), setUpload({ sent });
         }
