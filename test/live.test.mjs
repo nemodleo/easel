@@ -436,8 +436,10 @@ test("relay: a room closes as gone when its owner stays away past the grace time
   await r.close();
 });
 
-test("relay: an ended room is remembered (id and time only), so a guest back late hears it ended; the memory runs out", async () => {
-  const r = await startRelay({ port: 0, guestUrl: "https://x/live/", endedMs: 300 });
+test("relay: an ended room is remembered (id and time only), so a guest back late hears it ended; the memory runs out", async (t) => {
+  // 2 s of memory, not less: the steps before the expiry check must finish inside it on a slow CI runner
+  const r = await startRelay({ port: 0, guestUrl: "https://x/live/", endedMs: 2000 });
+  t.after(() => r.close()); // also when an assertion fails, or the open server keeps the test process alive
   const url = `ws://127.0.0.1:${r.port}/live/ws`;
   const room = b64u(randomBytes(12));
   const connect = (q) =>
@@ -458,11 +460,10 @@ test("relay: an ended room is remembered (id and time only), so a guest back lat
   await until(() => late.closed === CLOSE.ENDED);
   const owner2 = await connect(`as=owner&token=${b64u(randomBytes(16))}`);
   await until(() => owner2.closed === CLOSE.ENDED, 3000);
-  await wait(350);
+  await wait(2050);
   const later = await connect("as=guest");
   await until(() => later.closed === CLOSE.NO_ROOM);
   assert.equal(r.ended.size, 0);
-  await r.close();
 });
 
 test("connector: renaming while on sends guests the new owner name", async () => {
