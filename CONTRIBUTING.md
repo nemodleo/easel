@@ -59,7 +59,7 @@ npm run typecheck
 npm run build        # several unit tests start the server, which needs the build
 npm test             # unit and Worker tests (node --test test/*.test.mjs), about 20 s
 npm run i18n:check   # every locale has English's keys (also part of npm test)
-npm run test:e2e     # Playwright end-to-end tests, one at a time; the Cloud test also needs Wrangler
+npm run test:e2e     # Playwright end-to-end tests, one at a time, about 10 minutes; the Cloud test also needs Wrangler
 ```
 
 CI (`.github/workflows/ci.yml`) runs typecheck, the translation check, the build and `npm test` on every pull request. It does not run the e2e suite: run `npm run test:e2e` yourself when you change the app's behaviour, and say so in the pull request.
