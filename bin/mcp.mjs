@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
-// MCP server (stdio): exposes boards, selection, screenshots, comments and placement through the app server API (http://localhost:<port>). PLAN.md ch. 6.
+// MCP server (stdio): exposes boards, selection, screenshots, comments and placement through the app server API (http://localhost:<port>). docs/dev/PLAN.md ch. 6.
 // The agent creates and edits HTML by writing files directly. This server only observes, points at things, and places boards.
 // With --chat (an in-app Claude Code run) it also carries the run's permission prompt, answered in the Easel chat, under the name easel-chat;
 // --permission (older) carries only that permission tool.

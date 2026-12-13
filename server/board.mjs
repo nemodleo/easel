@@ -1,5 +1,5 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
-// Keeps board.json (board layout, notes, pages) in sync with the actual files under screens/. PLAN.md ch. 2.
+// Keeps board.json (board layout, notes, pages) in sync with the actual files under screens/. docs/dev/PLAN.md ch. 2.
 import fs from "node:fs/promises";
 import path from "node:path";
 

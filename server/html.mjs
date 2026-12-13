@@ -1,5 +1,5 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
-// Finds element paths, source ranges and hashes in the source HTML. PLAN.md ch. 3.
+// Finds element paths, source ranges and hashes in the source HTML. docs/dev/PLAN.md ch. 3.
 // Path: starting from the children of <body>, indexes counting element children only, joined with "/". Same rule as the browser DOM.
 import crypto from "node:crypto";
 

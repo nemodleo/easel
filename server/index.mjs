@@ -1,5 +1,5 @@
 // AI-generated with Claude Code, 2026-10-09, reviewed by Hyun Park
-// App server: static serving of the design folder + API + WS + (dev) Vite middleware. PLAN.md ch. 4.
+// App server: static serving of the design folder + API + WS + (dev) Vite middleware. docs/dev/PLAN.md ch. 4.
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import { createReadStream, existsSync } from "node:fs";
